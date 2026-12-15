@@ -82,9 +82,14 @@ These do not require owner input before Phase 2 but must be answered by the vert
 - Are wind tiles understandable without tutorial text after one guided example?
 - Is the three-bell threshold `optimal + 2` appropriately motivating across the full difficulty curve?
 
-## Phase 2 authorization
+## Phase 2 authorization and implementation · 2026-12-15
 
-Once the owner approves the Phase 1 package, the following sentence is sufficient:
+The owner authorized multi-agent implementation and a local Chrome preview. Public deployment and merging into main remain separate decisions. The earlier proposed entries document the planning phase. The production choices below resolve the implementation questions.
 
-> I approve the Phase 1 specification. Enter Phase 2, use the multi-agent production plan and implement the game through final validation. Do not deploy publicly without my separate authorization.
+- Vite, strict TypeScript and Phaser 4.3.0 passed the browser campaign runs. Phaser owns one canvas. Menus and controls use native HTML. Tiles are 24 px, with 36 px character frames to leave room for motion. Scaling snaps to integers when the difference is small, with nearest-neighbour fractional fitting elsewhere.
+- The internal seeded sketch tool assisted level composition. The campaign uses a fixed, curated list of 36 boards with a unique shortest route per board. Nothing generates levels in the player.
+- Three bells require an optimal route, two allow one or two extra moves, and one always rewards completion, as specified in GAME_DESIGN. The earlier question suggesting three bells for two extra moves is superseded.
+- All audio uses local Web Audio synthesis. Real-device listening and human playtesting of the difficulty curve are still recommended before release.
+- A versioned local save keeps a backup and validates moves by replay. When an old tab tries to overwrite a more recent save, it reloads the latest session. Only the last unfinished position is resumable.
+- CI runs verification. Public Pages delivery requires a manual dispatch from main with explicit release approval. Opening a pull request does not deploy the game.
 

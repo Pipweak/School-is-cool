@@ -1,11 +1,12 @@
-# School is Cool V2 — Phase 1 specification
+# School is Cool V2 — Design and production
 
-Status: **proposed for owner approval**  
+Status: **Phase 2 authorized · playable local build · public release pending**
+
 Product name: **School is Cool**  
 Target release: **V2 web release**  
 Last updated: **2026-12-15**
 
-This directory is the source of truth for V2 production. Phase 2 must not begin until the owner approves this specification explicitly. If implementation and documentation disagree after approval, the approved documents win until a decision record changes them.
+The owner authorized Phase 2 on 2026-12-15. See [the production report](VALIDATION.md) for measured results and outstanding checks. The [repository guide](../README.md) covers installation, controls and builds.
 
 ## Approved direction captured so far
 
