@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start": "node tools/start.mjs",
     "predev": "node tools/archive.mjs --notices-only",
     "dev": "vite",
     "typecheck": "tsc --noEmit",

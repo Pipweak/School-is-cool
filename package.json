@@ -1,0 +1,7 @@
+{
+  "name": "school-is-cool-launcher",
+  "private": true,
+  "scripts": {
+    "start": "npm --prefix v2 start"
+  }
+}
