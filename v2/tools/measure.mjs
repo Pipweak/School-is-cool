@@ -50,7 +50,7 @@ try {
   }
   const click = (a) =>
     p
-      .locator('[data-action="' + a + '"]:visible')
+      .locator('[data-action="' + a + '"]:visible:not([inert] *)')
       .first()
       .click()
   await shot('home')

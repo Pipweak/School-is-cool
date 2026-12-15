@@ -88,7 +88,10 @@ const frames: Record<Pose, number> = {
   win: 8,
 }
 const directions: Dir[] = ['down', 'right', 'up', 'left']
-const frameSize = 36
+// Keep the highest jump and the longest scarf inside their own atlas cell.
+const frameSize = 40
+const anchorX = frameSize / 2
+const anchorY = 26
 const rowSize = Object.values(frames).reduce((n, m) => n + m, 0)
 
 // Compose Mika in pixels at load time. The shared boot anchor is fixed even
@@ -117,7 +120,7 @@ function paintMika(ctx: CanvasRenderingContext2D, dir: Dir, pose: Pose, k: numbe
       ? [2, 0, -2][k]
       : 0
   ctx.save()
-  ctx.translate(18, jump + 3)
+  ctx.translate(anchorX, anchorY - 19 + jump)
   if (dir === 'left') ctx.scale(-1, 1)
   const chest = 18 + Math.min(squat, 1)
   // A ripple travels down the scarf instead of moving it with the torso.
@@ -219,6 +222,9 @@ export function mikaAtlas() {
       directions.forEach((d, row) => {
         c.save()
         c.translate(col * frameSize, row * frameSize)
+        c.beginPath()
+        c.rect(0, 0, frameSize, frameSize)
+        c.clip()
         paintMika(c, d, pose, k)
         c.restore()
       })
@@ -231,8 +237,8 @@ export function mikaAtlas() {
       directions.indexOf(dir) * frameSize,
       frameSize,
       frameSize,
-      Math.round(x) - 18,
-      Math.round(y) - 22,
+      Math.round(x) - anchorX,
+      Math.round(y) - anchorY,
       frameSize,
       frameSize,
     )

@@ -136,7 +136,7 @@ function snowman(ctx: CanvasRenderingContext2D, x: number, y: number) {
   r(p.snow, x - 2, y - 20, 5, 2)
 }
 
-function frame(ctx: CanvasRenderingContext2D, size: number, world: number, seed: number) {
+function frame(ctx: CanvasRenderingContext2D, size: number, world: number, seed: number, n: number) {
   const { r, box } = painter(ctx)
   const random = dice(seed)
   const mid = size / 2
@@ -170,6 +170,9 @@ function frame(ctx: CanvasRenderingContext2D, size: number, world: number, seed:
       for (let y = 20; y < size - 22; y += 3) r(random(2) ? p.water : p.deep, x + random(6), y, 3)
     }
   }
+  // Cache the layers in depth order. The rink lip must sit behind the
+  // trees and the foreground fence, including their overhanging pixels.
+  ice(ctx, n, world, seed * 71)
   for (let side = 0; side < 2; side++) {
     const x = side === 0 ? 9 : size - 10
     for (let y = 19; y < size - 27; y += 24) {
@@ -211,8 +214,8 @@ function frame(ctx: CanvasRenderingContext2D, size: number, world: number, seed:
   }
   pine(ctx, 10, size - 7)
   pine(ctx, size - 11, size - 7)
-  if (world === 2) lamp(ctx, mid - 1, size - 6)
-  else snowman(ctx, mid, size - 6)
+  if (world === 2) lamp(ctx, mid - 1, size - 4)
+  else snowman(ctx, mid, size - 4)
 }
 
 function ice(ctx: CanvasRenderingContext2D, n: number, world: number, seed: number) {
@@ -254,8 +257,7 @@ export function board(level: Level) {
   const size = level.rows.length * tile + 2 * rim
   const world = chapter(level.id)
   const ctx = surface(size)
-  frame(ctx, size, world, level.id)
-  ice(ctx, level.rows.length, world, level.id * 71)
+  frame(ctx, size, world, level.id, level.rows.length)
   const mechanics: { x: number; y: number; symbol: string }[] = []
   let school = { x: 0, y: 0 }
   level.rows.forEach((row, j) =>

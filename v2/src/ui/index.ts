@@ -72,21 +72,21 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
     root.classList.toggle('with-pad', settings.pad)
     rink.inert = !playing
     overlay.hidden = playing
+    // Keep the grid tracks occupied under a modal. The inert rink cannot
+    // intercept clicks or keyboard focus while the overlay is active.
+    const markup = overGame ? hud(model) : ''
+    if (renderedHud !== markup) {
+      controls.innerHTML = markup
+      renderedHud = markup
+    }
     if (playing) {
       overlay.replaceChildren()
       host.setAttribute('role', 'group')
       host.setAttribute('aria-label', copy(settings.lang).t('gameArea'))
-      const markup = hud(model)
-      if (renderedHud !== markup) {
-        controls.innerHTML = markup
-        renderedHud = markup
-      }
       if (changed) host.focus({ preventScroll: true })
       else if (focused && !host.contains(document.activeElement)) focus('.hud ' + focused)
       return
     }
-    renderedHud = ''
-    controls.replaceChildren()
     const scrollY = changed ? 0 : (overlay.querySelector('.paper')?.scrollTop ?? 0)
     overlay.innerHTML = menu(model, levels, page, confirmDefaults)
     const paper = overlay.querySelector('.paper')

@@ -163,6 +163,8 @@ export function presentation(
     ctx.drawImage(rink.canvas, 0, 0)
     const bits = motion?.passed ? motion.move.path[motion.passed - 1].bits : player.bits
     for (const item of rink.mechanics) mechanism(ctx, item.x, item.y, item.symbol, bits)
+    // The school pennant and its sparkles stay behind Mika on arrival.
+    if (effects()) drawAir()
     const d = motion ? distance(motion) : 0
     const { x, y } = motion ? interpolate(motion.from, motion.move, d) : { x: px(player.x), y: px(player.y) }
     if (motion && effects()) drawTrail(motion, d)
@@ -187,7 +189,6 @@ export function presentation(
     if (effects()) {
       if (action === 'win') spray(x, y, p.gold)
       if (action === 'stop' || action === 'bump') spray(x, y, p.snow)
-      drawAir()
     }
     drawHint(x, y)
     upload()

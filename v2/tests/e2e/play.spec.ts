@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { levels } from '../../src/levels'
 import { solve } from '../../src/core'
 
-const action = (p: Page, s: string) => p.locator('[data-action="' + s + '"]:visible').first()
+const action = (p: Page, s: string) => p.locator('[data-action="' + s + '"]:visible:not([inert] *)').first()
 const screen = (p: Page, s: string) =>
   expect(p.locator('#app')).toHaveAttribute('data-screen', s, { timeout: 15000 })
 const shot = async (p: Page, name: string) =>
@@ -28,6 +28,37 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(({ page }) => {
   expect(errors.get(page)).toEqual([])
 })
+test('pause and victory keep the rink and controls in place', async ({ page: p }, info) => {
+  if (info.project.name === 'chromium') await p.setViewportSize({ width: 2560, height: 1271 })
+  await action(p, 'start').click()
+  await screen(p, 'play')
+  const geometry = () =>
+    p.locator('.stats, .board canvas, .controls').evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { x, y, width, height } = node.getBoundingClientRect()
+        return [x, y, width, height]
+      }),
+    )
+  await expect(p.locator('canvas')).toBeVisible()
+  await p.waitForTimeout(300)
+  const before = await geometry()
+  expect(before).toHaveLength(3)
+  await shot(p, 'before')
+  await p.keyboard.press('Escape')
+  await screen(p, 'pause')
+  expect(await geometry()).toEqual(before)
+  await action(p, 'back').click()
+  await p.keyboard.press('ArrowRight')
+  await screen(p, 'result')
+  await p.waitForTimeout(500)
+  expect(await geometry()).toEqual(before)
+  await expect(p.locator('.rink')).toHaveAttribute('inert', '')
+  await shot(p, 'after')
+  await action(p, 'restart').click()
+  await screen(p, 'play')
+  expect(await geometry()).toEqual(before)
+})
+
 test('first six boards, pause, settings, hints and save', async ({ page: p }) => {
   await p.waitForTimeout(400)
   await shot(p, 'title')

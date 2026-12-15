@@ -86,7 +86,7 @@ These do not require owner input before Phase 2 but must be answered by the vert
 
 The owner authorized multi-agent implementation and a local Chrome preview. Public deployment and merging into main remain separate decisions. The earlier proposed entries document the planning phase. The production choices below resolve the implementation questions.
 
-- Vite, strict TypeScript and Phaser 4.3.0 passed the browser campaign runs. Phaser owns one canvas. Menus and controls use native HTML. Tiles are 24 px, with 36 px character frames to leave room for motion. Scaling snaps to integers when the difference is small, with nearest-neighbour fractional fitting elsewhere.
+- Vite, strict TypeScript and Phaser 4.3.0 passed the browser campaign runs. Phaser owns one canvas. Menus and controls use native HTML. Tiles are 24 px, with 40 px character frames to leave room for motion. Scaling snaps to integers when the difference is small, with nearest-neighbour fractional fitting elsewhere.
 - The internal seeded sketch tool assisted level composition. The campaign uses a fixed, curated list of 36 boards with a unique shortest route per board. Nothing generates levels in the player.
 - Three bells require an optimal route, two allow one or two extra moves, and one always rewards completion, as specified in GAME_DESIGN. The earlier question suggesting three bells for two extra moves is superseded.
 - All audio uses local Web Audio synthesis. Real-device listening and human playtesting of the difficulty curve are still recommended before release.

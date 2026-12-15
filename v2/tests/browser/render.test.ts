@@ -7,6 +7,24 @@ import { levels } from '../../src/levels'
 import { presentation } from '../../src/game/presentation'
 import { solve } from '../../src/core'
 import type { Dispatch } from '../../src/contracts'
+import { mikaAtlas } from '../../src/art/mika'
+import { surface } from '../../src/art/pixels'
+
+test('the full pompom stays above the boots throughout the victory jump', () => {
+  const draw = mikaAtlas()
+  const ctx = surface(64)
+  for (const dir of ['down', 'right', 'up', 'left'] as const) {
+    for (const [frame, jump] of [1, 2, -1, -4, -5, -3, -1, 0].entries()) {
+      ctx.clearRect(0, 0, 64, 64)
+      draw(ctx, 32, 32, dir, 'win', frame)
+      const pixels = ctx.getImageData(0, 0, 64, 64).data
+      const rows = Array.from({ length: 64 }, (_, y) => y).filter((y) =>
+        pixels.subarray(y * 256, (y + 1) * 256).some(Boolean),
+      )
+      expect([rows[0], rows.at(-1)]).toEqual([12 + jump + (frame === 1 ? 1 : 0), 40 + jump])
+    }
+  }
+})
 
 test('animate every board on a real canvas and render the matching menus', async () => {
   const root = document.createElement('main')

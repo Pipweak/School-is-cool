@@ -45,7 +45,7 @@ All entries below ship in the local V2 build. The original art, melodies, effect
 | ID | Source in v2 | Format and production notes | Provenance and terms |
 | --- | --- | --- | --- |
 | title-town | public/title.png | 1672 × 941 opaque PNG, title and cropped backdrop. Desktop and portrait compositions inspected. | OpenAI built-in image generation, new opaque image from text, no reference image, credited in the game. Prompt below. |
-| char-mika | src/art/mika.ts | Four directions × 33 frames in 36 px cells. Idle, blink, anticipate, slide, wobble, stop, collision, hint and celebration. | Original pixel patterns and procedural poses. |
+| char-mika | src/art/mika.ts | Four directions × 33 frames in 40 px cells. Idle, blink, anticipate, slide, wobble, stop, collision, hint and celebration. | Original pixel patterns and procedural poses. |
 | tile-ch1…4 | src/art/{landscape,pixels,tiles}.ts | 24 px tiles, 19 px rim, shared swatches. Snow, pine, ice, rocks, houses, wind and two switch symbols. | Original TypeScript pixel art and deterministic decoration. |
 | fx-rink | src/game/presentation.ts | Canvas path interpolation, snow spray, trail and ghost hints. | Original procedural animation. |
 | ui-menu | src/ui/{art,views}.ts, src/ui/style.css, public/bell.svg | Pixel lettering, pictograms, bell, responsive CSS panels, snow. | Original SVG and CSS. |
