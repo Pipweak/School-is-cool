@@ -57,7 +57,9 @@ export function createScene(host: HTMLElement): Promise<SceneView> {
       }
     }
     new Phaser.Game({
-      type: Phaser.AUTO,
+      // The scene is already painted on a 2D canvas. Present it directly,
+      // avoiding per-frame texture uploads on software WebGL (WebKit CI).
+      type: Phaser.CANVAS,
       scale: { parent: host, mode: Phaser.Scale.NONE, width: extent, height: extent, expandParent: false },
       pixelArt: true,
       transparent: true,
