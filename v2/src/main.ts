@@ -1,0 +1,124 @@
+import { createUI } from './ui'
+import { load, tabWriter } from './app/save'
+import { session } from './app/session'
+import { levels } from './levels'
+import { validate } from './core'
+import { soundtrack } from './audio'
+import type { Command, Dispatch, Model } from './contracts'
+
+const root = document.getElementById('app')!
+const french = navigator.language.startsWith('fr')
+const audio = soundtrack()
+let send: Dispatch = () => {}
+const ui = createUI(root, levels, (action) => send(action))
+const overlay = root.querySelector('.overlay')!
+overlay.innerHTML = '<p class="loading">School is Cool</p>'
+
+async function boot() {
+  levels.forEach(validate)
+  const { createScene } = await import('./game')
+  const view = await createScene(ui.host)
+  const { save, unavailable, corrupt } = load(levels)
+  const write = tabWriter(() => location.reload())
+  const { model, dispatch } = session(
+    levels,
+    save,
+    {
+      view,
+      render: ui.render,
+      now: () => performance.now(),
+      save: write,
+      music: audio.update,
+      sound(name, n) {
+        audio.sound(name, n)
+        if (save.settings.vibration && ['win', 'wall', 'switch'].includes(name))
+          navigator.vibrate?.(name === 'win' ? [35, 45, 40] : 12)
+      },
+      fullscreen() {
+        const request = document.fullscreenElement
+          ? document.exitFullscreen()
+          : document.documentElement.requestFullscreen()
+        void request.catch(() => {})
+      },
+    },
+    corrupt,
+    unavailable,
+  )
+  send = dispatch
+  view.pause(true)
+  bindInput(model)
+}
+function bindInput(model: Model) {
+  const keys: Record<string, Command> = {
+    arrowleft: 'left',
+    a: 'left',
+    q: 'left',
+    arrowup: 'up',
+    w: 'up',
+    z: 'up',
+    arrowright: 'right',
+    d: 'right',
+    arrowdown: 'down',
+    s: 'down',
+    h: 'hint',
+    u: 'undo',
+    backspace: 'undo',
+    r: 'restart',
+  }
+  const activate = () => audio.unlock()
+  window.addEventListener('pointerdown', activate, true)
+  window.addEventListener('keydown', activate, true)
+  root.addEventListener('pointerover', (e) => {
+    if (e.pointerType === 'mouse' && e.target instanceof HTMLButtonElement && !e.target.disabled)
+      audio.sound('focus')
+  })
+  window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || e.isComposing) return
+    const key = e.key.toLowerCase()
+    const command = key === 'escape' ? 'back' : model.screen === 'play' ? keys[key] : undefined
+    if (!command) return
+    e.preventDefault()
+    if (!e.repeat) send(command)
+  })
+  let swipe: PointerEvent | undefined
+  ui.host.style.touchAction = 'none'
+  ui.host.addEventListener('pointerdown', (e) => {
+    if (model.screen !== 'play' || !e.isPrimary || e.button !== 0) {
+      swipe = undefined
+      return
+    }
+    ui.host.setPointerCapture(e.pointerId)
+    swipe = e
+  })
+  ui.host.addEventListener('lostpointercapture', () => {
+    swipe = undefined
+  })
+  ui.host.addEventListener('pointerup', (e) => {
+    if (!swipe || swipe.pointerId !== e.pointerId) return
+    const x = e.clientX - swipe.clientX,
+      y = e.clientY - swipe.clientY
+    swipe = undefined
+    const long = Math.max(Math.abs(x), Math.abs(y))
+    if (long < 20 || long < 1.1 * Math.min(Math.abs(x), Math.abs(y))) return
+    send(Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : y < 0 ? 'up' : 'down')
+  })
+  document.addEventListener('visibilitychange', () => {
+    swipe = undefined
+    if (document.hidden) {
+      if (model.screen === 'play') send('pause')
+      audio.update(model)
+      audio.hide()
+    } else {
+      audio.update(model)
+      if (navigator.userActivation?.hasBeenActive) audio.unlock()
+    }
+  })
+}
+boot().catch((error) => {
+  console.error(error)
+  const retry = document.createElement('button')
+  retry.className = 'btn gold'
+  retry.textContent = french ? 'Chargement interrompu · Réessayer' : 'Load interrupted · Retry'
+  retry.onclick = () => location.reload()
+  overlay.replaceChildren(retry)
+})

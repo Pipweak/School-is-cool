@@ -1,0 +1,170 @@
+import { test, expect, vi } from 'vitest'
+import { session, type Ports } from '../../src/app/session'
+import { fresh } from '../../src/app/save'
+import { levels } from '../../src/levels'
+import { bells, type SceneView } from '../../src/contracts'
+import { solve } from '../../src/core'
+
+function harness(corrupt = false) {
+  let finish = () => {}
+  const view: SceneView = {
+    show: vi.fn(),
+    hint: vi.fn(),
+    pause: vi.fn(),
+    destroy: vi.fn(),
+    victory: vi.fn(),
+    bump: vi.fn(),
+    slide: (move, _dir, step, done) => {
+      finish = () => {
+        move.path.forEach(step)
+        done()
+      }
+    },
+  }
+  const ports: Ports = {
+    view,
+    render: vi.fn(),
+    music: vi.fn(),
+    sound: vi.fn(),
+    save: vi.fn(() => true),
+    fullscreen: vi.fn(),
+    now: () => 25,
+  }
+  const run = fresh()
+  const game = session(levels, run, ports, corrupt)
+  return { ...game, ports, run, finish: () => finish() }
+}
+test('complete all chapters using hints, win once, reload after the finale', () => {
+  const { dispatch: d, model: m, finish, run, ports } = harness()
+  d('start')
+  for (const l of levels) {
+    expect(m.level.id).toBe(l.id)
+    for (const direction of solve(l)!) {
+      d('hint')
+      expect(m.hintDir).toBe(direction)
+      d(direction)
+      d('hint')
+      finish()
+    }
+    expect(m.screen).toBe('result')
+    expect(run.best[l.id]).toEqual(l.optimal)
+    expect(run.route).toEqual([])
+    d('next')
+  }
+  expect(ports.view.victory).toHaveBeenCalledTimes(36)
+  expect(m.screen).toBe('ending')
+  d('home')
+  d('continue')
+  expect(m.screen).toBe('map')
+  d({ level: 1 })
+  d('right')
+  finish()
+  expect(run.best[1]).toBe(1)
+  expect(m.unlocked).toBe(36)
+})
+test('reject locked levels and wall collisions, cancel stale slide and buffered commands', () => {
+  const { dispatch: d, model: m, finish, ports } = harness()
+  d('map')
+  d({ level: 3 })
+  expect(m.screen).toBe('map')
+  d({ level: 1 })
+  d('left')
+  expect(ports.view.bump).toHaveBeenCalled()
+  expect(m.moves).toBe(0)
+  d('up')
+  d('right')
+  d('restart')
+  finish()
+  expect(m.moves).toBe(0)
+  d('right')
+  d('down')
+  d('pause')
+  d('settings')
+  d({ settings: { lang: 'fr' } })
+  expect(ports.save).toHaveBeenLastCalledWith(expect.objectContaining({ route: [] }))
+  d('back')
+  d('back')
+  d('undo')
+  finish()
+  expect(m.state.won).toBe(false)
+  expect(m.screen).toBe('play')
+  d('undo')
+  d('right')
+  d('left')
+  finish()
+  expect(m.screen).toBe('result')
+  expect(m.moves).toBe(1)
+})
+test('buffer last valid move, pause clears buffer, restore in-progress history', () => {
+  const { dispatch: d, model: m, run, finish } = harness()
+  d('start')
+  d('right')
+  finish()
+  d('next')
+  d('right')
+  d('up')
+  d('back')
+  d('pause')
+  finish()
+  expect(m.moves).toBe(1)
+  d('pause')
+  d('home')
+  d('continue')
+  expect(m.moves).toBe(1)
+  d('undo')
+  expect(run.route).toEqual([])
+  d('right')
+  d('left')
+  d('up')
+  d('right')
+  finish()
+  finish()
+  expect(m.screen).toBe('result')
+})
+test('preferences, recovery and progress reset are separate', () => {
+  const { dispatch: d, model: m, ports } = harness(true)
+  d('recover')
+  d('fullscreen')
+  expect(ports.fullscreen).toHaveBeenCalledOnce()
+  d('credits')
+  d('back')
+  d('start')
+  d('right')
+  d('pause')
+  d('settings')
+  d('defaults')
+  d({ settings: { mute: true } })
+  d('reset')
+  d('confirmReset')
+  expect(m.screen).toBe('home')
+  expect(m.started).toBe(false)
+  expect(m.settings.mute).toBe(true)
+  d('discard')
+  expect(m.settings.mute).toBe(false)
+})
+test('leave from pause on the winning slide, then resume, undo and finish', () => {
+  const { dispatch: d, model: m, run, finish } = harness()
+  d('start')
+  d('right')
+  finish()
+  d('next')
+  d('right')
+  finish()
+  d('up')
+  d('pause')
+  d('home')
+  d('continue')
+  finish()
+  expect(m.moves).toBe(1)
+  expect(m.state.won).toBe(false)
+  expect(run.route).toEqual(['right'])
+  d('up')
+  d('undo')
+  expect(run.route).toEqual(['right'])
+  d('up')
+  finish()
+  expect(m.screen).toBe('result')
+})
+test('award thresholds', () => {
+  expect([5, 6, 7, 8].map((m) => bells(m, 5))).toEqual([3, 2, 2, 1])
+})

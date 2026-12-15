@@ -1,0 +1,138 @@
+import { test, expect, vi } from 'vitest'
+import { session } from '../../src/app/session'
+import { fresh } from '../../src/app/save'
+import { createUI } from '../../src/ui'
+import { soundtrack } from '../../src/audio'
+import { levels } from '../../src/levels'
+import { presentation } from '../../src/game/presentation'
+import { solve } from '../../src/core'
+import type { Dispatch } from '../../src/contracts'
+
+test('animate every board on a real canvas and render the matching menus', async () => {
+  const root = document.createElement('main')
+  document.body.append(root)
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 254
+  const context = canvas.getContext('2d')!
+  const paint = vi.fn()
+  const stage = presentation(context, paint, () => {})
+  const save = fresh()
+  Object.assign(save.settings, { lang: 'fr', reduced: false })
+  const audio = soundtrack()
+  let dispatch: Dispatch = () => {}
+  const ui = createUI(root, levels, (a) => dispatch(a))
+  const app = session(
+    levels,
+    save,
+    {
+      now: () => performance.now(),
+      sound: audio.sound,
+      music: audio.update,
+      render: ui.render,
+      view: { ...stage, pause: vi.fn(), destroy: vi.fn() },
+      save: () => true,
+      fullscreen: vi.fn(),
+    },
+    true,
+  )
+  dispatch = app.dispatch
+  const click = (s: string) => root.querySelector<HTMLButtonElement>(s)!.click()
+  const act = (a: string) => click('[data-action="' + a + '"]')
+  act('recover')
+  audio.unlock()
+  act('credits')
+  expect(root.querySelector('a')?.href).toContain('licenses.txt')
+  act('back')
+  act('settings')
+  click('[data-value=en]')
+  const slider = root.querySelector<HTMLInputElement>('[data-setting=music]')!
+  slider.value = '23'
+  slider.dispatchEvent(new Event('input', { bubbles: true }))
+  expect(save.settings.music).toBe(23)
+  act('defaults')
+  root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  expect(save.settings.music).toBe(23)
+  act('defaults')
+  act('back')
+  act('defaults')
+  act('defaults')
+  expect(save.settings.music).toBe(50)
+  act('reset')
+  act('back')
+  click('[data-setting=pad]')
+  click('[data-setting=mute]')
+  click('[data-setting=mute]')
+  act('back')
+  act('map')
+  click('[data-chapter="2"]')
+  expect(root.querySelector('[data-level="10"]:disabled')).toBeTruthy()
+  click('[data-chapter="1"]')
+  click('[data-level="1"]')
+  act('left')
+  stage.update(0, 50)
+  act('pause')
+  act('back')
+  for (const level of levels) {
+    expect(app.model.level.id).toBe(level.id)
+    stage.update(0, 4050)
+    for (const dir of solve(level)!) {
+      if (level.id % 4 === 0) {
+        for (let count = 1; count <= 3; count++) {
+          act('hint')
+          stage.update(0, 120)
+        }
+        expect(app.model.hintDir).toBe(dir)
+      }
+      dispatch(dir)
+      for (let i = 0; i < 50 && app.model.busy; i++) stage.update(0, 25)
+      stage.update(0, 90)
+      expect(app.model.busy).toBe(false)
+    }
+    expect(app.model.screen).toBe('result')
+    expect(root.querySelector('.medal')?.getAttribute('aria-label')).toContain('3/3')
+    act('next')
+    if (level.id === 29) dispatch({ settings: { reduced: true } })
+  }
+  expect(root.textContent).toContain('108 / 108')
+  expect(paint.mock.calls.length).toBeGreaterThan(1000)
+  expect(context.getImageData(40, 40, 1, 1).data[3]).toBe(255)
+  act('home')
+  act('continue')
+  click('[data-level="36"]')
+  expect(app.model.level.id).toBe(36)
+  act('pause')
+  audio.hide()
+  root.remove()
+}, 30000)
+
+test('boot Phaser and route keyboard and visibility events', async () => {
+  const root = document.createElement('div')
+  root.id = 'app'
+  document.body.append(root)
+  localStorage.removeItem('school-is-cool:v2')
+  localStorage.removeItem('school-is-cool:v2:backup')
+  await import('../../src/main')
+  await vi.waitFor(() => expect(root.dataset.screen).toBe('home'), { timeout: 10000 })
+  root.querySelector<HTMLButtonElement>('[data-action=start]')!.click()
+  const key = (key: string, repeat = false) =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { key, repeat }))
+  key('a')
+  key('z', true)
+  key('q')
+  key('w')
+  key('u')
+  key('h')
+  key('Escape')
+  expect(root.dataset.screen).toBe('pause')
+  key('Escape')
+  expect(root.dataset.screen).toBe('play')
+  const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  document.dispatchEvent(new Event('visibilitychange'))
+  expect(root.dataset.screen).toBe('pause')
+  hidden.mockRestore()
+  document.dispatchEvent(new Event('visibilitychange'))
+  key('Escape')
+  key('d')
+  await vi.waitFor(() => expect(root.dataset.screen).toBe('result'), { timeout: 6000 })
+  expect(root.querySelectorAll('canvas')).toHaveLength(1)
+}, 20000)
