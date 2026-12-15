@@ -1,0 +1,57 @@
+name: Publish School is Cool
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Public release approved by the project owner'
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: school-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    if: inputs.release && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13.0
+          cache: npm
+          cache-dependency-path: v2/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run lint
+      - run: npm run coverage
+      - run: npm run build
+      - run: npm run test:e2e
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: v2/dist
+  publish:
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      - name: Check game and archive
+        env:
+          PUBLIC_URL: ${{ steps.deploy.outputs.page_url }}
+        run: |
+          curl -fsSL "${PUBLIC_URL}" | grep 'School is Cool'
+          curl -fsSL "${PUBLIC_URL}v1/" | grep 'gameContainer'
+          curl -fsSI "${PUBLIC_URL}title.png"
