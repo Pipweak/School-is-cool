@@ -33,6 +33,7 @@ export interface Settings {
   effects: boolean
   vibration: boolean
   pad: boolean
+  timer: boolean
 }
 export type Screen =
   'home' | 'map' | 'play' | 'pause' | 'settings' | 'credits' | 'result' | 'ending' | 'reset' | 'recovery'
@@ -42,6 +43,9 @@ export interface Model {
   state: State
   moves: number
   best: Record<number, number>
+  times: Record<number, number>
+  elapsed: number
+  faster: boolean
   unlocked: number
   settings: Settings
   hint: number
@@ -82,5 +86,6 @@ export interface SceneView {
   destroy(): void
 }
 export const chapter = (id: number) => Math.floor((id - 1) / 9) + 1
+export const classTime = (level: Level) => Math.max(30, level.optimal * 10) * 1000
 export const bells = (moves: number, optimal: number) =>
   moves === optimal ? 3 : moves <= optimal + 2 ? 2 : 1

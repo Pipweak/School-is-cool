@@ -7,6 +7,7 @@ export type Save = {
   id: number
   started: boolean
   route: Dir[]
+  elapsed?: number
   times: Record<number, number>
 }
 
@@ -25,6 +26,7 @@ export function defaults(): Settings {
     effects: true,
     vibration: false,
     pad: false,
+    timer: true,
   }
 }
 
@@ -41,6 +43,7 @@ function validSettings(value: unknown): value is Settings {
   const volume = (v: unknown) => typeof v === 'number' && v >= 0 && v <= 100
   return (
     [value.master, value.music, value.fx].every(volume) &&
+    (value.timer === undefined || typeof value.timer === 'boolean') &&
     [value.mute, value.reduced, value.effects, value.vibration, value.pad].every(
       (v) => typeof v === 'boolean',
     )
@@ -110,9 +113,16 @@ function decode(raw: string | null, levels: Level[]) {
   // the stored command sequences can be replayed against the new board.
   const save: Save = {
     id,
-    settings,
+    settings: { ...settings, timer: settings.timer ?? true },
     started,
     route: valid ? route : [],
+    ...(valid &&
+    started &&
+    typeof envelope.save.elapsed === 'number' &&
+    Number.isSafeInteger(envelope.save.elapsed) &&
+    envelope.save.elapsed > 0
+      ? { elapsed: envelope.save.elapsed }
+      : {}),
     best: best as Save['best'],
     times: times as Save['times'],
   }

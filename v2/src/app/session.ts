@@ -1,5 +1,6 @@
 import type { Action, Dir, Level, Model, Move, SceneView, Screen, Settings, Step, State } from '../contracts'
 import { initial, simulateMove, solve } from '../core'
+import { classTime } from '../contracts'
 import { fresh, defaults, type Save } from './save'
 
 export interface Ports {
@@ -20,6 +21,9 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     state: initial(level),
     moves: 0,
     best: run.best,
+    times: run.times,
+    elapsed: 0,
+    faster: false,
     unlocked: Math.min(levels.length, Object.keys(run.best).length + 1),
     settings: run.settings,
     hint: 0,
@@ -30,11 +34,12 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
   let history: State[] = []
   let pending: Dir | undefined
   let revision = 0
-  let elapsed = 0,
-    since = ports.now()
+  let since = ports.now()
+  let rang = false
   let stack: Screen[] = []
   const draw = () => {
     model.best = run.best
+    model.times = run.times
     model.started = run.started
     model.settings = run.settings
     ports.render(model)
@@ -43,9 +48,24 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
   function save() {
     model.storageError = !ports.save(run)
   }
+  function tick() {
+    if (model.screen !== 'play') return
+    const now = ports.now()
+    model.elapsed += Math.max(0, now - since)
+    since = now
+    run.elapsed = Math.floor(model.elapsed)
+    if (!rang && model.elapsed >= classTime(model.level)) {
+      rang = true
+      sound('school')
+      save()
+    }
+  }
   function navigate(screen: Screen, push = false) {
     const prev = model.screen
-    if (prev === 'play') elapsed += ports.now() - since
+    if (prev === 'play' && screen === 'pause') {
+      tick()
+      save()
+    }
     if (screen === 'play') since = ports.now()
     if (push) stack.push(prev)
     pending = undefined
@@ -70,6 +90,10 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     model.state = initial(model.level)
     run.started = true
     run.id = id
+    model.elapsed = resume ? (run.elapsed ?? 0) : 0
+    run.elapsed = model.elapsed
+    rang = model.elapsed >= classTime(model.level)
+    model.faster = false
     if (!resume) run.route = []
     history = []
     for (const dir of run.route) {
@@ -78,14 +102,17 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     }
     sync()
     navigate('play')
-    elapsed = 0
   }
   function won() {
     const {
       level: { id },
       moves,
     } = model
-    const ms = Math.max(1, Math.round(elapsed + ports.now() - since))
+    tick()
+    const ms = Math.max(1, Math.floor(model.elapsed))
+    model.elapsed = ms
+    model.faster = run.times[id] !== undefined && ms < run.times[id]
+    delete run.elapsed
     run.best[id] = Math.min(run.best[id] ?? Infinity, moves)
     run.times[id] = Math.min(run.times[id] ?? Infinity, ms)
     run.id = Math.min(levels.length, id + 1)
@@ -102,6 +129,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     if ('^v<>'.includes(s.tile)) sound('wind')
   }
   function present(move: Move, dir: Dir) {
+    tick()
     const token = ++revision
     model.busy = true
     history.push(model.state)
@@ -232,6 +260,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
         if (action !== 'recover') {
           const settings = action === 'discard' ? defaults() : run.settings
           Object.assign(run, fresh(), { settings })
+          delete run.elapsed
           model.level = levels[0]
           model.state = initial(levels[0])
           model.unlocked = 1
@@ -247,5 +276,5 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     }
   }
   draw()
-  return { model, dispatch }
+  return { model, dispatch, tick }
 }

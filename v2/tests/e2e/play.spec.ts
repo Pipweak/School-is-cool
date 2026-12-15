@@ -73,6 +73,8 @@ test('first six boards, pause, settings, hints and save', async ({ page: p }) =>
   await expect(p.locator('canvas')).toBeVisible()
   await p.waitForTimeout(320)
   await shot(p, 'first')
+  await expect(p.locator('[data-bell]')).toHaveText('Bell 00:30')
+  await expect(p.locator('[data-elapsed]')).toHaveText(/\d+:\d\d/)
   await p.keyboard.press('ArrowLeft')
   await expect(p.locator('[data-moves]')).toHaveAttribute('data-moves', '0')
   for (let i = 0; i < 3; i++) await p.keyboard.press('h')
@@ -84,6 +86,7 @@ test('first six boards, pause, settings, hints and save', async ({ page: p }) =>
   await screen(p, 'result')
   await p.waitForTimeout(550)
   await shot(p, 'result')
+  await expect(p.locator('.finish-times')).toContainText('Best time')
   await action(p, 'next').click()
   await p.keyboard.press('ArrowRight')
   await p.keyboard.press('u')
@@ -111,6 +114,31 @@ test('first six boards, pause, settings, hints and save', async ({ page: p }) =>
   await shot(p, 'map')
   await expect(p.locator('[data-level="7"]')).toBeEnabled()
   await expect(p.locator('[data-level="8"]')).toBeDisabled()
+})
+
+test('school bell after resume leaves the board playable', async ({ page: p }) => {
+  await action(p, 'start').click()
+  await p.keyboard.press('Escape')
+  await screen(p, 'pause')
+  await p.evaluate(() => {
+    const key = 'school-is-cool:v2'
+    const data = JSON.parse(localStorage.getItem(key)!)
+    data.save.elapsed = 29000
+    localStorage.setItem(key, JSON.stringify(data))
+  })
+  await p.reload()
+  await action(p, 'continue').click()
+  await expect(p.locator('[data-bell]')).toHaveText(/Les cours commencent|Class has started/)
+  await screen(p, 'play')
+  await shot(p, 'bell')
+  await p.keyboard.press('ArrowRight')
+  await screen(p, 'result')
+  await expect(p.locator('.finish-times')).toContainText('00:3')
+  await expect(p.locator('.paper .medal')).toHaveAttribute('aria-label', /3\/3/)
+  await action(p, 'restart').click()
+  await p.keyboard.press('ArrowRight')
+  await screen(p, 'result')
+  await expect(p.locator('.new-time')).toBeVisible()
 })
 
 test('complete campaign with optimal records', async ({ page: p }) => {

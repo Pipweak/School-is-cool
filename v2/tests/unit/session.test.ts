@@ -165,6 +165,49 @@ test('leave from pause on the winning slide, then resume, undo and finish', () =
   finish()
   expect(m.screen).toBe('result')
 })
+test('class starts once per attempt, with no penalty or time charged for pausing', () => {
+  const { dispatch: d, ports, tick, run, model, finish } = harness()
+  let now = 0
+  ports.now = () => now
+  const rings = () => vi.mocked(ports.sound).mock.calls.filter(([name]) => name === 'school').length
+  d('start')
+  now = 29000
+  d('pause')
+  now += 80000
+  tick()
+  expect(model.elapsed).toBe(29000)
+  expect(rings()).toBe(0)
+  d('home')
+  d('continue')
+  now += 1000
+  tick()
+  expect(rings()).toBe(1)
+  expect(model.screen).toBe('play')
+  expect(model.moves).toBe(0)
+  d('pause')
+  const resumed = session(levels, structuredClone(run), ports)
+  resumed.dispatch('continue')
+  now += 1500
+  resumed.tick()
+  expect(resumed.model.elapsed).toBe(31500)
+  expect(rings()).toBe(1)
+  resumed.dispatch('right')
+  finish()
+  expect(resumed.model.screen).toBe('result')
+  expect(resumed.model.times[1]).toBe(31500)
+  expect(resumed.model.best[1]).toBe(1)
+  resumed.dispatch('restart')
+  expect(resumed.model.elapsed).toBe(0)
+  now += 1200
+  resumed.dispatch('right')
+  finish()
+  expect(resumed.model.times[1]).toBe(1200)
+  expect(resumed.model.faster).toBe(true)
+  resumed.dispatch('restart')
+  now += 35000
+  resumed.tick()
+  expect(rings()).toBe(2)
+})
 test('award thresholds', () => {
   expect([5, 6, 7, 8].map((m) => bells(m, 5))).toEqual([3, 2, 2, 1])
 })

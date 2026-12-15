@@ -62,6 +62,17 @@ describe('initial preferences', () => {
 })
 
 describe('local save and recovery', () => {
+  it('keeps pre-clock records and defaults to a visible timer', () => {
+    const old = progress()
+    records.set(
+      key,
+      JSON.stringify({ version: 1, save: { ...old, settings: { ...old.settings, timer: undefined } } }),
+    )
+    expect(load(levels)).toEqual({ save: old, corrupt: false, unavailable: false })
+    const timed = { ...old, elapsed: 30001 }
+    write(timed)
+    expect(load(levels).save).toEqual(timed)
+  })
   it('protects both copies against a stale tab and handles denied storage', () => {
     const reload = vi.fn()
     const first = tabWriter(reload)

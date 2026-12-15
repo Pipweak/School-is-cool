@@ -92,7 +92,7 @@ The first three levels teach through arrangement and brief contextual prompts. L
 - Undo restores the complete previous state and removes the undone move from the active count.
 - Restart has no penalty.
 - Hints do not invalidate completion or rewards. The game values learning over punishment.
-- Completion time is recorded only for personal interest and accessibility diagnostics; it is not part of the main rating.
+- The timer counts active play. The school bell rings once after ten seconds per optimal slide, with a 30-second minimum. Play continues without penalty. Pausing or leaving the page preserves elapsed time, and restarting resets the attempt. The timer can be hidden in settings. Results show the elapsed time and personal best. Only moves determine the rating.
 
 ## Hint system
 

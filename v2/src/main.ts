@@ -20,7 +20,7 @@ async function boot() {
   const view = await createScene(ui.host)
   const { save, unavailable, corrupt } = load(levels)
   const write = tabWriter(() => location.reload())
-  const { model, dispatch } = session(
+  const { model, dispatch, tick } = session(
     levels,
     save,
     {
@@ -45,6 +45,14 @@ async function boot() {
     unavailable,
   )
   send = dispatch
+  window.setInterval(() => {
+    if (model.screen !== 'play' || document.hidden) return
+    tick()
+    ui.updateClock(model)
+  }, 100)
+  window.addEventListener('pagehide', () => {
+    if (model.screen === 'play') dispatch('pause')
+  })
   view.pause(true)
   bindInput(model)
 }

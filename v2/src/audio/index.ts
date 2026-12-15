@@ -165,6 +165,18 @@ export function soundtrack() {
   function sound(name: string, distance = 1) {
     if (!ctx || model?.settings.mute || document.hidden) return
     const now = ctx.currentTime + 0.005
+    if (name === 'school') {
+      // Two short bursts of a mechanical school bell, with overlapping metal partials.
+      for (const offset of [0, 0.76]) {
+        for (let i = 0; i < 6; i++) {
+          const at = now + offset + i * 0.078
+          ring(fx, 87 + (i % 2) * 0.18, at, 0.095, 0.34)
+          ring(fx, 99.6, at, 0.038, 0.25)
+          ring(fx, 106.2, at, 0.015, 0.18)
+        }
+      }
+      return
+    }
     if (name === 'slide') brush(fx, now, Math.min(0.65, 0.13 + 0.053 * distance), 5000, 0.155)
     else if (name === 'wall' || name === 'blocked' || name === 'snow') {
       const soft = name === 'snow'

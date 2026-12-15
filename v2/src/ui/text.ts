@@ -1,6 +1,12 @@
 import type { Lang } from '../contracts'
 
 const lexicon = {
+  timer: ['Afficher le chrono', 'Show timer'],
+  time: ['Temps', 'Time'],
+  fastest: ['Meilleur temps', 'Best time'],
+  newTime: ['Nouveau record de temps !', 'New fastest time!'],
+  schoolBell: ['Sonnerie', 'Bell'],
+  inClass: ['Les cours commencent !', 'Class has started!'],
   start: ['Jouer', 'Play'],
   continue: ['Continuer', 'Continue'],
   replay: ['Repartir du début', 'Start over'],

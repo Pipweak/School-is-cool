@@ -761,7 +761,8 @@ body {
 .stats {
   grid-row: 1;
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 5px 14px;
   align-items: center;
   text-align: left;
   padding: 9px 22px;
@@ -771,6 +772,47 @@ body {
     inset 0 -4px #eacfa6,
     0 3px var(--ink);
   border-radius: 9px;
+}
+.class-clock,
+.finish-times {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-basis: 100%;
+  font-size: clamp(12px, 1.75dvh, 16px);
+  border-top: 2px dashed #ded5bb;
+  padding-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.class-clock strong,
+.finish-times strong {
+  color: #215a89;
+  font-weight: 900;
+}
+.bell-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.bell-time .bell {
+  width: 1.25em;
+  height: 1.25em;
+}
+.bell-time.rang,
+.new-time {
+  color: #a23828;
+}
+.finish-times {
+  border: none;
+  margin: -0.5em 0 1em;
+  justify-content: space-evenly;
+}
+.finish-times strong {
+  display: block;
+  font-size: 1.25em;
+}
+.school:not(.min-motion) .new-time {
+  animation: stamp 0.32s steps(5, end) both;
 }
 .location {
   flex: 1;

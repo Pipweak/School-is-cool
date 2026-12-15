@@ -30,7 +30,7 @@ function settings(model: Model) {
         ${(['fr', 'en'] as const).map((lang) => `<button lang="${lang}" class="choice" data-setting="lang" data-value="${lang}" aria-pressed="${prefs.lang === lang}">${lang === 'fr' ? 'Français' : 'English'}</button>`).join('')}
     </div></div>
     ${volume('master')}${volume('music')}${volume('fx')}
-    ${toggle('mute')}${toggle('pad')}${toggle('reduced')}${toggle('effects')}
+    ${toggle('mute')}${toggle('timer')}${toggle('pad')}${toggle('reduced')}${toggle('effects')}
     ${'vibrate' in navigator ? toggle('vibration') : ''}
     ${document.fullscreenEnabled ? button('fullscreen', t(document.fullscreenElement ? 'exitFullscreen' : 'fullscreen'), 'full', 'text-link') : ''}
     <div class="keys"><h3>${t('controls')}</h3><p>${t('howTo')}</p>
@@ -79,6 +79,17 @@ function map(model: Model, levels: readonly Level[], page: number) {
     <div class="chapter-total">${bell} ${all} / ${current.length * 3}</div>`
 }
 
+export function duration(ms: number, precise = false) {
+  const seconds = Math.floor(ms / 1000)
+  const two = (n: number) => String(n).padStart(2, '0')
+  return (
+    two(Math.floor(seconds / 60)) +
+    ':' +
+    two(seconds % 60) +
+    (precise ? '.' + String(Math.floor(ms % 1000)).padStart(3, '0') : '')
+  )
+}
+
 export function hud(model: Model) {
   const { level, moves, best, settings, hint, hintDir, state } = model
   const { t, local } = copy(settings.lang)
@@ -105,6 +116,14 @@ export function hud(model: Model) {
       <div><small>${t('best')}</small><strong data-best="${record ?? ''}">${record ?? '–'}</strong></div>
     </div>
     ${button('pause', t('pause'), 'pause', 'compact quick-pause', 'Escape')}
+    ${
+      settings.timer
+        ? `<div class="class-clock">
+      <span>${t('time')} <strong role="timer" data-elapsed></strong></span>
+      <span class="bell-time">${bell}<span data-bell role="status"></span></span>
+      </div>`
+        : ''
+    }
   </div>
   <div class="controls">
     <div class="hintbox ${hint ? 'clue' : ''}" role="status">${hintText}</div>
@@ -204,6 +223,11 @@ export function menu(model: Model, levels: readonly Level[], page: number, confi
            <div>${t('best')}<strong>${best[level.id] ?? moves}</strong></div>
            <div>${t('optimal')}<strong>${level.optimal}</strong></div>
          </div>
+         <div class="finish-times">
+           <span>${t('time')} <strong>${duration(model.elapsed, true)}</strong></span>
+           <span>${t('fastest')} <strong>${duration(model.times[level.id], true)}</strong></span>
+         </div>
+         ${model.faster ? `<p class="new-time">${t('newTime')}</p>` : ''}
          ${level.id === 1 ? `<p class="explain">${t('rule')}</p>` : ''}
          ${stack(
            button('next', t(final ? 'finish' : 'next'), 'next', 'gold') +

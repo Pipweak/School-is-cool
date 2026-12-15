@@ -4,6 +4,7 @@ import '@fontsource/nunito/latin-900.css'
 import './style.css'
 import {
   chapter,
+  classTime,
   type Command,
   type Dispatch,
   type Level,
@@ -12,7 +13,7 @@ import {
   type Settings,
 } from '../contracts'
 import { copy } from './text'
-import { hud, menu } from './views'
+import { duration, hud, menu } from './views'
 
 export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: Dispatch) {
   root.classList.add('school')
@@ -35,6 +36,19 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
   const lastFocus: Partial<Record<Screen, string>> = {}
   let changingVolume = false
   let renderedHud = ''
+  function updateClock(m: Model) {
+    const timer = controls.querySelector('[data-elapsed]')
+    const status = controls.querySelector('[data-bell]')
+    if (!timer || !status) return
+    const time = duration(m.elapsed)
+    if (timer.textContent !== time) timer.textContent = time
+    const { t } = copy(m.settings.lang)
+    const target = classTime(m.level)
+    const late = m.elapsed >= target
+    const label = late ? t('inClass') : t('schoolBell') + ' ' + duration(target)
+    if (status.textContent !== label) status.textContent = label
+    status.parentElement?.classList.toggle('rang', late)
+  }
   const focus = (selector: string) =>
     root.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true })
   function selector(element: HTMLElement) {
@@ -79,6 +93,7 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
       controls.innerHTML = markup
       renderedHud = markup
     }
+    if (overGame) updateClock(model)
     if (playing) {
       overlay.replaceChildren()
       host.setAttribute('role', 'group')
@@ -148,5 +163,5 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
   document.addEventListener('fullscreenchange', () => {
     if (model) render(model)
   })
-  return { host, render }
+  return { host, render, updateClock }
 }
