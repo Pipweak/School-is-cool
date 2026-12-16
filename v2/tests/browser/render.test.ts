@@ -157,6 +157,7 @@ test('boot Phaser and route keyboard and visibility events', async () => {
   document.dispatchEvent(new Event('visibilitychange'))
   key('Escape')
   key('d')
+  key('w')
   await vi.waitFor(() => expect(root.dataset.screen).toBe('result'), { timeout: 6000 })
   expect(root.querySelectorAll('canvas')).toHaveLength(1)
 }, 20000)

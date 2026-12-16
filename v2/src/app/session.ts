@@ -27,7 +27,10 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     times: run.times,
     elapsed: 0,
     faster: false,
-    unlocked: Math.min(levels.length, Object.keys(run.best).length + 1),
+    unlocked: Math.min(
+      levels.length,
+      Math.max(Object.keys(run.legacyRecords?.best ?? {}).length, ...Object.keys(run.best).map(Number)) + 1,
+    ),
     settings: run.settings,
     hint: 0,
     busy: false,
@@ -290,6 +293,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
           Object.assign(run, fresh(), { settings })
           delete run.elapsed
           delete run.seen
+          delete run.legacyRecords
           model.lessonsReset = false
           model.level = levels[0]
           model.state = initial(levels[0])
