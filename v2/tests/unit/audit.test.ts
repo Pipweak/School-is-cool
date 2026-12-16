@@ -1,21 +1,62 @@
 import { describe, expect, it } from 'vitest'
 import { auditLevel } from '../../tools/audit-levels'
-import { auditCampaign, checkProgression, checkStrategy } from '../../tools/campaign'
+import { auditCampaign, checkStrategy } from '../../tools/campaign'
+import { checkProgression, signature } from '../../tools/difficulty'
 import { levels } from '../../src/levels'
+import { initial, simulateMove, solve } from '../../src/core'
 
 const audit = (...rows: string[]) =>
   auditLevel({ id: 1, title: ['Test', 'Test'], optimal: 1, rows: Object.freeze(rows) })
 
 describe('strategic obstacle audit', () => {
+  it('teaches a return stop against a gate that Mika just crossed and closed', () => {
+    const board = levels[60]
+    expect(board.key).toBe('gates-close')
+    let state = initial(board)
+    const moves = solve(board)!.map((direction) => {
+      const move = simulateMove(board, state, direction)
+      state = move.state
+      return move
+    })
+    const crossing = moves.findIndex((m) => m.path.some((step) => step.tile === 'A'))
+    expect(crossing).toBeGreaterThan(0)
+    expect(moves[crossing - 1].state.bits).toBe(1)
+    expect(moves[crossing].state.bits).toBe(0)
+    const stop = moves[crossing + 1]
+    expect(stop.stop).toBe('wall')
+    expect(stop.path.at(-1)!.bits).toBe(0)
+    expect(board.rows[stop.state.y + 1][stop.state.x]).toBe('A')
+  })
+
   it('checks the entire published curve and detects regressions even across chapter boundaries', () => {
     const reports = auditCampaign(levels)
-    expect(reports).toHaveLength(36)
-    const [end, start] = reports.slice(8, 10)
+    expect(reports).toHaveLength(76)
+    const [end, start] = reports.slice(15, 17)
+    expect(reports.slice(16, 21).map((r) => r.discovery)).toEqual([2, 1.5, 1, 0.5, 0])
+    expect(reports.slice(34, 39).map((r) => r.discovery)).toEqual([3, 2.25, 1.5, 0.75, 0])
+    expect(reports.slice(54, 59).map((r) => r.discovery)).toEqual([4, 3, 2, 1, 0])
+    expect(reports.slice(65, 70).map((r) => r.discovery)).toEqual([3, 2.25, 1.5, 0.75, 0])
+    expect(reports.find((x) => x.chainedWind)?.id).toBe(41)
+    expect(reports.find((x) => x.windToSnow)).toMatchObject({ id: 47, interaction: 2 })
+    expect(reports.filter((x) => x.phase === 'rest').map((x) => x.id)).toEqual([
+      12, 21, 28, 41, 46, 49, 52, 61,
+    ])
     expect(() => checkProgression(end, end)).toThrow(/Difficulty/)
     expect(() => checkProgression(start, end)).toThrow(/Difficulty/)
     expect(() => checkProgression(end, { ...start, decisions: 0 })).toThrow(/Difficulty/)
-    expect(() => checkProgression(end, { ...start, optimal: 1 })).toThrow(/Difficulty/)
-    expect(() => checkProgression(end, { ...start, optimal: 20, alternatives: 0 })).toThrow(/Difficulty/)
+    expect(() => checkProgression(end, { ...start, score: 1 })).toThrow(/Difficulty/)
+    expect(() => checkProgression(end, { ...start, score: end.score })).toThrow(/Difficulty/)
+    expect(() => checkProgression(end, { ...start, phase: 'practice' })).toThrow(/Difficulty/)
+  })
+
+  it('rejects rotations and reflections even after exchanging the gate symbols', () => {
+    const original = signature(['Sa>', '..A', '..G'])
+    expect(signature(['<bS', 'B..', 'G..'])).toEqual(original)
+    expect(signature(['..S', '..a', 'GAv'])).toEqual(original)
+    expect(signature(['..S', '..a', 'GA^'])).not.toEqual(original)
+    const duplicate = levels.map((l) => ({ ...l }))
+    duplicate[1] = { ...duplicate[1], rows: levels[0].rows, optimal: levels[0].optimal }
+    expect(() => auditCampaign(duplicate)).toThrow(/Repeated board/)
   })
 
   it('rejects redundant stops, straight snow, automatic gates and equal-length reroutes', () => {

@@ -1,22 +1,11 @@
 import type { Level } from '../src/contracts'
 import { lessons } from '../src/app/lessons'
+import { campaignLength, chapterOf, chapters } from '../src/levels/chapters'
 import { validate } from '../src/core'
-import { auditLevel } from './audit-levels'
+import type { auditLevel } from './audit-levels'
+import { checkProgression, profileCampaign, signature } from './difficulty'
 
 type Audit = ReturnType<typeof auditLevel>
-
-// A longer route must not compensate for fewer choices, or vice versa.
-// The two measures of branching distinguish a single crossroads from several forks.
-export function checkProgression(previous: Audit, next: Audit) {
-  if (
-    next.optimal! < previous.optimal! ||
-    next.decisions < previous.decisions ||
-    next.alternatives < previous.alternatives ||
-    (next.optimal === previous.optimal && next.alternatives === previous.alternatives)
-  ) {
-    throw Error(`Difficulty must increase from level ${previous.id} to ${next.id}`)
-  }
-}
 
 export function checkStrategy(report: Audit) {
   const { id, optimal, optimalRoutes, unused, losing, obstacles, pairs } = report
@@ -37,29 +26,45 @@ export function checkStrategy(report: Audit) {
 }
 
 export function auditCampaign(levels: readonly Level[]) {
-  if (levels.length !== 36) throw Error('Expected 36 levels')
-  const reports: Audit[] = []
+  if (levels.length !== campaignLength) throw Error(`Expected ${campaignLength} levels`)
+  const keys = new Set<string>()
+  const boards = new Set<string>()
+  const pairsStart = levels.find((l) => l.key === 'gates-symbols')?.id
+  if (!pairsStart) throw Error('Missing double-switch lesson')
   for (const [i, level] of levels.entries()) {
-    const { id, rows } = level
+    const { id, key, rows } = level
     validate(level)
-    if (i + 1 !== id || rows.length !== rows[0].length) throw Error('Board format ' + id)
+    if (i + 1 !== id || rows.length !== rows[0].length || rows.length > 9) throw Error('Board format ' + id)
+    if (!key || keys.has(key)) throw Error('Missing or duplicate key on level ' + id)
+    keys.add(key)
+    const shape = signature(rows)
+    if (boards.has(shape)) throw Error('Repeated board on level ' + id)
+    boards.add(shape)
     const layout = rows.join('')
+    const part = chapterOf(id).key
     if (
-      (id < 10 && layout.includes('*')) ||
-      (id >= 10 && id < 19 && !layout.includes('*')) ||
-      (id < 19 && /[<>^v]/.test(layout)) ||
-      (id >= 19 && id < 28 && !/[<>^v]/.test(layout)) ||
-      id >= 28 !== layout.includes('a') ||
-      id >= 32 !== layout.includes('b')
+      (part === 'ice' && layout.includes('*')) ||
+      (part === 'snow' && !layout.includes('*')) ||
+      ((part === 'ice' || part === 'snow') && /[<>^v]/.test(layout)) ||
+      (part === 'wind' && !/[<>^v]/.test(layout)) ||
+      (part === 'gates') !== layout.includes('a') ||
+      id >= pairsStart !== layout.includes('b')
     )
       throw Error('Missing or unexpected chapter mechanic on level ' + id)
     for (const step of lessons[id] ?? []) {
       if (!layout.includes(step.target)) throw Error(`Missing tutorial target ${step.target} on level ${id}`)
     }
-    const report = auditLevel(level)
+  }
+  const reports = profileCampaign(levels)
+  for (const [i, report] of reports.entries()) {
     checkStrategy(report)
     if (i) checkProgression(reports[i - 1], report)
-    reports.push(report)
+    if (report.phase === 'intro' && !lessons[report.id]) throw Error('Missing lesson on level ' + report.id)
+  }
+  for (const { start, end } of chapters) {
+    const finale = reports[end - 1]
+    if (reports.slice(start - 1, end - 1).some((r) => r.score >= finale.score))
+      throw Error('Chapter must peak at level ' + end)
   }
   return reports
 }

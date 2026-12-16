@@ -69,7 +69,7 @@ Invalid inputs that would not move Mika do not increase the move counter. Inputs
 
 ## Campaign
 
-The release contains **36 handcrafted levels** across four chapters of nine levels. Each chapter has its own environment, music variation and primary puzzle concept.
+[Act I](CAMPAGNE.md) contains **76 fixed puzzles** in four village districts of 16, 18, 20 and 22 levels. Each chapter has its own environment, music variation and primary puzzle concept. Later journeys spanning multiple boards are planned from level 77.
 
 | Chapter | Setting | Focus |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ The release contains **36 handcrafted levels** across four chapters of nine leve
 | 3. River Wind | Frozen canal and riverside | Directional wind tiles and route redirection. |
 | 4. Final Bell | Town centre and school grounds | Switches, gates and combinations of prior mechanics. |
 
-The first three levels teach through arrangement and brief contextual prompts. Later mechanic tutorials use one safe example, one guided application and then an independent puzzle.
+Contextual bubbles appear at levels 1, 17, 35, 41, 47, 55, 61 and 66. The Game tab offers tutorial replay. Video, Audio and Other separate display settings, sound controls and resets.
 
 ## Progression and scoring
 
@@ -156,4 +156,3 @@ Gamepad support is deferred from release 1.0.
 Release 1.0 does not include accounts, cloud saves, online rankings, advertisements, purchases, daily puzzles, a public infinite mode, a level editor, multiplayer, achievements, unlockable characters, cosmetic shops or gamepad support.
 
 These exclusions protect the quality of the campaign and vertical slice. They may be reconsidered after release evidence, not during initial production.
-

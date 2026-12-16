@@ -17,7 +17,7 @@
 | D-004 | Approved | No paid assets, services or runtime dependency. | The project must remain free to create, host and play. |
 | D-005 | Approved | Quality and fun take priority over quantity and schedule. | Owner explicitly delegated decisions under this priority. |
 | D-006 | Proposed | Target general players 8+ with optional mastery. | Supports family-friendly clarity without flattening puzzle depth. |
-| D-007 | Proposed | 36 handcrafted levels in four chapters. | Large enough for a satisfying campaign while preserving authored quality. |
+| D-007 | Superseded by Act I | 36 handcrafted levels in four chapters. | Large enough for a satisfying campaign while preserving authored quality. |
 | D-008 | Proposed | Completion plus optional three-bell optimization. | Welcomes casual players and rewards experts without punishment. |
 
 ## Creative decisions
@@ -93,3 +93,9 @@ The owner authorized multi-agent implementation and a local Chrome preview. Publ
 - A versioned local save keeps a backup and validates moves by replay. When an old tab tries to overwrite a more recent save, it reloads the latest session. Only the last unfinished position is resumable.
 - CI runs verification. Public Pages delivery requires a manual dispatch from main with explicit release approval. Opening a pull request does not deploy the game.
 
+## Act I expansion · 2026-12-16
+
+- Retain the 36 strategic layouts and insert 40 new ones. Chapters now contain 16, 18, 20 and 22 boards. The chapter catalogue drives the map, music and endings. Every puzzle has a permanent save key.
+- Ease the route when teaching a new mechanic. Weight novelty for four encounters and count recoverable detours. Keep every obstacle accountable by solving after removal.
+- Use four bilingual settings tabs. Returning to the menu stays in the pause controls. Keep irreversible actions behind confirmation.
+- Keep the village on one board per level through level 76. The [design for levels 77–224](CAMPAGNE.md) records future story stops, transport, biomes and transitions. Those stages need prototypes and playtesting before implementation.

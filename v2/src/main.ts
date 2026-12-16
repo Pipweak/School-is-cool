@@ -19,7 +19,7 @@ async function boot() {
   const { createScene } = await import('./game')
   const view = await createScene(ui.host)
   const { save, unavailable, corrupt } = load(levels)
-  const write = tabWriter(() => location.reload())
+  const write = tabWriter(() => location.reload(), levels)
   const { model, dispatch, tick } = session(
     levels,
     save,

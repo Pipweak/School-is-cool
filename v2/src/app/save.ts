@@ -1,5 +1,6 @@
 import type { Dir, Level, Settings } from '../contracts'
 import { initial, simulateMove } from '../core'
+import { chapters } from '../levels/chapters'
 
 export type Save = {
   settings: Settings
@@ -10,12 +11,14 @@ export type Save = {
   elapsed?: number
   seen?: number[]
   legacyRecords?: { best: Record<number, number>; times: Record<number, number> }
+  retiredRecords?: Record<string, { moves: number; time?: number }>
+  importedUnlock?: number
   times: Record<number, number>
 }
 
 const KEY = 'school-is-cool:v2'
 const BACKUP = KEY + ':backup'
-const VERSION = 2
+const VERSION = 3
 // Only used to validate old unlocks. Scores from different layouts are not comparable.
 // prettier-ignore
 const LEGACY_OPTIMAL = [
@@ -24,6 +27,24 @@ const LEGACY_OPTIMAL = [
   3, 4, 5, 6, 6, 7, 8, 8, 9,
   2, 4, 5, 6, 7, 8, 9, 10, 12,
 ]
+// Version 2 was the first edition of the campaign with strategic obstacles.
+// prettier-ignore
+const CLASSIC_OPTIMAL = [
+  2, 3, 3, 4, 4, 5, 5, 6, 6,
+  6, 7, 7, 8, 8, 8, 9, 9, 9,
+  9, 10, 10, 10, 11, 11, 11, 12, 12,
+  12, 13, 14, 15, 16, 17, 18, 19, 20,
+]
+
+function levelKey(level: Level) {
+  return level.key ?? `classic-${level.id}`
+}
+
+// Keep the first and last board of each former nine-board chapter at its edges.
+function expandedId(id: number) {
+  const { start, count } = chapters[Math.floor((id - 1) / 9)]
+  return start + Math.round((((id - 1) % 9) * (count - 1)) / 8)
+}
 
 export function defaults(): Settings {
   return {
@@ -63,17 +84,15 @@ function validSettings(value: unknown): value is Settings {
 function validatedProgress(
   best: Record<string, unknown>,
   times: Record<string, unknown>,
-  levels: Level[],
-  legacy: boolean,
-  legacyCompleted: number,
+  optimal: number[],
+  imported: number,
 ) {
   // Integer keys enumerate in order. Only imported levels may have gaps in the new scores.
-  let completed = legacyCompleted
+  let completed = imported
   for (const [key, value] of Object.entries(best)) {
     const id = Number(key)
-    const level = levels[id - 1]
-    if (!level || String(level.id) !== key || id > completed + 1) return
-    const minimum = legacy ? LEGACY_OPTIMAL[id - 1] : level.optimal
+    if (String(id) !== key || id > completed + 1) return
+    const minimum = optimal[id - 1]
     if (!minimum || typeof value !== 'number' || !Number.isSafeInteger(value) || value < minimum) return
     completed = Math.max(completed, id)
   }
@@ -95,8 +114,59 @@ function replayable(route: unknown, level: Level): route is Dir[] {
   return true
 }
 
-// Decoding is the migration boundary. Version one is the first persistent
-// format (the original HTML game did not store progress).
+// The catalogue records the exact assignment of keys to ordinals at save time.
+// Numbers in gameplay, undo and the UI are always current campaign ordinals.
+function catalogue(keys: unknown): keys is string[] {
+  return (
+    Array.isArray(keys) &&
+    keys.length > 0 &&
+    keys.every((k) => typeof k === 'string' && k.length > 0) &&
+    new Set(keys).size === keys.length
+  )
+}
+
+// Retired boards keep their own records. If a designer brings one back under
+// its original key, its score follows it to its new position in the campaign.
+function restoreScores(
+  save: Save,
+  keys: string[],
+  current: Map<string, Level>,
+  best: Record<string, unknown>,
+  times: Record<string, unknown>,
+  retired: unknown,
+) {
+  if (!object(retired)) return false
+  const scores = new Map(Object.entries(retired))
+  if (scores.size && (!save.started || keys.some((k) => scores.has(k)))) return false
+  for (const [ordinal, moves] of Object.entries(best)) {
+    scores.set(keys[Number(ordinal) - 1], { moves, time: times[ordinal] })
+  }
+  const inactive = new Map<string, { moves: number; time?: number }>()
+  for (const [key, score] of scores) {
+    if (!object(score)) return false
+    const { moves, time } = score
+    const match = current.get(key)
+    if (typeof moves !== 'number' || !Number.isSafeInteger(moves) || moves < (match?.optimal ?? 1))
+      return false
+    if (time !== undefined && (typeof time !== 'number' || !Number.isFinite(time) || time < 0)) return false
+    if (match) {
+      save.best[match.id] = moves
+      if (time !== undefined) save.times[match.id] = time
+    } else {
+      inactive.set(key, { moves, time })
+    }
+  }
+  if (inactive.size) save.retiredRecords = Object.fromEntries(inactive)
+  return true
+}
+
+function classicLessons(levels: Level[], seen: unknown[]) {
+  const ids = [1, 10, 19, 28].filter((id) => seen.includes(id)).map(expandedId)
+  const pair = levels.find((l) => l.rows.some((row) => row.includes('b')))
+  if (pair && seen.includes(32)) ids.push(pair.id)
+  return ids
+}
+
 function decode(raw: string | null, levels: Level[]) {
   if (!raw) return
   let envelope: unknown
@@ -106,61 +176,86 @@ function decode(raw: string | null, levels: Level[]) {
     return
   }
   if (!object(envelope) || !object(envelope.save)) return
-  const legacy = envelope.version === 1
-  if (!legacy && envelope.version !== VERSION) return
+  const { version } = envelope
+  if (version !== 1 && version !== 2 && version !== VERSION) return
   const { settings, best, id, started, route, times, seen } = envelope.save
   if (!validSettings(settings) || !object(best) || !object(times)) return
-  const archive = legacy ? undefined : envelope.save.legacyRecords
+  const current = new Map(levels.map((level) => [levelKey(level), level]))
+  const keys = version === VERSION ? envelope.keys : CLASSIC_OPTIMAL.map((_, i) => `classic-${i + 1}`)
+  if (!catalogue(keys)) return
+  const archive = version === 1 ? undefined : envelope.save.legacyRecords
   let legacyRecords: Save['legacyRecords']
   if (archive !== undefined) {
     if (!object(archive) || !object(archive.best) || !object(archive.times)) return
-    if (validatedProgress(archive.best, archive.times, levels, true, 0) === undefined) return
+    if (validatedProgress(archive.best, archive.times, LEGACY_OPTIMAL, 0) === undefined) return
     legacyRecords = { best: archive.best, times: archive.times } as Save['legacyRecords']
   }
-  const completed = validatedProgress(
-    best,
-    times,
-    levels,
-    legacy,
-    Object.keys(legacyRecords?.best ?? {}).length,
+  const granted =
+    version === VERSION
+      ? (envelope.save.importedUnlock ?? 1)
+      : Object.keys(legacyRecords?.best ?? {}).length + 1
+  if (
+    typeof granted !== 'number' ||
+    !Number.isSafeInteger(granted) ||
+    granted < 1 ||
+    (version === VERSION && granted > keys.length)
   )
+    return
+  const minima =
+    version === 1
+      ? LEGACY_OPTIMAL
+      : version === 2
+        ? CLASSIC_OPTIMAL
+        : keys.map((k) => current.get(k)?.optimal ?? 1)
+  const completed = validatedProgress(best, times, minima, granted - 1)
   if (
     completed === undefined ||
     typeof id !== 'number' ||
     !Number.isSafeInteger(id) ||
     id < 1 ||
     id > completed + 1 ||
-    !levels[id - 1] ||
+    !keys[id - 1] ||
     typeof started !== 'boolean' ||
     (!started && completed)
   )
     return
-  const prefs = { ...settings, timer: settings.timer ?? true }
-  if (legacy) {
-    // Never replay old inputs or inherit medals, times or tutorial flags on rebuilt boards.
-    const save: Save = { id, started, settings: prefs, route: [], best: {}, times: {} }
-    if (completed) save.legacyRecords = { best, times } as Save['legacyRecords']
-    return { valid: true, save }
-  }
-  const valid = replayable(route, levels[id - 1]!) && (started || route.length === 0)
-  // When a level layout changes, keep scores and preferences even if none of
-  // the stored command sequences can be replayed against the new board.
+  const active = version === 1 ? undefined : current.get(keys[id - 1])
+  const remap = (i: number) =>
+    Math.min(levels.length, version === VERSION ? (current.get(keys[i - 1])?.id ?? i) : expandedId(i))
   const save: Save = {
-    id,
-    settings: prefs,
-    ...(legacyRecords ? { legacyRecords } : {}),
+    ...fresh(),
     started,
-    route: valid ? route : [],
-    ...(Array.isArray(seen) ? { seen: levels.map((l) => l.id).filter((id) => seen.includes(id)) } : {}),
-    ...(valid &&
-    started &&
-    typeof envelope.save.elapsed === 'number' &&
-    Number.isSafeInteger(envelope.save.elapsed) &&
-    envelope.save.elapsed > 0
-      ? { elapsed: envelope.save.elapsed }
-      : {}),
-    best: best as Save['best'],
-    times: times as Save['times'],
+    settings: { ...settings, timer: settings.timer ?? true },
+    id: started ? (active?.id ?? remap(id)) : 1,
+  }
+  if (legacyRecords) save.legacyRecords = legacyRecords
+  if (version === 1 && completed) save.legacyRecords = { best, times } as Save['legacyRecords']
+  if (version !== 1) {
+    const retired = version === VERSION ? (envelope.save.retiredRecords ?? {}) : {}
+    if (!restoreScores(save, keys, current, best, times, retired)) return
+    if (Array.isArray(seen)) {
+      const viewed = new Set(keys.filter((_, index) => seen.includes(index + 1)))
+      save.seen =
+        version === VERSION
+          ? levels.filter((l) => viewed.has(levelKey(l))).map((l) => l.id)
+          : classicLessons(levels, seen)
+    }
+  }
+  // No inserted puzzle receives another puzzle's medals. The imported
+  // frontier also survives replaying an earlier level before closing the tab.
+  const next = remap(Math.min(completed + 1, keys.length))
+  const unlocked = Math.min(
+    levels.length,
+    Math.max(next, save.id, ...Object.keys(save.best).map((k) => Number(k) + 1)),
+  )
+  if (started && levels.slice(0, unlocked - 1).some((l) => !save.best[l.id])) save.importedUnlock = unlocked
+  if (!active) return { valid: true, save }
+  const valid = replayable(route, active) && (started || route.length === 0)
+  if (valid) {
+    save.route = route
+    const elapsed = envelope.save.elapsed
+    if (started && typeof elapsed === 'number' && Number.isSafeInteger(elapsed) && elapsed > 0)
+      save.elapsed = elapsed
   }
   return { valid, save }
 }
@@ -184,7 +279,7 @@ export function load(levels: Level[]) {
 
 // A tab that has fallen behind must not overwrite either copy, even if it
 // missed the storage event while it was in the background.
-export function tabWriter(onStale: () => void) {
+export function tabWriter(onStale: () => void, levels: Level[]) {
   let expected: string | null
   try {
     expected = globalThis.localStorage.getItem(KEY)
@@ -197,7 +292,7 @@ export function tabWriter(onStale: () => void) {
         onStale()
         return false
       }
-      return write(save, (raw) => {
+      return write(save, levels, (raw) => {
         expected = raw
       })
     } catch {
@@ -205,9 +300,14 @@ export function tabWriter(onStale: () => void) {
     }
   }
 }
-export function write(save: Save, committed?: (raw: string) => void): boolean {
+export function write(save: Save, levels: Level[], committed?: (raw: string) => void): boolean {
   try {
-    const raw = JSON.stringify({ version: VERSION, updatedAt: new Date().toISOString(), save })
+    const raw = JSON.stringify({
+      version: VERSION,
+      keys: levels.map(levelKey),
+      updatedAt: new Date().toISOString(),
+      save,
+    })
     // Clear an old copy before committing a reset, so recovery cannot restore
     // intentionally erased progress if the second write is interrupted.
     if (!save.started) globalThis.localStorage.removeItem(BACKUP)

@@ -16,6 +16,10 @@ const lexicon = {
   continue: ['Continuer', 'Continue'],
   replay: ['Repartir du début', 'Start over'],
   settings: ['Options', 'Settings'],
+  gameTab: ['Jeu', 'Game'],
+  videoTab: ['Vidéo', 'Video'],
+  audioTab: ['Audio', 'Audio'],
+  otherTab: ['Autres', 'Other'],
   map: ['Niveaux', 'Levels'],
   credits: ['Crédits', 'Credits'],
   home: ['Menu principal', 'Main menu'],
@@ -72,7 +76,13 @@ const lexicon = {
   fx: ['Effets sonores', 'Sound effects'],
   pad: ['Flèches à l’écran', 'On-screen arrows'],
   reduced: ['Réduire les animations', 'Reduce motion'],
+  reducedHelp: [
+    'Fige le logo et raccourcit les glissades.',
+    'Stops the logo from moving and shortens slide animations.',
+  ],
   effects: ['Effets visuels', 'Visual effects'],
+  effectsHelp: ['Flocons et traces sur la glace.', 'Falling snow and skate trails.'],
+  effectsPaused: ['En pause tant que les animations sont réduites.', 'Paused while reduced motion is on.'],
   vibration: ['Vibrations', 'Vibration'],
   defaults: ['Rétablir les réglages', 'Restore defaults'],
   reset: ['Effacer la progression', 'Clear progress'],
@@ -121,7 +131,6 @@ const lexicon = {
 } as const
 
 export type Key = keyof typeof lexicon
-export const chapters = ['first', 'second', 'third', 'fourth'] as const
 export function copy(lang: Lang) {
   const local = (text: readonly [string, string]) => text[lang === 'fr' ? 0 : 1]
   return { local, t: (key: Key) => local(lexicon[key]) }

@@ -1,11 +1,13 @@
+import { levels } from '../levels'
+
 export type Lesson = {
   target: string
   title: [string, string]
   text: [string, string]
 }
 
-export const lessons: Partial<Record<number, Lesson[]>> = {
-  1: [
+const byKey: Record<string, Lesson[]> = {
+  'classic-1': [
     {
       target: 'S',
       title: ['Voici Mika !', 'Meet Mika!'],
@@ -31,7 +33,7 @@ export const lessons: Partial<Record<number, Lesson[]>> = {
       ],
     },
   ],
-  10: [
+  'snow-powder': [
     {
       target: '*',
       title: ['Un tas de neige !', 'A snowdrift!'],
@@ -41,7 +43,7 @@ export const lessons: Partial<Record<number, Lesson[]>> = {
       ],
     },
   ],
-  19: [
+  'wind-breeze': [
     {
       target: '^',
       title: ['Un coup de vent !', 'A gust of wind!'],
@@ -51,7 +53,27 @@ export const lessons: Partial<Record<number, Lesson[]>> = {
       ],
     },
   ],
-  28: [
+  'wind-gusts': [
+    {
+      target: '<',
+      title: ['Double rafale !', 'Two gusts!'],
+      text: [
+        'Deux flèches peuvent faire tourner Mika deux fois pendant la même glissade. Suis les deux virages du regard.',
+        'Two arrows can turn Mika twice in one slide. Trace both turns before you go.',
+      ],
+    },
+  ],
+  'wind-drift': [
+    {
+      target: '^',
+      title: ['Dans la poudreuse', 'Soft landing'],
+      text: [
+        'Le vent envoie Mika dans la neige. Cherche où elle va s’arrêter pour préparer le virage suivant.',
+        'The wind sends Mika into snow. Look for where she’ll stop to plan the next turn.',
+      ],
+    },
+  ],
+  'gates-latch': [
     {
       target: 'a',
       title: ['Un interrupteur !', 'A switch!'],
@@ -69,7 +91,17 @@ export const lessons: Partial<Record<number, Lesson[]>> = {
       ],
     },
   ],
-  32: [
+  'gates-close': [
+    {
+      target: 'A',
+      title: ['Une grille bien utile', 'A useful gate'],
+      text: [
+        'Une fois la grille franchie, referme-la. Mika pourra s’arrêter juste devant au retour.',
+        'Close the gate after crossing it. Mika can stop against it on the way back.',
+      ],
+    },
+  ],
+  'gates-symbols': [
     {
       target: 'b',
       title: ['Deux symboles', 'Two symbols'],
@@ -87,4 +119,8 @@ export const lessons: Partial<Record<number, Lesson[]>> = {
       ],
     },
   ],
+}
+export const lessons: Partial<Record<number, Lesson[]>> = {}
+for (const level of levels) {
+  if (byKey[level.key]) lessons[level.id] = byKey[level.key]
 }

@@ -1,5 +1,7 @@
 # Phase 2 Roadmap
 
+The [campaign plan](CAMPAGNE.md) covers the expansion beyond the initial 36 boards. Act I now spans 76 single-board levels. The first two-board journey is planned for level 77 and the first three-board journey for 151. The milestones below record the original production sequence.
+
 ## Delivery principle
 
 Production proceeds through reviewable increments. No large content batch starts before the vertical slice proves the final-quality gameplay, rendering, UI and audio pipeline.
@@ -154,4 +156,3 @@ Gate:
 ## Change control
 
 New mechanics or modes proposed during Phase 2 enter a future-work list unless they replace an inferior scoped feature at equal or lower risk. The game director may remove low-value decorative work to protect game feel, puzzle quality and release reliability.
-

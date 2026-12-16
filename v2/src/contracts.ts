@@ -3,6 +3,8 @@ export type Pos = { x: number; y: number }
 // . ice # rock S spawn G goal * snow ^>v< wind a,b switches A,B gates. Bits set = open.
 export interface Level {
   id: number
+  // Stable across insertions. Only standalone solver fixtures may omit this.
+  key?: string
   rows: readonly string[]
   optimal: number
   title: [string, string]
@@ -99,7 +101,7 @@ export interface SceneView {
   victory(): void
   destroy(): void
 }
-export const chapter = (id: number) => Math.floor((id - 1) / 9) + 1
+export { chapter } from './levels/chapters'
 export const classTime = (level: Level) => Math.max(30, level.optimal * 10) * 1000
 export const bells = (moves: number, optimal: number) =>
   moves === optimal ? 3 : moves <= optimal + 2 ? 2 : 1

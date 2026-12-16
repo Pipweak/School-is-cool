@@ -7,7 +7,7 @@ School is Cool V2 is release-ready only when every mandatory criterion below has
 ## Product and content
 
 - [ ] V2 presents the approved winter-town identity and Mika mascot consistently.
-- [ ] All 36 campaign levels are present, ordered and completable.
+- [ ] All 76 Act I levels are present, ordered and completable.
 - [ ] Every released level is solver-verified and has a replayed optimal solution.
 - [ ] The four chapters introduce mechanics progressively without a text-heavy tutorial.
 - [ ] Completion, best moves and one/two/three-bell rewards behave as specified.
@@ -97,4 +97,3 @@ School is Cool V2 is release-ready only when every mandatory criterion below has
 - [ ] Known limitations and unverified environments.
 - [ ] Clean-checkout instructions.
 - [ ] Public URL after authorized deployment.
-

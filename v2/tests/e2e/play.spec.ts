@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { levels } from '../../src/levels'
+import { lessons } from '../../src/app/lessons'
 import { solve } from '../../src/core'
 
 const action = (p: Page, s: string) => p.locator('[data-action="' + s + '"]:visible:not([inert] *)').first()
@@ -116,6 +117,57 @@ test('pause and victory keep the rink and controls in place', async ({ page: p }
   expect(await geometry()).toEqual(before)
 })
 
+test('options tabs stay in place and work from the menu and pause', async ({ page: p }, info) => {
+  await p.setViewportSize({ width: 375, height: 667 })
+  await action(p, 'settings').click()
+  const tab = (name: string) => p.locator('[data-tab="' + name + '"]')
+  const open = async (name: string) => {
+    if (info.project.use.hasTouch) await tab(name).tap()
+    else await tab(name).click()
+    await expect(tab(name)).toHaveAttribute('aria-selected', 'true')
+    await expect(p.getByRole('tabpanel')).toHaveAttribute('id', 'preferences-' + name)
+  }
+  const paper = p.locator('.paper')
+  const first = await paper.boundingBox()
+  await expect(p.getByRole('tab')).toHaveCount(4)
+  await expect(tab('game')).toBeFocused()
+  await p.keyboard.press('ArrowLeft')
+  await expect(tab('other')).toBeFocused()
+  await p.keyboard.press('Home')
+  await p.keyboard.press('ArrowRight')
+  await expect(tab('video')).toBeFocused()
+  await p.keyboard.press('End')
+  await expect(tab('other')).toBeFocused()
+  for (const name of ['game', 'video', 'audio', 'other']) {
+    await open(name)
+    expect(await paper.boundingBox()).toEqual(first)
+  }
+  await action(p, 'credits').click()
+  await screen(p, 'credits')
+  await action(p, 'back').click()
+  await expect(tab('other')).toHaveAttribute('aria-selected', 'true')
+  await action(p, 'reset').click()
+  await screen(p, 'reset')
+  await p.keyboard.press('Escape')
+  await expect(tab('other')).toHaveAttribute('aria-selected', 'true')
+  await p.keyboard.press('Escape')
+  await action(p, 'start').click()
+  await tips(p, 3)
+  await p.keyboard.press('Escape')
+  await action(p, 'settings').click()
+  await expect(tab('game')).toHaveAttribute('aria-selected', 'true')
+  await p.setViewportSize({ width: 667, height: 320 })
+  await action(p, 'resetLessons').click()
+  await expect(tab('game')).toBeInViewport()
+  await open('audio')
+  await p.locator('[data-setting=mute]').click()
+  await expect(tab('audio')).toHaveAttribute('aria-selected', 'true')
+  await action(p, 'back').click()
+  await screen(p, 'pause')
+  await action(p, 'home').click()
+  await screen(p, 'home')
+})
+
 test('first six boards, pause, settings, hints and save', async ({ page: p }) => {
   await p.waitForTimeout(400)
   await shot(p, 'title')
@@ -123,6 +175,7 @@ test('first six boards, pause, settings, hints and save', async ({ page: p }) =>
   await shot(p, 'options')
   await p.locator('[data-value=en]').click()
   await expect(p.locator('html')).toHaveAttribute('lang', 'en')
+  await p.locator('[data-tab=audio]').click()
   await p.locator('[data-setting=mute]').click()
   await p.keyboard.press('Escape')
   await action(p, 'start').click()
@@ -175,6 +228,13 @@ test('first six boards, pause, settings, hints and save', async ({ page: p }) =>
   await shot(p, 'map')
   await expect(p.locator('[data-level="7"]')).toBeEnabled()
   await expect(p.locator('[data-level="8"]')).toBeDisabled()
+  for (const [part, count] of [16, 18, 20, 22].entries()) {
+    if (part) await p.locator(`[data-chapter="${part + 1}"]`).click()
+    await expect(p.locator('.stage')).toHaveCount(count)
+    await expect(p.locator('.chapter-total')).toContainText('/ ' + count * 3)
+  }
+  await expect(p.locator('[data-chapter="5"]')).toBeDisabled()
+  await expect(p.locator('[data-level="76"]')).toBeDisabled()
 })
 
 test('school bell after resume leaves the board playable', async ({ page: p }) => {
@@ -206,36 +266,41 @@ test('school bell after resume leaves the board playable', async ({ page: p }) =
 })
 
 test('complete campaign with optimal records', async ({ page: p }) => {
-  test.setTimeout(300000)
+  test.setTimeout(480000)
+  // Accelerated inputs otherwise schedule hundreds of overlapping Web Audio
+  // effects. Exercise the real mute control and leave shorter tests audible.
+  await p.locator('.quick-actions [data-setting=mute]').click()
   await action(p, 'settings').click()
+  await p.locator('[data-tab=video]').click()
   await p.locator('[data-setting=reduced]').click()
   await p.keyboard.press('Escape')
   await action(p, 'start').click()
   await tips(p, 3)
   for (const level of levels) {
-    if ([10, 19, 28, 32].includes(level.id)) await tips(p, level.id >= 28 ? 2 : 1)
+    if (level.id > 1 && lessons[level.id]) await tips(p, lessons[level.id]!.length)
     await screen(p, 'play')
     await expect(p.locator('canvas')).toBeVisible()
-    if ([3, 12, 19, 26, 28, 32, 36].includes(level.id)) {
+    if ([3, 17, 35, 41, 47, 55, 61, 66, 76].includes(level.id)) {
       await p.waitForTimeout(250)
       await shot(p, 'stage' + level.id)
     }
     for (const d of solve(level)!) {
       await p.keyboard.press('Arrow' + d[0].toUpperCase() + d.slice(1))
-      await expect(p.locator('#app')).toHaveAttribute('data-busy', 'false')
+      const ready = await p.waitForFunction(() => document.getElementById('app')?.dataset.busy === 'false')
+      await ready.dispose()
     }
     await screen(p, 'result')
     await expect(p.locator('.paper .medal')).toHaveAttribute('aria-label', /3\/3/)
     await action(p, 'next').click()
   }
   await screen(p, 'ending')
-  await expect(p.locator('.end-title')).toContainText('108 / 108')
+  await expect(p.locator('.end-title')).toContainText('228 / 228')
   await shot(p, 'ending')
   await action(p, 'home').click()
   await p.reload()
   await action(p, 'continue').click()
   await screen(p, 'map')
-  await p.locator('[data-level="36"]').click()
+  await p.locator('[data-level="76"]').click()
   await screen(p, 'play')
 })
 
