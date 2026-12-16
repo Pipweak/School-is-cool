@@ -8,6 +8,7 @@ export type Save = {
   started: boolean
   route: Dir[]
   elapsed?: number
+  seen?: number[]
   times: Record<number, number>
 }
 
@@ -94,7 +95,7 @@ function decode(raw: string | null, levels: Level[]) {
     return
   }
   if (!object(envelope) || envelope.version !== VERSION || !object(envelope.save)) return
-  const { settings, best, id, started, route, times } = envelope.save
+  const { settings, best, id, started, route, times, seen } = envelope.save
   if (!validSettings(settings) || !object(best) || !object(times) || !validRecords(best, times, levels))
     return
   const completed = Object.keys(best).length
@@ -116,6 +117,7 @@ function decode(raw: string | null, levels: Level[]) {
     settings: { ...settings, timer: settings.timer ?? true },
     started,
     route: valid ? route : [],
+    ...(Array.isArray(seen) ? { seen: levels.map((l) => l.id).filter((id) => seen.includes(id)) } : {}),
     ...(valid &&
     started &&
     typeof envelope.save.elapsed === 'number' &&

@@ -45,6 +45,8 @@ function settings(model: Model) {
         .map(([key, msg]) => `<span><kbd>${key}</kbd> ${t(msg)}</span>`)
         .join('')}
     </div>
+    ${button('resetLessons', t('resetLessons'), undefined, 'text-link')}
+    ${model.lessonsReset ? `<p role="status">${t('lessonsReset')}</p>` : ''}
     ${button('defaults', t('defaults'), undefined, 'text-link')}
     ${button('reset', t('reset'), undefined, 'text-link danger')}
     </div>`
@@ -249,6 +251,7 @@ export function menu(model: Model, levels: readonly Level[], page: number, confi
         false,
       )
     }
+    case 'tutorial':
     case 'play':
       return ''
   }

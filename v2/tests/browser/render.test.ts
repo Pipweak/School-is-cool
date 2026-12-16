@@ -86,11 +86,16 @@ test('animate every board on a real canvas and render the matching menus', async
   expect(root.querySelector('[data-level="10"]:disabled')).toBeTruthy()
   click('[data-chapter="1"]')
   click('[data-level="1"]')
+  for (let i = 0; i < 3; i++) act('advance')
   act('left')
   stage.update(0, 50)
   act('pause')
   act('back')
   for (const level of levels) {
+    if ([10, 19, 28, 32].includes(level.id)) {
+      act('advance')
+      if (level.id >= 28) act('advance')
+    }
     expect(app.model.level.id).toBe(level.id)
     stage.update(0, 4050)
     for (const dir of solve(level)!) {
@@ -132,6 +137,7 @@ test('boot Phaser and route keyboard and visibility events', async () => {
   await import('../../src/main')
   await vi.waitFor(() => expect(root.dataset.screen).toBe('home'), { timeout: 10000 })
   root.querySelector<HTMLButtonElement>('[data-action=start]')!.click()
+  for (let i = 0; i < 3; i++) root.querySelector<HTMLButtonElement>('[data-action=advance]')!.click()
   const key = (key: string, repeat = false) =>
     window.dispatchEvent(new KeyboardEvent('keydown', { key, repeat }))
   key('a')

@@ -36,8 +36,20 @@ export interface Settings {
   timer: boolean
 }
 export type Screen =
-  'home' | 'map' | 'play' | 'pause' | 'settings' | 'credits' | 'result' | 'ending' | 'reset' | 'recovery'
+  | 'tutorial'
+  | 'home'
+  | 'map'
+  | 'play'
+  | 'pause'
+  | 'settings'
+  | 'credits'
+  | 'result'
+  | 'ending'
+  | 'reset'
+  | 'recovery'
 export interface Model {
+  lesson: number
+  lessonsReset: boolean
   screen: Screen
   level: Level
   state: State
@@ -55,6 +67,8 @@ export interface Model {
   started: boolean
 }
 export type Command =
+  | 'advance'
+  | 'resetLessons'
   | Dir
   | 'start'
   | 'continue'

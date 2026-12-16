@@ -14,6 +14,7 @@ import {
 } from '../contracts'
 import { copy } from './text'
 import { duration, hud, menu } from './views'
+import { showTutorial } from './tutorial'
 
 export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: Dispatch) {
   root.classList.add('school')
@@ -37,6 +38,7 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
   let confirmDefaults = false
   let previous: Screen | undefined
   let overGame = false
+  let closeLesson: (() => void) | undefined
   const lastFocus: Partial<Record<Screen, string>> = {}
   let changingVolume = false
   let renderedHud = ''
@@ -74,7 +76,7 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
     if (changed) {
       if (previous && focused) lastFocus[previous] = focused
       if (screen === 'map') page = chapter(level.id)
-      if (playing || screen === 'pause' || screen === 'result') overGame = true
+      if (playing || screen === 'tutorial' || screen === 'pause' || screen === 'result') overGame = true
       if (screen === 'home' || screen === 'map' || screen === 'ending') overGame = false
       confirmDefaults = false
     }
@@ -98,6 +100,12 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
       renderedHud = markup
     }
     if (overGame) updateClock(model)
+    closeLesson?.()
+    closeLesson = undefined
+    if (screen === 'tutorial') {
+      closeLesson = showTutorial(overlay, host, model)
+      return
+    }
     if (playing) {
       overlay.replaceChildren()
       host.setAttribute('role', 'group')

@@ -277,15 +277,62 @@ body {
   gap: 2dvh;
 }
 .wordmark {
+  position: relative;
   width: 100%;
   min-height: 0;
   filter: drop-shadow(0 0.14em 0 #32347133);
   animation: stamp 320ms steps(5, end);
 }
 .wordmark svg {
+  display: block;
   width: 100%;
   height: 100%;
   max-height: 37dvh;
+  animation: drift 5.2s ease-in-out -1.3s infinite alternate;
+}
+.wordmark .twinkle {
+  position: absolute;
+  inset: 0;
+  animation:
+    drift 2.7s ease-in-out -1.8s infinite alternate,
+    glimmer 3.1s ease-in-out infinite alternate;
+}
+.twinkle:nth-child(3) {
+  animation-duration: 3.6s, 2.4s;
+  animation-delay:
+    -4.2s,
+    -1s;
+  --lift: 3px;
+}
+.twinkle:nth-child(4) {
+  animation-duration: 2.2s, 3.7s;
+  animation-delay:
+    -0.4s,
+    -2.6s;
+  --lift: 5px;
+}
+.twinkle:nth-child(5) {
+  animation-duration: 3.2s, 2.1s;
+  animation-delay:
+    -2.4s,
+    -1.8s;
+  --lift: 2.5px;
+}
+@keyframes drift {
+  from {
+    translate: 0 var(--lift, 4px);
+  }
+  to {
+    translate: 0 calc(-1 * var(--lift, 4px));
+  }
+}
+@keyframes glimmer {
+  from {
+    filter: brightness(0.93);
+  }
+  to {
+    filter: brightness(1.19);
+  }
 }
 .title-actions {
   pointer-events: auto;
@@ -405,6 +452,104 @@ body {
   place-items: center;
   grid-template-rows: minmax(0, 1fr);
   background: #13275391;
+}
+.school[data-screen='tutorial'] .overlay:not([hidden]) {
+  background: transparent;
+  display: block;
+  overflow: hidden;
+}
+.spot {
+  position: absolute;
+  border: 3px solid #ffe35a;
+  border-radius: 18%;
+  box-shadow:
+    0 0 0 3px #233159,
+    0 0 0 150vmax #111e44a1;
+  pointer-events: none;
+}
+.lesson {
+  position: absolute;
+  width: min(340px, calc(100% - var(--safe-left) - var(--safe-right)));
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: #fffcf0;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  box-shadow:
+    inset 0 -5px #f0d6a4,
+    0 4px #20294c;
+  padding: 12px 16px 10px;
+  font-size: clamp(15px, 2dvh, 18px);
+  gap: 5px;
+}
+.lesson::after {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  background: #fffcf0;
+  border-right: 3px solid var(--ink);
+  border-bottom: 3px solid var(--ink);
+  left: calc(var(--arrow) - 12px);
+  bottom: -11px;
+  transform: rotate(45deg);
+}
+.lesson.under::after {
+  top: -11px;
+  bottom: auto;
+  transform: rotate(225deg);
+}
+.lesson h2 {
+  font-size: 1.16em;
+  font-weight: 900;
+  color: #204c81;
+}
+.lesson p {
+  overflow: auto;
+  line-height: 1.32;
+}
+.lesson footer,
+.lesson .dots {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.lesson .dots i {
+  width: 10px;
+  height: 10px;
+  background: #c0cee0;
+  box-shadow: inset 0 -2px #7a97b7;
+}
+.lesson .dots .active {
+  background: #ffcd48;
+  box-shadow: inset 0 -2px #df7133;
+}
+.school .lesson .btn {
+  min-height: 44px;
+  min-width: 78px;
+  font: 400 14px var(--display);
+  padding: 5px 12px 9px;
+}
+@media (max-height: 480px) {
+  .lesson {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    width: min(410px, calc(100% - var(--safe-left) - var(--safe-right)));
+    font-size: 14px;
+    padding: 6px 12px;
+    gap: 2px 10px;
+  }
+  .lesson footer {
+    grid-area: 1 / 2 / 3 / 3;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .lesson h2 {
+    font-size: 15px;
+  }
 }
 .paper {
   --pad: clamp(12px, 3.2dvh, 32px);
@@ -921,12 +1066,12 @@ body {
 @media (max-aspect-ratio: 1/1) {
   .school:not(.in-game)::before {
     background-image: var(--portrait);
-    background-position: 37% 52%;
+    background-position: 48% 62%;
   }
   .title-block {
     width: min(94vw, 60dvh);
     left: 50%;
-    padding: max(9dvh, calc(var(--safe-top) + 54px)) 0 max(3dvh, var(--safe-bottom));
+    padding: max(8.2dvh, calc(var(--safe-top) + 54px)) 0 max(3dvh, var(--safe-bottom));
   }
   .title-actions {
     font-size: 18px;
@@ -935,8 +1080,8 @@ body {
     font-size: 19px;
   }
   .wordmark {
-    height: min(21dvh, calc(31dvh - var(--safe-top) - 54px));
-    width: min(86vw, 44dvh);
+    height: min(24dvh, calc(32dvh - var(--safe-top) - 54px));
+    width: min(96vw, 49dvh);
   }
   .school.in-game .rink {
     gap: 6px;
@@ -998,8 +1143,11 @@ body {
   }
 }
 @media (orientation: portrait) and (min-aspect-ratio: 2/3) {
+  .school:not(.in-game)::before {
+    background-position: center 54%;
+  }
   .wordmark {
-    height: max(10dvh, calc(26dvh - var(--safe-top) - 54px));
+    height: max(10dvh, calc(25dvh - var(--safe-top) - 54px));
   }
   .title-block {
     padding-top: calc(var(--safe-top) + 50px);

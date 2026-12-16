@@ -61,6 +61,7 @@ try {
   await shot('settings')
   await click('back')
   await click('start')
+  for(let i=0;i<3;i++)await click('advance')
   await shot('board')
   const frames = p.evaluate(
     () =>

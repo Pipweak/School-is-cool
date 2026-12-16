@@ -123,7 +123,7 @@ export function soundtrack() {
     model = m
     if (!ctx) return
     const p = m.settings
-    const play = m.screen === 'play'
+    const play = m.screen === 'play' || m.screen === 'tutorial'
     const target =
       document.hidden || p.mute || m.screen === 'pause' || m.screen === 'result'
         ? -1
