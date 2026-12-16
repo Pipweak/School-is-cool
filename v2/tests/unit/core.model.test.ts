@@ -3,7 +3,7 @@ import type { Dir, Level, State } from '../../src/contracts'
 import { analyze, initial, simulateMove, solve, validate } from '../../src/core'
 import { levels } from '../../src/levels'
 
-// Independent test oracle. Pack a position and its gate configuration into
+// Independent test oracle. Pack a position and its flags into
 // one integer, walk one flattened row/column at a time, and solve the resulting
 // directed graph by relaxing distances *backwards* from all terminal states.
 const commands: Dir[] = ['left', 'up', 'right', 'down']
@@ -15,6 +15,12 @@ function reference(level: Level) {
   const size = map.length
   const start = map.indexOf('S')
   const goal = map.indexOf('G')
+  const flags = [...'abprckm!']
+  const errands = [...'ckm'].filter((item) => map.includes(item))
+  const traffic = /[Ctu]/.test(map)
+  const carOrigins = [...map].flatMap((tile, pos) => (tile === 'C' ? [pos] : []))
+  const cars = [carOrigins, carOrigins.map((pos) => pos + 1)]
+  const tunnels = [...map].flatMap((tile, pos) => (tile === 'o' ? [pos] : []))
   const unpack = (key: number): State => ({
     x: (key % size) % width,
     y: Math.floor((key % size) / width),
@@ -25,11 +31,18 @@ function reference(level: Level) {
   function end(key: number, input: number) {
     let bearing = input
     let position = key % size
-    let bits = Math.floor(key / size)
+    const bits = Math.floor(key / size)
+    const active = new Set(flags.filter((_, i) => Math.floor(bits / 2 ** i) % 2))
+    const phase = Number(active.has('!'))
+    function toggle(symbol: string) {
+      if (!active.delete(symbol)) active.add(symbol)
+    }
+    const encode = () =>
+      position + size * flags.reduce((v, symbol, i) => v + (active.has(symbol) ? 2 ** i : 0), 0)
     const fired: number[] = []
     const seen = new Set<string>()
     while (true) {
-      const snapshot = [position, bearing, bits, ...fired].join(',')
+      const snapshot = [encode(), bearing, ...fired].join(',')
       if (seen.has(snapshot)) {
         loops++
         return key
@@ -40,17 +53,26 @@ function reference(level: Level) {
       const next = position + offsets[bearing]!
       if (next < 0 || next >= size) break
       const terrain = map[next]!
-      if (terrain === '#' || (terrain === 'A' && bits % 2 === 0) || (terrain === 'B' && bits < 2)) break
+      if ('#~'.includes(terrain) || cars[phase].includes(next)) break
+      if (terrain === 'tu'[1 - phase]) break
+      if ('ABP'.includes(terrain) && !active.has(terrain.toLowerCase())) break
+      if ((terrain === 'R' || map[position] === 'R') && bearing % 2 !== Number(active.has('r'))) break
+      if ('4123'.includes(terrain) && '4123'[bearing] !== terrain) break
+      const remaining = errands.filter((item) => !active.has(item))
+      if (remaining.length && terrain === 'G') break
+      if (level.ordered ? terrain === remaining[0] : remaining.includes(terrain)) active.add(terrain)
       position = next
+      if (terrain === 'o') position = tunnels.find((pos) => pos !== next)!
       if (terrain === '*' || terrain === 'G') break
       if ('<^>v'.includes(terrain)) bearing = '<^>v'.indexOf(terrain)
-      if ('ab'.includes(terrain) && !fired.includes(position)) {
+      if ('abpr'.includes(terrain) && !fired.includes(position)) {
         fired.push(position)
-        if (terrain === 'a') bits += bits % 2 ? -1 : 1
-        else bits += bits >= 2 ? -2 : 2
+        toggle(terrain)
       }
     }
-    return position + bits * size
+    if (encode() === key || cars[1 - phase].includes(position)) return key
+    if (traffic) toggle('!')
+    return encode()
   }
   const states = new Set([start])
   const graph = new Map<number, number[]>()
@@ -133,8 +155,9 @@ function check(level: Level, tag: string, detailed: boolean) {
   return { expected, solvable: !!route, loops: expected.loops }
 }
 
-it.each(levels)('checks the optimum and every hint from every reachable stop on level $id', (level) => {
-  const { expected } = check(level, `level ${level.id}`, true)
+const legs = levels.flatMap((level) => (level.next ? [level, level.next] : [level]))
+it.each(legs)('checks the optimum and every hint from every reachable stop on $key', (level) => {
+  const { expected } = check(level, `level ${level.id} (${level.key})`, true)
   expect(expected.loops).toBe(0)
   expect(expected.distance.get(expected.start)).toBe(level.optimal)
   for (const key of expected.graph.keys()) {
@@ -175,7 +198,7 @@ it('agrees with an independent oracle on all 9,216 labelled 3×3 ice/rock boards
   expect(count).toBe(9216)
 }, 15_000)
 
-function seeded(seed: number) {
+function seeded(seed: number, mechanics = ['*', '^>v<', 'aA*>', 'aAbB**', 'aAbB<>^']) {
   let value = seed
   function pick(n: number) {
     value = (Math.imul(value, 1664525) + 1013904223) >>> 0
@@ -183,7 +206,6 @@ function seeded(seed: number) {
   }
   const width = 3 + pick(4)
   const height = 3 + pick(4)
-  const mechanics = ['*', '^>v<', 'aA*>', 'aAbB**', 'aAbB<>^'] // plus two endpoints
   const cells = Array.from('SG' + mechanics[seed % mechanics.length])
   while (cells.length < width * height) cells.push(pick(5) ? '.' : '#')
   for (let i = cells.length - 1; i > 0; i--) {
@@ -194,6 +216,18 @@ function seeded(seed: number) {
   }
   return puzzle(width, cells)
 }
+
+it('cross-checks 500 reproducible transit layouts including bad turns and dead ends', () => {
+  const mechanics = ['oo>^*', '~pPPrR', 'rRoo<v', 'ckm*>', 'aAckm*', 'tu^*', '1234ut', 'ootu<^']
+  for (let seed = 1; seed <= 500; seed++) {
+    const level = seeded(seed, mechanics)
+    // Keep a car's two-cell lane together when shuffling the rest of town.
+    const layout = level.rows.join('\n')
+    if (layout.includes('t')) level.rows = layout.replace('..', 'C.').split('\n')
+    level.ordered = seed % 3 === 0
+    check(level, `transit seed ${seed}`, true)
+  }
+}, 15_000)
 
 it('checks every reachable stop on 2,500 reproducible boards with snow, wind and gates', () => {
   let solved = 0

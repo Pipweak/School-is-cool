@@ -6,7 +6,7 @@ The campaign must teach the player to predict stopping positions, recognize usef
 
 ## Campaign structure
 
-[Act I](CAMPAGNE.md) has 76 fixed levels. Each chapter moves from discovery to independent use, misdirection, recovery and synthesis. Its last puzzle has the chapter's highest weighted score. Levels 77–224 are design targets for later acts.
+[Act I](CAMPAGNE.md) has 76 fixed levels. Each chapter moves from discovery to independent use, misdirection, recovery and synthesis. Its last puzzle has the chapter's highest weighted score. Act II has 74 fixed two-board journeys. Levels 151–224 remain design targets for Act III.
 
 ## Release mechanics
 
@@ -32,11 +32,15 @@ Design value: they create readable forced sequences and let players reason about
 
 Stopping on or passing through a switch toggles its linked gate group exactly once during that move. Closed gates block; open gates do not. A move may contain multiple distinct switches, processed in traversal order. Level state therefore includes gate bits as well as Mika's position.
 
-Design value: stateful route planning for the final chapter. The number of gate groups is capped at two per release level to preserve readability and solver performance.
+Design value: stateful route planning in the fourth chapter. The number of gate groups is capped at two per release level to preserve readability and solver performance.
 
-## Explicit mechanical exclusions
+## Journeys, levels 77–150
 
-Inventory, fragile ice, movable objects, transport and multi-board routes are reserved for later acts. They need additional solver state and clear previews of consequences.
+Each bus connects two fixed boards. The next start is independent of the first path, so the two shortest paths compose exactly. The player earns bells at school, using the sum of both move counts. On the second board, undo ends at the bus checkpoint. Restarting the leg preserves the first route and running clock. Restarting the trip resets both.
+
+Tunnels keep speed and heading. Banks stop movement, drawbridges change access and rotating bridges change the permitted axis. Errands can require a specific order. A light and a car advance only on accepted moves. The next parking space is marked. The solver includes pickups, switches and traffic phase in addition to position. See [the chapter guide](CAMPAGNE.md) for symbols and milestones.
+
+The build rejects a repeated grid, inaccessible goal, dead end, tied optimum or obstacle whose removal leaves the minimum unchanged. It audits both legs individually and checks the combined difficulty across each chapter. Any future route that carries state across a transfer will need a search over the entire journey.
 
 ## Level representation
 

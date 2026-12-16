@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { levels } from '../../src/levels'
 import { lessons } from '../../src/app/lessons'
 import { solve } from '../../src/core'
+import { totalMoves, type Level } from '../../src/contracts'
+import { chapters, villageLength } from '../../src/levels/chapters'
 
 const action = (p: Page, s: string) => p.locator('[data-action="' + s + '"]:visible:not([inert] *)').first()
 const screen = (p: Page, s: string) =>
@@ -10,6 +12,20 @@ const shot = async (p: Page, name: string) =>
   p.screenshot({ scale: 'css', path: test.info().outputPath(name + '.png') })
 const errors = new WeakMap<Page, string[]>()
 test.beforeEach(async ({ page }) => {
+  // Silence only the test page, even before the first click, after reload
+  // and when testing unmute. Keep real Web Audio nodes and player settings.
+  await page.addInitScript(() => {
+    if (!window.AudioContext) return
+    window.AudioContext = class extends AudioContext {
+      constructor(options?: AudioContextOptions) {
+        super(options)
+        const silent = this.createGain()
+        silent.gain.value = 0
+        silent.connect(this.destination)
+        Object.defineProperty(this, 'destination', { value: silent })
+      }
+    }
+  })
   const list: string[] = []
   errors.set(page, list)
   page.on('pageerror', (e) => list.push(e.message))
@@ -228,13 +244,13 @@ test('first six boards, pause, settings, hints and save', async ({ page: p }) =>
   await shot(p, 'map')
   await expect(p.locator('[data-level="7"]')).toBeEnabled()
   await expect(p.locator('[data-level="8"]')).toBeDisabled()
-  for (const [part, count] of [16, 18, 20, 22].entries()) {
+  for (const [part, count] of [16, 18, 20, 22, 16, 18, 20, 20].entries()) {
     if (part) await p.locator(`[data-chapter="${part + 1}"]`).click()
     await expect(p.locator('.stage')).toHaveCount(count)
     await expect(p.locator('.chapter-total')).toContainText('/ ' + count * 3)
   }
-  await expect(p.locator('[data-chapter="5"]')).toBeDisabled()
-  await expect(p.locator('[data-level="76"]')).toBeDisabled()
+  await expect(p.locator('[data-chapter="9"]')).toBeDisabled()
+  await expect(p.locator('[data-level="150"]')).toBeDisabled()
 })
 
 test('school bell after resume leaves the board playable', async ({ page: p }) => {
@@ -265,10 +281,36 @@ test('school bell after resume leaves the board playable', async ({ page: p }) =
   await expect(p.locator('.new-time')).toBeVisible()
 })
 
-test('complete campaign with optimal records', async ({ page: p }) => {
+async function skate(p: Page, level: Level) {
+  for (const d of solve(level)!) {
+    await p.keyboard.press('Arrow' + d[0].toUpperCase() + d.slice(1))
+    const ready = await p.waitForFunction(() => document.getElementById('app')?.dataset.busy === 'false')
+    await ready.dispose()
+  }
+}
+
+async function finishTrip(p: Page, level: Level) {
+  if (level.id > 1 && lessons[level.id]) await tips(p, lessons[level.id]!.length)
+  await screen(p, 'play')
+  await expect(p.locator('canvas')).toBeVisible()
+  if (lessons[level.id] || [3, 76, 150].includes(level.id)) {
+    await p.waitForTimeout(150)
+    await shot(p, 'stage' + level.id)
+  }
+  await skate(p, level)
+  if (level.next) {
+    await expect(p.locator('.mission')).toContainText('2/2')
+    await skate(p, level.next)
+  }
+  await screen(p, 'result')
+  await expect(p.locator('.paper .medal')).toHaveAttribute('aria-label', /3\/3/)
+  await action(p, 'next').click()
+}
+
+test('complete Act I with optimal records and reach the bus', async ({ page: p }) => {
   test.setTimeout(480000)
   // Accelerated inputs otherwise schedule hundreds of overlapping Web Audio
-  // effects. Exercise the real mute control and leave shorter tests audible.
+  // effects. Exercise the real mute control to skip synthesis here too.
   await p.locator('.quick-actions [data-setting=mute]').click()
   await action(p, 'settings').click()
   await p.locator('[data-tab=video]').click()
@@ -276,68 +318,148 @@ test('complete campaign with optimal records', async ({ page: p }) => {
   await p.keyboard.press('Escape')
   await action(p, 'start').click()
   await tips(p, 3)
-  for (const level of levels) {
-    if (level.id > 1 && lessons[level.id]) await tips(p, lessons[level.id]!.length)
-    await screen(p, 'play')
-    await expect(p.locator('canvas')).toBeVisible()
-    if ([3, 17, 35, 41, 47, 55, 61, 66, 76].includes(level.id)) {
-      await p.waitForTimeout(250)
-      await shot(p, 'stage' + level.id)
-    }
-    for (const d of solve(level)!) {
-      await p.keyboard.press('Arrow' + d[0].toUpperCase() + d.slice(1))
-      const ready = await p.waitForFunction(() => document.getElementById('app')?.dataset.busy === 'false')
-      await ready.dispose()
-    }
-    await screen(p, 'result')
-    await expect(p.locator('.paper .medal')).toHaveAttribute('aria-label', /3\/3/)
-    await action(p, 'next').click()
-  }
-  await screen(p, 'ending')
-  await expect(p.locator('.end-title')).toContainText('228 / 228')
-  await shot(p, 'ending')
-  await action(p, 'home').click()
-  await p.reload()
-  await action(p, 'continue').click()
-  await screen(p, 'map')
-  await p.locator('[data-level="76"]').click()
-  await screen(p, 'play')
+  for (const level of levels.slice(0, villageLength)) await finishTrip(p, level)
+  await screen(p, 'tutorial')
+  await expect(p.locator('.mission')).toContainText('1/2')
 })
 
-test('recovery, swipe, rotation and directional pad', async ({ page: p }, info) => {
+// Use the real save reader to start each chapter. This bounds the size of
+// browser traces and allows CI to report the particular chapter that failed.
+async function resumeAt(p: Page, id: number, reduced = true) {
+  await p.locator('.quick-actions [data-setting=mute]').click()
+  const completed = levels.slice(0, id - 1)
+  const best = Object.fromEntries(completed.map((l) => [l.id, totalMoves(l)]))
+  await p.evaluate(
+    ({ best, id, reduced, previousKeys }) => {
+      const key = 'school-is-cool:v2'
+      const data = JSON.parse(localStorage.getItem(key)!)
+      Object.assign(data.save, { best, started: true, id, seen: [] })
+      data.save.settings.reduced = reduced
+      if (previousKeys) {
+        data.keys = previousKeys
+        data.save.id = previousKeys.length
+      }
+      localStorage.setItem(key, JSON.stringify(data))
+    },
+    { id, best, reduced, previousKeys: id === villageLength + 1 ? completed.map((l) => l.key) : undefined },
+  )
+  await p.reload()
+  await action(p, 'continue').click()
+}
+
+for (const chapter of chapters.filter((c) => c.act === 2)) {
+  test('Act II · ' + chapter.key + ' with optimal records', async ({ page: p }) => {
+    test.setTimeout(480000)
+    await resumeAt(p, chapter.start)
+    for (const level of levels.slice(chapter.start - 1, chapter.end)) await finishTrip(p, level)
+    if (chapter.end !== levels.length) {
+      await screen(p, 'tutorial')
+      return
+    }
+    await screen(p, 'ending')
+    await expect(p.locator('.end-title')).toContainText('450 / 450')
+    await shot(p, 'ending')
+    await action(p, 'home').click()
+    await p.reload()
+    await action(p, 'continue').click()
+    await screen(p, 'map')
+    await p.locator('[data-level="150"]').click()
+    await screen(p, 'play')
+  })
+}
+
+test('bus transition, checkpoint and both restart actions', async ({ page: p }) => {
+  const bus = levels[villageLength]
+  await resumeAt(p, bus.id, false)
+  await expect(p.locator('.pad')).toHaveCount(0)
+  await tips(p, lessons[bus.id]!.length)
+  await skate(p, bus)
+  await expect(p.locator('canvas')).toHaveCount(1)
+  await expect(p.locator('.mission')).toContainText('2/2')
+  await p.reload()
+  await action(p, 'continue').click()
+  await expect(p.locator('.mission')).toContainText('2/2')
+  await expect(action(p, 'undo')).toBeDisabled()
+  await p.keyboard.press('Escape')
+  await action(p, 'restart').click()
+  await expect(p.locator('[data-moves]')).toHaveText(String(bus.optimal))
+  await p.keyboard.press('Escape')
+  await action(p, 'restartTrip').click()
+  await expect(p.locator('.mission')).toContainText('1/2')
+  await expect(p.locator('[data-moves]')).toHaveText('0')
+})
+
+test('swipe-only controls keep the playfield full-sized on a phone', async ({ page: p }) => {
+  await p.setViewportSize({ width: 320, height: 568 })
+  await resumeAt(p, 126)
+  await tips(p, lessons[126]!.length)
+  const width = () => p.locator('canvas').evaluate((el) => el.clientWidth)
+  await expect.poll(width).toBeGreaterThanOrEqual(306)
+  await expect(
+    p.locator('.pad, [data-action=up], [data-action=down], [data-action=left], [data-action=right]'),
+  ).toHaveCount(0)
+  for (const [w, h, min] of [
+    [320, 568, 306],
+    [390, 844, 376],
+    [667, 320, 308],
+  ]) {
+    await p.setViewportSize({ width: w, height: h })
+    await expect.poll(width).toBeGreaterThanOrEqual(min)
+    const controls = p.locator('.tool')
+    await expect(controls).toHaveCount(4)
+    for (const button of await controls.all()) await expect(button).toBeInViewport({ ratio: 0.99 })
+    const edges = await p.evaluate(() => {
+      const board = document.querySelector('canvas')!.getBoundingClientRect()
+      return [...document.querySelectorAll('.tool')].every((el) => {
+        const r = el.getBoundingClientRect()
+        return r.width >= 44 && r.height >= 44 && (r.top >= board.bottom || r.left >= board.right)
+      })
+    })
+    expect(edges).toBe(true)
+  }
+})
+
+test('swipe through two levels, rotate and recover progress', async ({ page: p }, info) => {
   await action(p, 'settings').click()
-  await p.locator('[data-setting=pad]').click()
+  await expect(p.locator('[data-setting=pad]')).toHaveCount(0)
   await p.keyboard.press('Escape')
   await action(p, 'start').click()
   await tips(p, 3)
   await p.waitForTimeout(250)
   await expect(p.locator('canvas')).toBeVisible()
-  await shot(p, 'pad')
-  const box = (await p.locator('canvas').boundingBox())!
-  const x = box.x + box.width / 3,
-    y = box.y + box.height / 2
-  if (info.project.name === 'phone') {
-    const cdp = await p.context().newCDPSession(p)
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + 75, y }] })
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-  } else {
-    await p.mouse.move(x, y)
-    await p.mouse.down()
-    await p.mouse.move(x + 75, y)
-    await p.mouse.up()
+  await shot(p, 'swipe')
+  const touch = info.project.name === 'phone' ? await p.context().newCDPSession(p) : undefined
+  async function swipe(dx: number, dy: number) {
+    await expect(p.locator('#app')).toHaveAttribute('data-busy', 'false')
+    const box = (await p.locator('canvas').boundingBox())!
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    if (touch) {
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: x + dx, y: y + dy }],
+      })
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    } else {
+      await p.mouse.move(x, y)
+      await p.mouse.down()
+      await p.mouse.move(x + dx, y + dy)
+      await p.mouse.up()
+    }
   }
+  await swipe(75, 0)
   await expect(p.locator('[data-moves]')).toHaveAttribute('data-moves', '1')
-  await action(p, 'up').click()
+  await swipe(0, -75)
   await screen(p, 'result')
   await action(p, 'next').click()
   await p.setViewportSize({ width: 740, height: 360 })
   await p.waitForTimeout(350)
   await shot(p, 'landscape')
-  await action(p, 'right').click()
-  await action(p, 'up').click()
+  await swipe(75, 0)
+  await swipe(0, -75)
   await expect(p.locator('[data-moves]')).toHaveAttribute('data-moves', '2')
-  await action(p, 'left').click()
+  await swipe(-75, 0)
   await screen(p, 'result')
   await p.evaluate(() => localStorage.setItem('school-is-cool:v2', 'bad'))
   await p.reload()

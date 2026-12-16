@@ -7,7 +7,7 @@ for (const a of reports) {
   console.log(
     a.id,
     levels[a.id - 1].title[0],
-    a.route?.map((d) => d[0]).join(''),
+    a.legs.map((leg) => leg.route!.map((d) => d[0]).join('')).join(' → '),
     a.optimal,
     'moves,',
     a.decisions,
@@ -15,13 +15,15 @@ for (const a of reports) {
     a.alternatives,
     'alternatives,',
     a.obstacles.length,
-    'strategic tiles',
+    'strategic tiles, score',
+    a.score,
   )
 }
-console.log(levels.length, 'boards in', Math.round(performance.now() - start), 'ms')
+const boards = levels.flatMap((level) => (level.next ? [level, level.next] : [level]))
+console.log(levels.length, 'levels,', boards.length, 'boards in', Math.round(performance.now() - start), 'ms')
 const timings: number[] = []
 for (let i = 0; i < 20; i++)
-  for (const level of levels) {
+  for (const level of boards) {
     const t = performance.now()
     solve(level)
     timings.push(performance.now() - t)

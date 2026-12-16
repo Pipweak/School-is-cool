@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaults, fresh, load, write, tabWriter, type Save } from '../../src/app/save'
-import type { Level } from '../../src/contracts'
+import { totalMoves, type Level } from '../../src/contracts'
+import { levels as campaign } from '../../src/levels'
+import { solve } from '../../src/core'
 
 const levels: Level[] = [
   { id: 1, key: 'ice', rows: ['S.G'], optimal: 1, title: ['Glace', 'Ice'] },
@@ -42,13 +44,13 @@ function progress(): Save {
     best: { 1: 3 },
     times: { 1: 7623 },
     route: ['right'],
-    settings: { ...defaults(), lang: 'en', fx: 0, music: 100, pad: true, master: 67, mute: true },
+    settings: { ...defaults(), lang: 'en', fx: 0, music: 100, master: 67, mute: true },
   }
 }
 
 describe('initial preferences', () => {
   it('loads device language and reduced motion only when no preference is stored', () => {
-    expect(defaults()).toMatchObject({ lang: 'fr', reduced: true, pad: false })
+    expect(defaults()).toMatchObject({ lang: 'fr', reduced: true })
     expect(load(levels)).toEqual({ save: fresh(), corrupt: false, unavailable: false })
     expect(records.size).toBe(0)
     vi.stubGlobal('navigator', { language: 'pt' })
@@ -68,6 +70,28 @@ describe('initial preferences', () => {
 })
 
 describe('local save and recovery', () => {
+  it.each([false, true])(
+    'discards retired touch settings (%s) and validates both legs after the old finale',
+    (pad) => {
+      const village = campaign.slice(0, 76)
+      const best = Object.fromEntries(village.map((l) => [l.id, totalMoves(l)]))
+      const settings = { ...defaults(), pad }
+      write({ ...fresh(), id: 76, started: true, settings, best }, village)
+      const { save } = load(campaign)
+      expect(save).toMatchObject({ id: 77, best })
+      expect(save.settings).toEqual(defaults())
+      const first = campaign[76]
+      const outbound = solve(first)!
+      const arrival = solve(first.next!)!
+      save.route = [...outbound, arrival[0]]
+      write(save, campaign)
+      expect(load(campaign)).toMatchObject({ save, corrupt: false })
+      write({ ...save, route: [...outbound, ...arrival] }, campaign)
+      expect(load(campaign)).toMatchObject({ corrupt: true, save: { route: [] } })
+      write({ ...save, best: { ...best, 77: first.optimal } }, campaign)
+      expect(load(campaign).corrupt).toBe(true)
+    },
+  )
   it('uses stable puzzle keys for records, time, tutorials and the active route across insertions', () => {
     const old = { ...progress(), elapsed: 4500, seen: [1, 2] }
     write(old, levels)

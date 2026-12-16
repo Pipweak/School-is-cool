@@ -15,7 +15,10 @@ const overlay = root.querySelector('.overlay')!
 overlay.innerHTML = '<p class="loading">School is Cool</p>'
 
 async function boot() {
-  levels.forEach(validate)
+  for (const level of levels) {
+    validate(level)
+    if (level.next) validate(level.next)
+  }
   const { createScene } = await import('./game')
   const view = await createScene(ui.host)
   const { save, unavailable, corrupt } = load(levels)

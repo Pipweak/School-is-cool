@@ -18,8 +18,9 @@ function neutralize(level: Level, original: Analysis, cells: Pos[]) {
   const rows = [...level.rows]
   for (const { x, y } of cells) rows[y] = rows[y].slice(0, x) + '.' + rows[y].slice(x + 1)
   const variant = { ...level, rows }
-  // Deliberately bypass validate(): removing a switch leaves its gate closed,
-  // removing the gate leaves it open. Both are valid experiments.
+  // Bypass authoring checks. A gate without a switch stays closed, and a
+  // tunnel mouth without its partner behaves like ice. The remaining errand
+  // list and traffic cycle are derived afresh from the modified board.
   const without = analyze(variant)
   const role = roleOf(original, without)
   return { variant, effect: { without, role, strategic: role !== 'unchanged' } }
@@ -86,23 +87,23 @@ export function auditLevel(level: Level) {
   const obstacles = []
   for (const [y, row] of level.rows.entries()) {
     for (const [x, tile] of [...row].entries()) {
-      if (!'#*^>v<abAB'.includes(tile)) continue
+      if ('.SG'.includes(tile)) continue
       const { variant, effect } = neutralize(level, original, [{ x, y }])
       // A wall is never entered. Replaying from the same origin reveals even
       // contacts at the end of a wind turn without duplicating movement rules.
       const onRoute =
-        tile === '#'
-          ? steps.some(
-              ({ start, dir, move }) => simulateMove(variant, start, dir).path.length !== move.path.length,
-            )
-          : path.some((p) => p.x === x && p.y === y)
+        path.some((p) => p.x === x && p.y === y) ||
+        ('#~Ctu1234'.includes(tile) &&
+          steps.some(
+            ({ start, dir, move }) => simulateMove(variant, start, dir).path.length !== move.path.length,
+          ))
       const turning = turns.some((p) => p.x === x && p.y === y)
       obstacles.push({ x, y, tile, onRoute, turning, ...effect })
     }
   }
   const pairs = []
-  for (const group of ['a', 'b'] as const) {
-    const cells = obstacles.filter(({ tile }) => tile.toLowerCase() === group)
+  for (const group of ['a', 'b', 'p', 'r'] as const) {
+    const cells = obstacles.filter(({ tile }) => tile === group || tile === group.toUpperCase())
     if (!cells.length) continue
     const activated = path.some(({ tile }) => tile === group)
     const crossed = path.some(({ tile }) => tile === group.toUpperCase())
@@ -114,5 +115,21 @@ export function auditLevel(level: Level) {
   )
   const windToSnow = steps.some(({ move }, i) => windTurns[i] > 0 && move.stop === 'snow')
   const chainedWind = windTurns.some((count) => count >= 2)
-  return { id: level.id, ...original, ...metrics, obstacles, pairs, windToSnow, chainedWind }
+  const throughTunnel = steps.some(({ move }) =>
+    move.path.some((p, i) => p.teleport && i + 1 < move.path.length),
+  )
+  const verticalBridge = path.some((p) => p.tile === 'R' && p.bits & 8)
+  const anyOrder = level.ordered ? solve({ ...level, ordered: false })?.length : undefined
+  return {
+    id: level.id,
+    ...original,
+    ...metrics,
+    obstacles,
+    pairs,
+    windToSnow,
+    chainedWind,
+    throughTunnel,
+    verticalBridge,
+    anyOrder,
+  }
 }

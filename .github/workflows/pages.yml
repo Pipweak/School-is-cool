@@ -16,7 +16,8 @@ jobs:
   build:
     if: inputs.release && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 24
+    # Five browser profiles now play 224 boards each.
+    timeout-minutes: 55
     defaults:
       run:
         working-directory: v2

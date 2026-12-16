@@ -99,3 +99,11 @@ The owner authorized multi-agent implementation and a local Chrome preview. Publ
 - Ease the route when teaching a new mechanic. Weight novelty for four encounters and count recoverable detours. Keep every obstacle accountable by solving after removal.
 - Use four bilingual settings tabs. Returning to the menu stays in the pause controls. Keep irreversible actions behind confirmation.
 - Keep the village on one board per level through level 76. The [design for levels 77–224](CAMPAGNE.md) records future story stops, transport, biomes and transitions. Those stages need prototypes and playtesting before implementation.
+
+## Act II · 2026-12-16
+
+- Add 74 fixed journeys across four chapters. Use exactly two boards per journey. The first ends at a bus, the second ends at school. Keep one score per journey and pause time while the boards slide. Reduced motion skips the transition.
+- Retain the saved sequence of directions. Replay it across the bus to restore progress and rebuild undo history for the active board. Continuing after the previous finale opens level 77.
+- Touch movement uses swipes exclusively. Remove the directional buttons and their preference. Keep keyboard input on desktop. Existing saves retain progress, records and all other settings.
+- Silence automated browser runs at the audio output of the test context. Keep the user's volume, mute preference and system controls intact.
+- Three-board itineraries and cross-board dependencies remain in the [Act III plan](CAMPAGNE.md).

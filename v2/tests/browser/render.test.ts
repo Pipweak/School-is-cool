@@ -82,7 +82,7 @@ test('animate every board on a real canvas and render the matching menus', async
   act('back')
   expect(root.querySelector('[role=tab][aria-selected=true]')?.id).toBe('tab-other')
   click('[data-tab=game]')
-  click('[data-setting=pad]')
+  expect(root.querySelector('[data-setting=pad]')).toBeNull()
   click('[data-tab=audio]')
   click('[data-setting=mute]')
   click('[data-setting=mute]')
@@ -93,7 +93,7 @@ test('animate every board on a real canvas and render the matching menus', async
   click('[data-chapter="1"]')
   click('[data-level="1"]')
   for (let i = 0; i < 3; i++) act('advance')
-  act('left')
+  dispatch('left')
   stage.update(0, 50)
   act('pause')
   act('back')
@@ -101,7 +101,7 @@ test('animate every board on a real canvas and render the matching menus', async
     if (level.id > 1) lessons[level.id]?.forEach(() => act('advance'))
     expect(app.model.level.id).toBe(level.id)
     stage.update(0, 4050)
-    for (const dir of solve(level)!) {
+    for (const dir of [...solve(level)!, ...(level.next ? solve(level.next)! : [])]) {
       if (level.id % 4 === 0) {
         for (let count = 1; count <= 3; count++) {
           act('hint')
@@ -119,13 +119,13 @@ test('animate every board on a real canvas and render the matching menus', async
     act('next')
     if (level.id === 29) dispatch({ settings: { reduced: true } })
   }
-  expect(root.textContent).toContain('228 / 228')
+  expect(root.textContent).toContain('450 / 450')
   expect(paint.mock.calls.length).toBeGreaterThan(1000)
   expect(context.getImageData(40, 40, 1, 1).data[3]).toBe(255)
   act('home')
   act('continue')
-  click('[data-level="76"]')
-  expect(app.model.level.id).toBe(76)
+  click('[data-level="150"]')
+  expect(app.model.level.id).toBe(150)
   act('pause')
   audio.hide()
   root.remove()

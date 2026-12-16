@@ -1,8 +1,8 @@
 import type { Action, Dir, Level, Model, Move, SceneView, Screen, Settings, Step, State } from '../contracts'
-import { initial, simulateMove, solve } from '../core'
+import { initial, pickupBit, simulateMove, solve } from '../core'
 import { classTime } from '../contracts'
 import { lessons } from './lessons'
-import { fresh, defaults, type Save } from './save'
+import { fresh, defaults, replayTrip, type Save } from './save'
 
 export interface Ports {
   view: SceneView
@@ -21,6 +21,9 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     lessonsReset: false,
     screen: corrupt ? 'recovery' : 'home',
     level,
+    journey: level,
+    transferring: false,
+    legMoves: 0,
     state: initial(level),
     moves: 0,
     best: run.best,
@@ -55,12 +58,12 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     model.storageError = !ports.save(run)
   }
   function tick() {
-    if (model.screen !== 'play') return
+    if (model.screen !== 'play' || model.transferring) return
     const now = ports.now()
     model.elapsed += Math.max(0, now - since)
     since = now
     run.elapsed = Math.floor(model.elapsed)
-    if (!rang && model.elapsed >= classTime(model.level)) {
+    if (!rang && model.elapsed >= classTime(model.journey)) {
       rang = true
       sound('school')
       save()
@@ -85,27 +88,27 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     model.hint = 0
     model.hintDir = undefined
     model.busy = false
-    model.moves = history.length
+    model.transferring = false
+    model.moves = run.route.length
+    model.legMoves = history.length
     view.show(model.level, model.state, run.settings)
     save()
   }
   function enter(id: number, resume = false) {
     if (!Number.isInteger(id) || id < 1 || id > model.unlocked) return
     stack = []
-    model.level = levels[id - 1]
-    model.state = initial(model.level)
+    model.journey = levels[id - 1]
     run.started = true
     run.id = id
     model.elapsed = resume ? (run.elapsed ?? 0) : 0
     run.elapsed = model.elapsed
-    rang = model.elapsed >= classTime(model.level)
+    rang = model.elapsed >= classTime(model.journey)
     model.faster = false
     if (!resume) run.route = []
-    history = []
-    for (const dir of run.route) {
-      history.push(model.state)
-      model.state = simulateMove(model.level, model.state, dir).state
-    }
+    const replay = replayTrip(model.journey, run.route)!
+    model.level = replay.level
+    model.state = replay.state
+    history = replay.history
     // Legacy saves need no new interruptions on already completed levels.
     run.seen ??= Object.keys(run.best).map(Number)
     model.lesson = 0
@@ -134,8 +137,34 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     navigate('result')
     sound('win')
   }
+  function boardBus(next: Level, dir: Dir) {
+    tick()
+    run.route.push(dir)
+    pending = undefined
+    history = []
+    model.legMoves = 0
+    model.level = next
+    model.state = initial(next)
+    model.transferring = model.busy = true
+    save()
+    sound('bus')
+    draw()
+    const token = ++revision
+    const ready = () => {
+      if (token !== revision) return
+      model.transferring = model.busy = false
+      since = ports.now()
+      draw()
+    }
+    if (view.transfer && !run.settings.reduced) view.transfer(next, model.state, run.settings, ready)
+    else {
+      view.show(next, model.state, run.settings)
+      ready()
+    }
+  }
   function step(s: Step) {
-    if ('ab'.includes(s.tile)) sound('switch')
+    if ('abpr'.includes(s.tile)) sound('switch')
+    if (s.teleport) sound('tunnel')
     if ('^v<>'.includes(s.tile)) sound('wind')
   }
   function present(move: Move, dir: Dir) {
@@ -144,7 +173,8 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     model.busy = true
     history.push(model.state)
     model.state = move.state
-    model.moves = history.length
+    model.moves = run.route.length + 1
+    model.legMoves = history.length
     model.hint = 0
     model.hintDir = undefined
     // A winning slide is provisional until the animation completes. The
@@ -155,17 +185,23 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     }
     draw()
     sound('slide', move.path.length)
+    let previousBits = history[history.length - 1].bits
     view.slide(
       move,
       dir,
       (s) => {
-        if (revision === token) step(s)
+        if (revision === token) {
+          step(s)
+          if ((s.bits ^ previousBits) & pickupBit(s.tile)) sound('pickup')
+          previousBits = s.bits
+        }
       },
       () => {
         if (token !== revision) return
         model.busy = false
         if (move.state.won) {
-          won()
+          if (model.level.next) boardBus(model.level.next, dir)
+          else won()
           return
         }
         sound(move.stop)
@@ -203,6 +239,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
   }
   function dispatch(action: Action) {
     const { screen } = model
+    if (model.transferring && screen === 'play' && action !== 'pause' && action !== 'back') return
     if (screen === 'tutorial') {
       if (action !== 'advance' && action !== 'back') return
       sound('tap')
@@ -243,6 +280,15 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
         enter(1)
         break
       case 'restart':
+        if ((screen === 'pause' || screen === 'play') && model.level !== model.journey) {
+          // The last move is provisional while the arrival animation runs.
+          run.route.splice(run.route.length - history.length + Number(model.state.won))
+          enter(model.level.id, true)
+          break
+        }
+        enter(model.level.id)
+        break
+      case 'restartTrip':
         enter(model.level.id)
         break
       case 'undo': {
@@ -298,6 +344,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
           delete run.importedUnlock
           model.lessonsReset = false
           model.level = levels[0]
+          model.journey = model.level
           model.state = initial(levels[0])
           model.unlocked = 1
           history = []

@@ -1,7 +1,10 @@
 import { chapters } from './chapters'
 
-// Only the playable act is registered here. Later journeys will combine
-// boards under a single objective and will need a different search state.
-export const levels = chapters.flatMap((part) =>
-  part.boards.map((board, index) => ({ ...board, id: part.start + index })),
+import type { Level } from '../contracts'
+
+export const levels: Level[] = chapters.flatMap((part) =>
+  part.boards.map(({ next, ...board }, index) => {
+    const id = part.start + index
+    return { ...board, id, next: next && { ...next, id } }
+  }),
 )

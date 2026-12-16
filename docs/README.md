@@ -22,7 +22,7 @@ The owner authorized Phase 2 on 2026-12-15. See [the production report](VALIDATI
 
 | Document | Purpose |
 | --- | --- |
-| [CAMPAGNE.md](CAMPAGNE.md) | Acte I jouable, paliers de difficulté, puis biomes et trajets prévus jusqu’au niveau 224. |
+| [CAMPAGNE.md](CAMPAGNE.md) | Actes I et II jouables, difficulté, biomes, lecture des grilles et projet de troisième acte. |
 | [DISCOVERY.md](DISCOVERY.md) | Repository findings, strengths, defects and V2 opportunities. |
 | [GAME_DESIGN.md](GAME_DESIGN.md) | Product vision, player experience, rules, progression and release scope. |
 | [ART_AUDIO_DIRECTION.md](ART_AUDIO_DIRECTION.md) | Visual identity, mascot, asset pipeline, animation and audio direction. |

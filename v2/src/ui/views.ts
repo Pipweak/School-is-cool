@@ -1,7 +1,8 @@
-import { bells, chapter, type Command, type Level, type Model, type Settings } from '../contracts'
+import { bells, chapter, totalMoves, type Command, type Level, type Model, type Settings } from '../contracts'
+import { requiredItems, pickupBit } from '../core'
 import { bell, icon, logo, type Icon } from './art'
 import { copy, type Key } from './text'
-import { chapterOf, chapters } from '../levels/chapters'
+import { chapterOf, chapters, villageLength } from '../levels/chapters'
 import { options, type OptionsTab } from './options'
 
 // Labels and authored level names are bundled with the game. Save data enters this
@@ -48,7 +49,7 @@ function settings(model: Model, active: OptionsTab) {
         .join('')}
     </div></details>`
   return options(prefs.lang, active, {
-    game: `${language}${toggle('timer')}${toggle('pad')}${'vibrate' in navigator ? toggle('vibration') : ''}
+    game: `${language}${toggle('timer')}${'vibrate' in navigator ? toggle('vibration') : ''}
       ${controls}
       ${button('resetLessons', t('resetLessons'), 'restart', 'text-link')}
       ${model.lessonsReset ? `<p role="status">${t('lessonsReset')}</p>` : ''}`,
@@ -77,13 +78,13 @@ function map(model: Model, levels: readonly Level[], page: number) {
     `<svg class="trail ${style}" viewBox="0 0 ${columns * 100} ${Math.ceil(points.length / columns) * 100}" preserveAspectRatio="none" aria-hidden="true">
       <polyline fill="none" stroke="#b4b8b2" stroke-width="5" stroke-dasharray="6 5" points="${points.map(({ row, col }) => `${50 + col * 100},${50 + row * 100}`).join(' ')}"/>
     </svg>`
-  const numBells = (l: Level) => (model.best[l.id] ? bells(model.best[l.id], l.optimal) : 0)
+  const numBells = (l: Level) => (model.best[l.id] ? bells(model.best[l.id], totalMoves(l)) : 0)
   const all = current.reduce((sum, l) => sum + numBells(l), 0)
   const nav = (delta: number, side: 'next' | 'back') =>
     `<button class="btn compact" data-chapter="${page + delta}" aria-label="${t(delta === 1 ? 'nextChapter' : 'previousChapter')}" ${page + delta < 1 || page + delta > chapters.length ? 'disabled' : ''}>${icon(side)}</button>`
   return `<div class="map-head">
     ${nav(-1, 'back')}
-    <div><small>${t('chapter')} ${page}</small><h3>${t(chapters[page - 1].title)}</h3></div>
+    <div><small>${t(chapters[page - 1].act === 1 ? 'firstAct' : 'secondAct')} · ${t('chapter')}&nbsp;${page}</small><h3>${t(chapters[page - 1].title)}</h3></div>
     ${nav(1, 'next')}
     </div>
     <div class="map-grid">
@@ -117,21 +118,29 @@ export function hud(model: Model) {
   const { level, moves, best, settings, hint, hintDir, state } = model
   const { t, local } = copy(settings.lang)
   const number = chapter(level.id)
+  const trip = !!model.journey.next
+  const stop = level.next ? 'bus' : 'school'
+  const items = requiredItems(level)
+  const errands = (['coffee', 'croissant', 'grandma'] as const).flatMap((name, index) => {
+    const bit = pickupBit('ckm'[index])
+    if (!(items & bit)) return []
+    const done = !!(state.bits & bit)
+    return [`<span class="errand${done ? ' collected' : ''}">${done ? '✓ ' : ''}${t(name)}</span>`]
+  })
+  const task = trip
+    ? `<span class="leg" aria-label="${t('leg')} ${level.next ? 1 : 2}/2">${level.next ? 1 : 2}/2</span>
+    ${model.transferring ? t('ride') : errands.join(level.ordered ? ' → ' : ' + ') + (errands.length ? ' → ' : '') + icon(stop === 'bus' ? 'bus' : 'home') + t(stop)}`
+    : ''
   const record = best[level.id]
   const cue = level.cue ? local(level.cue) : ''
   const clue =
     hint && hintDir
       ? `${icon(hintDir)} ${t(hint === 1 ? 'hintDir' : hint === 2 ? 'hintStop' : 'hintDemo')} · ${t(hintDir)}`
       : t('undoHint')
-  const hintText = hint ? clue : cue
-  const pad = settings.pad
-    ? `<div class="pad" role="group" aria-label="${t('controls')}">
-    ${(['up', 'left', 'down', 'right'] as const).map((dir) => button(dir, t(dir), dir, 'compact pad-' + dir)).join('')}
-  </div>`
-    : ''
+  const hintText = hint ? clue : task || cue
   return `<div class="stats">
     <div class="location">
-      <small>${t('chapter')} ${number} · ${t('level')} ${level.id}</small>
+      <small>${trip && level.biome ? t(level.biome) : t('chapter') + ' ' + number} · ${t('level')} ${level.id}</small>
       <h2>${local(level.title)}</h2>
     </div>
     <div class="counts">
@@ -149,14 +158,13 @@ export function hud(model: Model) {
     }
   </div>
   <div class="controls">
-    <div class="hintbox ${hint ? 'clue' : ''}" role="status">${hintText}</div>
+    <div class="hintbox ${hint ? 'clue' : trip ? 'mission' : ''}" role="status">${hintText}</div>
     <div class="tools">
-      ${button('undo', t('undo'), 'undo', 'tool', 'U', moves === 0)}
+      ${button('undo', t('undo'), 'undo', 'tool', 'U', model.legMoves === 0)}
       ${button('restart', t('restart'), 'restart', 'tool', 'R')}
       ${button('hint', t('hint'), 'hint', 'tool gold', 'H')}
       ${button('pause', t('pause'), 'pause', 'tool wide-pause', 'Escape')}
     </div>
-    ${pad}
     <div class="visually-hidden" aria-live="polite">${t('row')} ${state.y + 1}, ${t('column')} ${state.x + 1}, ${moves} ${t(moves === 1 ? 'move' : 'moves')}</div>
   </div>`
 }
@@ -220,7 +228,8 @@ export function menu(
         `<p>${t('level')} ${level.id} · ${local(level.title)}</p>` +
           stack(
             button('back', t('resume'), 'play', 'gold') +
-              button('restart', t('restart'), 'restart') +
+              button('restart', t(model.level !== model.journey ? 'restartLeg' : 'restart'), 'restart') +
+              (model.level !== model.journey ? button('restartTrip', t('restartTrip'), 'bus') : '') +
               button('map', t('map'), 'map') +
               button('settings', t('settings'), 'settings') +
               button('home', t('home'), 'home', 'text-link'),
@@ -242,15 +251,25 @@ export function menu(
     case 'map':
       return panel(t('map'), map(model, levels, page))
     case 'result': {
-      const earned = bells(moves, level.optimal)
+      const minimum = totalMoves(model.journey)
+      const earned = bells(moves, minimum)
+      const actEnd = level.id === villageLength && !final
       return panel(
-        t(level.id === chapterOf(level.id).end ? 'chapterWin' : earned === 3 ? 'perfect' : 'winner'),
+        t(
+          actEnd
+            ? 'actOne'
+            : level.id === chapterOf(level.id).end
+              ? 'chapterWin'
+              : earned === 3
+                ? 'perfect'
+                : 'winner',
+        ),
         `<p>${t('level')} ${level.id} · ${local(level.title)}</p>
          ${medal(earned, t('bells'))}
          <div class="tally">
            <div>${t(moves === 1 ? 'move' : 'moves')}<strong>${moves}</strong></div>
            <div>${t('best')}<strong>${best[level.id] ?? moves}</strong></div>
-           <div>${t('optimal')}<strong>${level.optimal}</strong></div>
+           <div>${t('optimal')}<strong>${minimum}</strong></div>
          </div>
          <div class="finish-times">
            <span>${t('time')} <strong>${duration(model.elapsed, true)}</strong></span>
@@ -259,14 +278,19 @@ export function menu(
          ${model.faster ? `<p class="new-time">${t('newTime')}</p>` : ''}
          ${level.id === 1 ? `<p class="explain">${t('rule')}</p>` : ''}
          ${stack(
-           button('next', t(final ? 'finish' : 'next'), 'next', 'gold') +
+           button(
+             'next',
+             t(final ? 'finish' : actEnd ? 'nextAct' : 'next'),
+             actEnd ? 'bus' : 'next',
+             'gold',
+           ) +
              `<div class="duo">${button('restart', t('retry'), 'restart', 'small')}${button('map', t('map'), 'map', 'small')}</div>`,
          )}`,
         false,
       )
     }
     case 'ending': {
-      const total = levels.reduce((n, l) => n + (best[l.id] ? bells(best[l.id], l.optimal) : 0), 0)
+      const total = levels.reduce((n, l) => n + (best[l.id] ? bells(best[l.id], totalMoves(l)) : 0), 0)
       return panel(
         t('ending'),
         `<div class="end-title">${bell} ${total} / ${levels.length * 3}</div><p>${t(total === levels.length * 3 ? 'allBells' : 'endNote')}</p>` +

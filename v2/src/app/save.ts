@@ -1,4 +1,4 @@
-import type { Dir, Level, Settings } from '../contracts'
+import { totalMoves, type Dir, type Level, type Settings, type State } from '../contracts'
 import { initial, simulateMove } from '../core'
 import { chapters } from '../levels/chapters'
 
@@ -56,7 +56,6 @@ export function defaults(): Settings {
     reduced: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
     effects: true,
     vibration: false,
-    pad: false,
     timer: true,
   }
 }
@@ -75,9 +74,7 @@ function validSettings(value: unknown): value is Settings {
   return (
     [value.master, value.music, value.fx].every(volume) &&
     (value.timer === undefined || typeof value.timer === 'boolean') &&
-    [value.mute, value.reduced, value.effects, value.vibration, value.pad].every(
-      (v) => typeof v === 'boolean',
-    )
+    [value.mute, value.reduced, value.effects, value.vibration].every((v) => typeof v === 'boolean')
   )
 }
 
@@ -102,16 +99,27 @@ function validatedProgress(
   return completed
 }
 
-function replayable(route: unknown, level: Level): route is Dir[] {
-  if (!Array.isArray(route)) return false
+// The bus is a checkpoint in the same sequence of inputs. Derive its
+// position, inventory and move count from the replay instead of trusting a
+// saved leg number or a copy of the game state.
+export function replayTrip(level: Level, route: Dir[]) {
+  const history: State[] = []
   let state = initial(level)
   for (const dir of route) {
-    if (dir !== 'up' && dir !== 'right' && dir !== 'down' && dir !== 'left') return false
+    if (dir !== 'up' && dir !== 'right' && dir !== 'down' && dir !== 'left') return
     const move = simulateMove(level, state, dir)
-    if (!move.accepted || move.state.won) return false
-    state = move.state
+    if (!move.accepted) return
+    if (move.state.won) {
+      if (!level.next) return
+      level = level.next
+      history.length = 0
+      state = initial(level)
+    } else {
+      history.push(state)
+      state = move.state
+    }
   }
-  return true
+  return { level, state, history }
 }
 
 // The catalogue records the exact assignment of keys to ordinals at save time.
@@ -146,7 +154,7 @@ function restoreScores(
     if (!object(score)) return false
     const { moves, time } = score
     const match = current.get(key)
-    if (typeof moves !== 'number' || !Number.isSafeInteger(moves) || moves < (match?.optimal ?? 1))
+    if (typeof moves !== 'number' || !Number.isSafeInteger(moves) || moves < (match ? totalMoves(match) : 1))
       return false
     if (time !== undefined && (typeof time !== 'number' || !Number.isFinite(time) || time < 0)) return false
     if (match) {
@@ -206,7 +214,10 @@ function decode(raw: string | null, levels: Level[]) {
       ? LEGACY_OPTIMAL
       : version === 2
         ? CLASSIC_OPTIMAL
-        : keys.map((k) => current.get(k)?.optimal ?? 1)
+        : keys.map((k) => {
+            const level = current.get(k)
+            return level ? totalMoves(level) : 1
+          })
   const completed = validatedProgress(best, times, minima, granted - 1)
   if (
     completed === undefined ||
@@ -228,6 +239,8 @@ function decode(raw: string | null, levels: Level[]) {
     settings: { ...settings, timer: settings.timer ?? true },
     id: started ? (active?.id ?? remap(id)) : 1,
   }
+  // Drop the retired touch control on import, including from the backup.
+  if ('pad' in save.settings) delete save.settings.pad
   if (legacyRecords) save.legacyRecords = legacyRecords
   if (version === 1 && completed) save.legacyRecords = { best, times } as Save['legacyRecords']
   if (version !== 1) {
@@ -250,9 +263,19 @@ function decode(raw: string | null, levels: Level[]) {
   )
   if (started && levels.slice(0, unlocked - 1).some((l) => !save.best[l.id])) save.importedUnlock = unlocked
   if (!active) return { valid: true, save }
-  const valid = replayable(route, active) && (started || route.length === 0)
+  const valid = Array.isArray(route) && !!replayTrip(active, route) && (started || route.length === 0)
   if (valid) {
     save.route = route
+    if (
+      version === VERSION &&
+      id === keys.length &&
+      active.id < levels.length &&
+      save.best[active.id] &&
+      !route.length &&
+      !envelope.save.elapsed &&
+      levels.length > keys.length
+    )
+      save.id = active.id + 1
     const elapsed = envelope.save.elapsed
     if (started && typeof elapsed === 'number' && Number.isSafeInteger(elapsed) && elapsed > 0)
       save.elapsed = elapsed

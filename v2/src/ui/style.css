@@ -79,6 +79,22 @@ body {
 .school.in-game[data-district='square']::after {
   background: linear-gradient(#76529142, #5b357966);
 }
+.school.in-game:not([data-biome='village'])::before {
+  background: var(--scenery) center / cover no-repeat;
+  filter: saturate(0.9);
+}
+.school.in-game[data-biome='forest']::after {
+  background: linear-gradient(#17365722, #19365c88);
+}
+.school.in-game[data-biome='city']::after {
+  background: linear-gradient(#3d265447, #28204a77);
+}
+.school.in-game[data-biome='river']::after {
+  background: linear-gradient(#1d437733, #13306166);
+}
+.school.in-game[data-district='bakery'][data-biome='village']::after {
+  background: linear-gradient(#a23c612b, #43215773);
+}
 .school button,
 .school input,
 .school a {
@@ -669,6 +685,7 @@ body {
   min-width: min(54px, 95%);
   scroll-margin-top: 96px;
   gap: 4px;
+  padding-inline: 0;
   border: 3px solid var(--ink);
   border-radius: 6px;
   background: #d9f6ff;
@@ -949,6 +966,7 @@ body {
   display: contents;
 }
 .board {
+  position: relative;
   grid-row: 2;
   width: 100% !important;
   height: 100% !important;
@@ -958,6 +976,9 @@ body {
   align-items: center;
   justify-content: center;
   filter: drop-shadow(0 6px 0 #2b4e7655);
+}
+.school[data-travel='true'] .board {
+  overflow: clip;
 }
 .board canvas {
   image-rendering: pixelated;
@@ -1066,6 +1087,34 @@ body {
 .hintbox.clue {
   color: #fff2a2;
 }
+.mission {
+  background: #202e50;
+  font-size: clamp(12px, 3.6vw, 16px);
+  gap: 0.36em;
+  padding: 4px 7px;
+  flex-wrap: wrap;
+}
+.mission .leg {
+  color: #202e50;
+  background: #ffdb71;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.mission .collected {
+  color: #81f3c5;
+}
+.school[data-travel='true'] .mission {
+  color: #ffde79;
+}
+@media (max-width: 370px) {
+  .school .stage {
+    font-size: 10px;
+  }
+  .stage > span {
+    gap: 0.25em;
+  }
+}
 .tools {
   display: flex;
   justify-content: center;
@@ -1077,28 +1126,6 @@ body {
   min-height: 50px;
   gap: 0.4em;
   padding-inline: 0.65em;
-}
-.pad {
-  display: grid;
-  grid-template-columns: repeat(3, 48px);
-  grid-template-rows: repeat(2, 46px);
-  justify-content: center;
-  gap: 2px;
-}
-.pad-up {
-  grid-column: 2;
-}
-.pad-left {
-  grid-row: 2;
-  grid-column: 1;
-}
-.pad-down {
-  grid-row: 2;
-  grid-column: 2;
-}
-.pad-right {
-  grid-row: 2;
-  grid-column: 3;
 }
 .in-game .snowfall i,
 .school:not(.effects) .snowfall i {
@@ -1188,8 +1215,23 @@ body {
   .controls {
     align-self: start;
   }
-  .with-pad.in-game .rink {
+}
+@media (orientation: portrait) and (max-height: 650px) {
+  .school.in-game .rink {
+    padding-block: max(5px, env(safe-area-inset-top)) max(7px, env(safe-area-inset-bottom));
     grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .stats {
+    padding: 4px 7px 7px;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .hintbox {
+    font-size: 12px;
+    padding: 3px 5px;
+  }
+  .controls {
+    gap: 4px;
   }
 }
 @media (max-width: 535px) {
@@ -1229,9 +1271,9 @@ body {
 }
 @media (orientation: landscape) and (max-height: 600px), (min-aspect-ratio: 3/2) and (max-height: 850px) {
   .school.in-game .rink {
-    grid-template-columns: minmax(0, 1fr) clamp(196px, 30vw, 345px);
+    grid-template-columns: minmax(0, 100dvh) clamp(196px, 30vw, 345px);
     grid-template-rows: 1fr 1fr;
-    padding-inline: max(10px, calc(50vw - 76dvh));
+    justify-content: center;
     column-gap: 2vw;
   }
   .board {
@@ -1298,7 +1340,8 @@ body {
     min-height: 36px;
   }
   .school.in-game .rink {
-    padding-block: 4px;
+    padding-block: max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-bottom));
+    grid-template-rows: auto 1fr;
     gap: 6px;
   }
   .stats {
@@ -1307,6 +1350,7 @@ body {
     gap: 5px;
   }
   .controls {
+    align-self: center;
     gap: 4px;
   }
   .hintbox {
@@ -1317,22 +1361,18 @@ body {
     font-size: 12px;
     gap: 4px;
   }
-  .with-pad.in-game .rink {
-    grid-template-rows: auto 1fr;
-    align-content: center;
+}
+@media (orientation: landscape) and (max-height: 380px) {
+  .school.in-game .rink {
+    grid-template-columns: minmax(0, 100dvh) clamp(196px, calc(100vw - 100dvh - 32px), 275px);
   }
-  .with-pad .controls {
-    align-self: center;
+}
+@media (max-width: 390px) {
+  .map-head small {
+    font-size: 0.68em;
+    letter-spacing: 0.02em;
   }
-  .with-pad .tools {
-    display: flex;
-    gap: 4px;
-  }
-  .with-pad .tool span {
-    position: absolute;
-    clip-path: inset(50%);
-  }
-  .with-pad .tool {
-    font-size: 18px;
+  .map-head h3 {
+    font-size: 1em;
   }
 }

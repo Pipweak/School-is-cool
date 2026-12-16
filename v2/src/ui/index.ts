@@ -14,6 +14,7 @@ import {
 } from '../contracts'
 import { copy } from './text'
 import { chapterOf } from '../levels/chapters'
+import { backdrop } from './scenery'
 import { duration, hud, menu } from './views'
 import { showTutorial } from './tutorial'
 import { nextTab, type OptionsTab } from './options'
@@ -52,7 +53,7 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
     const time = duration(m.elapsed)
     if (timer.textContent !== time) timer.textContent = time
     const { t } = copy(m.settings.lang)
-    const target = classTime(m.level)
+    const target = classTime(m.journey)
     const late = m.elapsed >= target
     const label = late ? t('inClass') : t('schoolBell') + ' ' + duration(target)
     if (status.textContent !== label) status.textContent = label
@@ -97,11 +98,16 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
     document.documentElement.lang = settings.lang
     root.dataset.screen = screen
     root.dataset.district = chapterOf(level.id).district
+    const biome = level.biome ?? 'village'
+    if (root.dataset.biome !== biome) {
+      root.dataset.biome = biome
+      root.style.setProperty('--scenery', backdrop(biome))
+    }
+    root.dataset.travel = String(next.transferring)
     root.dataset.busy = String(next.busy)
     root.classList.toggle('in-game', overGame)
     root.classList.toggle('min-motion', settings.reduced)
     root.classList.toggle('effects', settings.effects)
-    root.classList.toggle('with-pad', settings.pad)
     rink.inert = !playing
     overlay.hidden = playing
     // Keep the grid tracks occupied under a modal. The inert rink cannot

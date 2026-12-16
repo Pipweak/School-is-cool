@@ -3,7 +3,7 @@ import { session, type Ports } from '../../src/app/session'
 import { fresh } from '../../src/app/save'
 import { lessons } from '../../src/app/lessons'
 import { levels } from '../../src/levels'
-import { bells, type SceneView } from '../../src/contracts'
+import { bells, totalMoves, type SceneView } from '../../src/contracts'
 import { solve } from '../../src/core'
 
 function harness(corrupt = false, firstVisit = false) {
@@ -41,7 +41,7 @@ test('complete all chapters using hints, win once, reload after the finale', () 
   d('start')
   for (const l of levels) {
     expect(m.level.id).toBe(l.id)
-    for (const direction of solve(l)!) {
+    for (const direction of [...solve(l)!, ...(l.next ? solve(l.next)! : [])]) {
       d('hint')
       expect(m.hintDir).toBe(direction)
       d(direction)
@@ -49,7 +49,7 @@ test('complete all chapters using hints, win once, reload after the finale', () 
       finish()
     }
     expect(m.screen).toBe('result')
-    expect(run.best[l.id]).toEqual(l.optimal)
+    expect(run.best[l.id]).toEqual(totalMoves(l))
     expect(run.route).toEqual([])
     d('next')
   }
@@ -65,6 +65,46 @@ test('complete all chapters using hints, win once, reload after the finale', () 
   finish()
   expect(run.best[1]).toBe(2)
   expect(m.unlocked).toBe(levels.length)
+})
+test('the bus saves a checkpoint, freezes time and ignores input until arrival', () => {
+  const { ports, finish } = harness()
+  const journey = levels.find((l) => l.next)!
+  const run = { ...fresh(), started: true, id: journey.id, importedUnlock: journey.id, seen: [journey.id] }
+  run.settings.reduced = false
+  let now = 0
+  let ready!: () => void
+  ports.now = () => now
+  ports.view.transfer = (_level, _state, _settings, done) => {
+    ready = done
+  }
+  const { dispatch, tick, model } = session(levels, run, ports)
+  dispatch('continue')
+  const first = solve(journey)!
+  const step = solve(journey.next!)![0]
+  for (const dir of first) {
+    now += 100
+    dispatch(dir)
+    finish()
+  }
+  expect(model).toMatchObject({ transferring: true, legMoves: 0, level: journey.next, unlocked: journey.id })
+  expect(run.route).toEqual(first)
+  expect(run.best).toEqual({})
+  now += 2500
+  tick()
+  for (const command of [step, 'undo', 'restart', 'hint'] as const) dispatch(command)
+  expect(model).toMatchObject({ elapsed: first.length * 100, moves: first.length, hint: 0 })
+  ready()
+  dispatch('undo')
+  expect(run.route).toEqual(first)
+  now += 500
+  dispatch(step)
+  finish()
+  dispatch('restart')
+  expect(model).toMatchObject({ elapsed: first.length * 100 + 500, legMoves: 0, level: journey.next })
+  expect(run.route).toEqual(first)
+  dispatch('pause')
+  dispatch('restartTrip')
+  expect(model).toMatchObject({ level: journey, moves: 0, elapsed: 0 })
 })
 test('reject locked levels and wall collisions, cancel stale slide and buffered commands', () => {
   const { dispatch: d, model: m, finish, ports } = harness()

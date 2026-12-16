@@ -1,8 +1,18 @@
-import type { Level } from '../contracts'
+import type { Biome, Level } from '../contracts'
 import { chapterOf } from '../levels/chapters'
-type District = ReturnType<typeof chapterOf>['district']
 import { dice, ink as p, painter, rim, surface, tile } from './pixels'
-import { blocker, goal, snow, wind } from './tiles'
+import { blocker, goal, mechanism, snow, wind } from './tiles'
+import { bus, lock, oneWay, transit, tunnel, water } from './transit'
+import { awning, boulevard, fox, mill, townhouse } from './landmarks'
+import { pickupBit, requiredItems } from '../core'
+
+type District = ReturnType<typeof chapterOf>['district'] | Biome
+const icePalette: Partial<Record<District, [string, string, string]>> = {
+  forest: ['#b5f2ed', '#a1e6e5', '#73cacc'],
+  city: ['#c4dcff', '#b0d0fa', '#90b8ee'],
+  river: [p.aqua, p.seam, p.water],
+  hills: [p.aqua, p.seam, p.water],
+}
 
 const spruce = [
   '.........n.........',
@@ -142,7 +152,9 @@ function frame(ctx: CanvasRenderingContext2D, size: number, district: District, 
   const { r, box } = painter(ctx)
   const random = dice(seed)
   const mid = size / 2
-  const cold = district === 'hills'
+  const cold = district === 'hills' || district === 'river'
+  const woods = district === 'forest'
+  const city = district === 'city'
   // Blue strata of ice underneath a bank of fresh snow.
   box(p.navy, 1, 7, size - 2, size - 7, 9)
   box(p.indigo, 2, 6, size - 4, size - 8, 8)
@@ -175,26 +187,36 @@ function frame(ctx: CanvasRenderingContext2D, size: number, district: District, 
   // Cache the layers in depth order. The rink lip must sit behind the
   // trees and the foreground fence, including their overhanging pixels.
   ice(ctx, n, district, seed * 71)
+  if (city) boulevard(ctx, size, seed)
   for (let side = 0; side < 2; side++) {
     const x = side === 0 ? 9 : size - 10
-    for (let y = 19; y < size - 27; y += 24) {
+    for (let y = 19; y < size - 27; y += woods ? 15 : 24) {
       const variant = (y + side * 24 + seed * 24) % 72
-      if (variant === 43) lamp(ctx, x, y)
-      else pine(ctx, x, y, y < 21 || variant === 19)
+      if (city || variant === 43) lamp(ctx, x, y)
+      else if (district === 'river') {
+        r(p.sienna, x - 3, y + 1, 7, 4)
+        r(p.cedar, x - 3, y, 7, 3)
+        r(p.peach, x - 2, y, 5)
+        r(p.snow, x - 3, y - 1, 6, 2)
+      } else pine(ctx, x, y, y < 21 || variant === 19)
     }
+  }
+  if (city) {
+    lamp(ctx, 12, size - 7)
+    lamp(ctx, size - 13, size - 7)
+    return
   }
   // Skyline, narrowing to a lit street in the school district.
   for (let x = 23; x < size - 16; x += 13) {
     pine(ctx, x, 17 + random(2), true)
   }
-  if (district !== 'snowfall') {
-    for (
-      let x = mid - (district === 'square' ? 30 : 17);
-      x <= mid + (district === 'square' ? 30 : 17);
-      x += district === 'square' ? 30 : 34
-    ) {
-      house(ctx, x, 16, random(3))
-    }
+  if (district === 'river') {
+    house(ctx, mid - 8, 16, 0)
+    mill(ctx, mid + 10)
+  } else if (district !== 'snowfall' && !woods) {
+    const mainStreet = district === 'square' || district === 'village'
+    for (const dx of mainStreet ? [-30, 0, 30] : [-17, 17]) house(ctx, mid + dx, 16, random(3))
+    if (district === 'village') awning(ctx, mid)
   }
   // Split-rail cedar fence in front of the rink.
   for (let i = 0; i < 2; i++) {
@@ -216,7 +238,8 @@ function frame(ctx: CanvasRenderingContext2D, size: number, district: District, 
   }
   pine(ctx, 10, size - 7)
   pine(ctx, size - 11, size - 7)
-  if (district === 'snowfall') lamp(ctx, mid - 1, size - 4)
+  if (woods) fox(ctx, mid, size - 5)
+  else if (district === 'snowfall' || district === 'river') lamp(ctx, mid - 1, size - 4)
   else snowman(ctx, mid, size - 4)
 }
 
@@ -224,6 +247,7 @@ function ice(ctx: CanvasRenderingContext2D, n: number, district: District, seed:
   const random = dice(seed)
   const { r, box } = painter(ctx)
   const dim = n * tile
+  const [pale, dark, seam] = icePalette[district] ?? [p.ice, p.aqua, p.seam]
   box(p.frost, rim - 3, rim - 3, dim + 6, dim + 6, 3)
   box(p.deep, rim - 2, rim - 2, dim + 4, dim + 4, 2)
   r(p.water, rim - 1, rim - 1, dim + 2, dim + 2)
@@ -232,10 +256,9 @@ function ice(ctx: CanvasRenderingContext2D, n: number, district: District, seed:
       const x = rim + i * tile
       const y = rim + j * tile
       const light = (i + j) % 2 === 0
-      const base = district === 'hills' ? (light ? p.aqua : p.seam) : light ? p.ice : p.aqua
-      r(base, x, y, tile, tile)
-      r(district === 'hills' ? p.water : p.seam, x, y, tile)
-      r(district === 'hills' ? p.water : p.seam, x, y, 1, tile)
+      r(light ? pale : dark, x, y, tile, tile)
+      r(seam, x, y, tile)
+      r(seam, x, y, 1, tile)
       if (i === 0) r(p.seam, x + 1, y, 1, tile)
       if (j === 0) r(p.seam, x, y + 1, tile)
       r(light ? p.glint : p.ice, x + 1, y + 1, 6 + random(14))
@@ -257,10 +280,13 @@ function ice(ctx: CanvasRenderingContext2D, n: number, district: District, seed:
 
 export function board(level: Level) {
   const size = level.rows.length * tile + 2 * rim
-  const { district } = chapterOf(level.id)
+  const district = level.biome ?? chapterOf(level.id).district
   const ctx = surface(size)
   frame(ctx, size, district, level.id, level.rows.length)
   const mechanics: { x: number; y: number; symbol: string }[] = []
+  const cars: { x: number; y: number; col: number; row: number }[] = []
+  const required = requiredItems(level)
+  const order = level.ordered ? [...'ckm'].filter((key) => required & pickupBit(key)) : []
   let school = { x: 0, y: 0 }
   level.rows.forEach((row, j) =>
     [...row].forEach((symbol, i) => {
@@ -268,19 +294,43 @@ export function board(level: Level) {
         y = rim + j * tile + tile / 2
       if (symbol === '#') {
         const variant = (i * 3 + j + level.id) % 4
-        if (level.id === 3 || district === 'snowfall' || variant === 1) {
+        if (district === 'city') townhouse(ctx, x, y, variant)
+        else if (level.id === 3 || district === 'snowfall' || district === 'forest' || variant === 1) {
           painter(ctx).box(p.water, x - 10, y + 3, 21, 8, 4)
           pine(ctx, x, y + 9)
         } else blocker(ctx, x, y, variant)
       }
       if (symbol === 'G') {
-        goal(ctx, x, y)
+        if (level.next) bus(ctx, x, y)
+        else goal(ctx, x, y)
         school = { x, y }
       }
       if (symbol === '*') snow(ctx, x, y)
       if ('^>v<'.includes(symbol)) wind(ctx, x, y, symbol)
-      if ('aAbB'.includes(symbol)) mechanics.push({ x, y, symbol })
+      if ('~PR'.includes(symbol)) water(ctx, x, y, level, i, j)
+      if ('1234'.includes(symbol)) oneWay(ctx, x, y, symbol)
+      if (symbol === 'o') tunnel(ctx, x, y)
+      if (symbol === 'C') cars.push({ x, y, col: i, row: j })
+      if ('aAbBpPrRckmtu'.includes(symbol)) mechanics.push({ x, y, symbol })
     }),
   )
-  return { size, canvas: ctx.canvas, mechanics, school }
+  // Repaint the stateful sprites only when a plate fires, a pickup is
+  // collected or the traffic changes. The car animation is composited last.
+  const dynamic = mechanics.length ? surface(size) : undefined
+  let lastBits: number | undefined
+  function background(bits: number) {
+    if (!dynamic) return ctx.canvas
+    if (lastBits !== bits) {
+      dynamic.clearRect(0, 0, size, size)
+      dynamic.drawImage(ctx.canvas, 0, 0)
+      for (const { x, y, symbol } of mechanics) {
+        if ('aAbB'.includes(symbol)) mechanism(dynamic, x, y, symbol, bits)
+        else transit(dynamic, x, y, symbol, bits, order.indexOf(symbol))
+      }
+      if ((required & bits) !== required) lock(dynamic, school.x, school.y)
+      lastBits = bits
+    }
+    return dynamic.canvas
+  }
+  return { size, background, school, cars }
 }
