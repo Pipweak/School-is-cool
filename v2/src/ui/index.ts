@@ -21,6 +21,10 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
     '--winter',
     `url("${new URL(import.meta.env.BASE_URL + 'title.png', document.baseURI).href}")`,
   )
+  root.style.setProperty(
+    '--portrait',
+    `url("${new URL(import.meta.env.BASE_URL + 'title-portrait.png', document.baseURI).href}")`,
+  )
   root.innerHTML = `<div class="snowfall" aria-hidden="true">${Array.from({ length: 28 }, (_, i) => `<i style="--left:${(i * 47) % 100}%;--speed:${9 + (i % 11)}s;--offset:-${(i * 13) % 19}s;--size:${2 + (i % 3)}px"></i>`).join('')}</div>
     <section class="rink"><div class="rink-space"><div class="board" tabindex="-1"></div></div><div class="hud"></div></section>
     <div class="overlay"></div>`

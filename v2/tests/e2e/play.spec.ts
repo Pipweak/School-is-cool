@@ -28,6 +28,36 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(({ page }) => {
   expect(errors.get(page)).toEqual([])
 })
+test('title controls respond directly above the portrait artwork', async ({ page: p }, info) => {
+  const touch = info.project.use.hasTouch
+  const press = async (selector: string) => {
+    const button = p.locator('.quick-actions ' + selector)
+    if (touch) await button.tap()
+    else await button.click()
+  }
+  await p.setViewportSize({ width: 390, height: 844 })
+  const background = () =>
+    p.locator('#app').evaluate((el) => getComputedStyle(el, '::before').backgroundImage)
+  await expect.poll(background).toContain('title-portrait.png')
+  const lang = await p.locator('html').getAttribute('lang')
+  await press('.lang')
+  await expect(p.locator('html')).toHaveAttribute('lang', lang === 'fr' ? 'en' : 'fr')
+  await press('[data-setting=mute]')
+  await expect(p.locator('.quick-actions [data-setting=mute]')).toHaveAccessibleName(
+    /Activer le son|Turn sound on/,
+  )
+  if (await p.evaluate(() => document.fullscreenEnabled)) {
+    await press('[data-action=fullscreen]')
+    await expect.poll(() => p.evaluate(() => !!document.fullscreenElement)).toBe(true)
+    await press('[data-action=fullscreen]')
+    await expect.poll(() => p.evaluate(() => !!document.fullscreenElement)).toBe(false)
+  }
+  await p.setViewportSize({ width: 844, height: 390 })
+  await expect.poll(background).toContain('/title.png')
+  await press('.lang')
+  await expect(p.locator('html')).toHaveAttribute('lang', lang!)
+})
+
 test('pause and victory keep the rink and controls in place', async ({ page: p }, info) => {
   if (info.project.name === 'chromium') await p.setViewportSize({ width: 2560, height: 1271 })
   await action(p, 'start').click()

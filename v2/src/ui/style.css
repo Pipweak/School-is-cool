@@ -252,6 +252,7 @@ body {
 }
 .school .quick-actions {
   position: absolute;
+  z-index: 2;
   right: var(--safe-right);
   top: var(--safe-top);
   display: flex;
@@ -261,6 +262,7 @@ body {
   font: 400 12px var(--display);
 }
 .title-block {
+  pointer-events: none;
   position: absolute;
   top: 0;
   bottom: 0;
@@ -286,6 +288,7 @@ body {
   max-height: 37dvh;
 }
 .title-actions {
+  pointer-events: auto;
   flex: none;
   width: min(max(30vw, 324px), 50dvh, 96%);
   display: grid;
@@ -916,13 +919,14 @@ body {
 }
 
 @media (max-aspect-ratio: 1/1) {
-  .school::before {
-    background-position: 74% 52%;
+  .school:not(.in-game)::before {
+    background-image: var(--portrait);
+    background-position: 37% 52%;
   }
   .title-block {
     width: min(94vw, 60dvh);
     left: 50%;
-    padding: max(8dvh, 64px) 0 3dvh;
+    padding: max(9dvh, calc(var(--safe-top) + 54px)) 0 max(3dvh, var(--safe-bottom));
   }
   .title-actions {
     font-size: 18px;
@@ -930,8 +934,9 @@ body {
   .school .btn.start {
     font-size: 19px;
   }
-  .wordmark svg {
-    max-height: 25vh;
+  .wordmark {
+    height: min(21dvh, calc(31dvh - var(--safe-top) - 54px));
+    width: min(86vw, 44dvh);
   }
   .school.in-game .rink {
     gap: 6px;
@@ -983,13 +988,34 @@ body {
 }
 @media (max-width: 535px) {
   .title-block {
-    padding-bottom: max(var(--safe-bottom), 2dvh);
+    padding-bottom: max(var(--safe-bottom), 2.8dvh);
   }
   .title-actions {
     width: min(96%, 350px);
   }
   .school .title-links .text-link {
     font-size: 0.83em;
+  }
+}
+@media (orientation: portrait) and (min-aspect-ratio: 2/3) {
+  .wordmark {
+    height: max(10dvh, calc(26dvh - var(--safe-top) - 54px));
+  }
+  .title-block {
+    padding-top: calc(var(--safe-top) + 50px);
+    padding-bottom: var(--safe-bottom);
+  }
+}
+@media (orientation: portrait) and (max-height: 680px) {
+  .school .title-actions .btn.start {
+    min-height: 52px;
+  }
+  .school .title-actions .small {
+    min-height: 46px;
+  }
+  .title-actions {
+    font-size: 16px;
+    gap: 5px;
   }
 }
 @media (orientation: landscape) and (max-height: 600px), (min-aspect-ratio: 3/2) and (max-height: 850px) {

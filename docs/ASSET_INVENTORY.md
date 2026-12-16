@@ -44,17 +44,22 @@ All entries below ship in the local V2 build. The original art, melodies, effect
 
 | ID | Source in v2 | Format and production notes | Provenance and terms |
 | --- | --- | --- | --- |
-| title-town | public/title.png | 1672 × 941 opaque PNG, title and cropped backdrop. Desktop and portrait compositions inspected. | OpenAI built-in image generation, new opaque image from text, no reference image, credited in the game. Prompt below. |
+| title-town | public/title.png | 1672 × 941 opaque PNG, landscape title and cropped gameplay backdrop. | OpenAI built-in image generation, new opaque image from text, no reference image, credited in the game. Prompt below. |
+| title-portrait | public/title-portrait.png | 941 × 1672 opaque PNG. Dedicated portrait scene with clear space for controls, logo and menu. | OpenAI built-in image generation using the original title-town as reference. Prompt below. |
 | char-mika | src/art/mika.ts | Four directions × 33 frames in 40 px cells. Idle, blink, anticipate, slide, wobble, stop, collision, hint and celebration. | Original pixel patterns and procedural poses. |
 | tile-ch1…4 | src/art/{landscape,pixels,tiles}.ts | 24 px tiles, 19 px rim, shared swatches. Snow, pine, ice, rocks, houses, wind and two switch symbols. | Original TypeScript pixel art and deterministic decoration. |
 | fx-rink | src/game/presentation.ts | Canvas path interpolation, snow spray, trail and ghost hints. | Original procedural animation. |
 | ui-menu | src/ui/{art,views}.ts, src/ui/style.css, public/bell.svg | Pixel lettering, pictograms, bell, responsive CSS panels, snow. | Original SVG and CSS. |
-| music, sfx | src/audio/index.ts | Five themes, chords, filtered noise, movement, UI, switches and win cues generated live by Web Audio. | Original compositions and synthesis. No samples. Headphone and physical phone checks pending. |
+| music, sfx | src/audio/index.ts and src/audio/foley.ts | Five themes, interface cues, school bell and celebration. Three synthesized takes each for slides, impacts, snow, wind, switches and blocked moves. | Original compositions and Web Audio synthesis. No samples. Headphone and physical phone checks pending. |
 | font-display | @fontsource/press-start-2p 5.2.5 | Latin 400 WOFF and WOFF2 | [Press Start 2P](https://fontsource.org/fonts/press-start-2p), SIL OFL 1.1. |
 | font-ui | @fontsource/nunito 5.2.5 | Latin 800 and 900 WOFF and WOFF2 | [Nunito](https://fontsource.org/fonts/nunito), SIL OFL 1.1. |
 | renderer | phaser 4.3.0 | Phaser renderer and scale management | [Phaser](https://github.com/phaserjs/phaser), MIT. |
 
 The locked packages provide the original attribution and copyright notices. `tools/archive.mjs` copies all three runtime licence texts into `licenses.txt`, accessible from Credits. Build and test dependency versions and licences are recorded in `package-lock.json`. The asset register describes the local build, with public release subject to owner approval.
+
+### Portrait adaptation prompt
+
+Recompose the supplied original School is Cool artwork into a fresh, exquisitely detailed, full bleed VERTICAL 9:16 phone wallpaper for the same game's mobile title scene. NO lettering, logos, badges, icons or buttons whatsoever. Keep precisely the reference character design and facial proportions, joyful expression, graphic crisp pixel art technique with pixel clusters, winter sunrise palette, little Japanese school clock tower, small calico cat, and Japanese snowy village. Extremely important: zoom OUT, show more world and keep the full figure small. Design the composition as three bands blending naturally. Upper 30% of the image is open bright turquoise blue sky with just a few peach-pink pixel clouds along edges, suitable for a logo to be added later. The middle band is where ALL the story is. At about x=33% and y=39%, the lovely school stands clearly against the sky on a snowy hill, red roof, lit windows, clock tower, steps. Below, across the ice, full-body Mika joyfully skids to the left, arms wide, positioned x=57%, from y=43% to y=69% (ONLY ONE QUARTER of the image height, include hat pompom, both boots, teal backpack and red scarf tips entirely). Small calico cat on snowbank to left looking at her. Distant lavender mountains, luminous glow low sun, scattered falling snow and curved sparkling boot trace. Keep all important content within the central 74% of the width. Bottom 29% of picture is just uninterrupted quiet blue and peach shimmering ice reflections stretching towards the viewer for future menu controls, no objects here. Pixelated edges, vivid gold and teal, no bloom blur. This is a wide environmental shot in a tall portrait canvas.
 
 ### Title generation prompt
 
