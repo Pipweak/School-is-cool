@@ -62,16 +62,75 @@ describe('initial preferences', () => {
 })
 
 describe('local save and recovery', () => {
-  it('keeps pre-clock records and defaults to a visible timer', () => {
+  it('imports old unlocks and settings but starts fresh on redesigned boards, even with a replayable route', () => {
     const old = progress()
     records.set(
       key,
-      JSON.stringify({ version: 1, save: { ...old, settings: { ...old.settings, timer: undefined } } }),
+      JSON.stringify({
+        version: 1,
+        save: {
+          ...old,
+          best: { 1: 1 },
+          seen: [1, 2],
+          elapsed: 2300,
+          settings: { ...old.settings, timer: undefined },
+        },
+      }),
     )
-    expect(load(levels)).toEqual({ save: old, corrupt: false, unavailable: false })
-    const timed = { ...old, elapsed: 30001 }
+    const rebuilt = [{ ...levels[0], optimal: 2 }, ...levels.slice(1)]
+    const migrated = {
+      ...fresh(),
+      id: 2,
+      started: true,
+      settings: old.settings,
+      legacyRecords: { best: { 1: 1 }, times: old.times },
+    }
+    expect(load(rebuilt)).toEqual({ save: migrated, corrupt: false, unavailable: false })
+    expect(setItem).not.toHaveBeenCalled()
+    const timed = { ...migrated, route: old.route, elapsed: 30001, seen: [2] }
     write(timed)
-    expect(load(levels).save).toEqual(timed)
+    expect(load(rebuilt).save).toEqual(timed)
+  })
+  it('migrates an old backup, keeps new scores inside old unlocks and still rejects gaps beyond them', () => {
+    records.set(key, '{')
+    records.set(backup, JSON.stringify({ version: 1, save: { ...progress(), id: 1, best: { 1: 1, 2: 2 } } }))
+    const { save, corrupt } = load(levels)
+    expect(corrupt).toBe(true)
+    expect(save).toMatchObject({
+      id: 1,
+      legacyRecords: { best: { 1: 1, 2: 2 }, times: progress().times },
+      best: {},
+      times: {},
+    })
+    const replayed = { ...save, best: { 2: 3, 3: 2 }, times: { 2: 100 } }
+    write(replayed)
+    expect(load(levels).save).toEqual(replayed)
+    write({ ...save, legacyRecords: { best: { 1: 1 }, times: {} }, best: { 3: 2 } })
+    expect(load(levels).corrupt).toBe(true)
+  })
+  it('imports unstarted and completed profiles without granting any medals', () => {
+    const old = { ...fresh(), settings: progress().settings }
+    records.set(key, JSON.stringify({ version: 1, save: old }))
+    expect(load(levels)).toEqual({ save: old, corrupt: false, unavailable: false })
+    const completed = { ...old, started: true, id: 3, best: { 1: 1, 2: 2, 3: 2 } }
+    records.set(key, JSON.stringify({ version: 1, save: completed }))
+    const { save } = load(levels)
+    expect(save).toEqual({ ...old, started: true, id: 3, legacyRecords: { best: completed.best, times: {} } })
+    write(save)
+    expect(load(levels)).toEqual({ save, corrupt: false, unavailable: false })
+  })
+  it('checks both the historical thresholds and the imported progress range', () => {
+    records.set(key, JSON.stringify({ version: 1, save: { ...progress(), best: { 1: 1, 2: 1 } } }))
+    expect(load(levels).corrupt).toBe(true)
+    for (const legacyRecords of [
+      '3',
+      { best: { 2: 2 }, times: {} },
+      { best: { 1: 1 }, times: { 2: 100 } },
+      { best: { 1: 1, 2: 2, 3: 2, 4: 3 }, times: {} },
+    ]) {
+      records.set(key, JSON.stringify({ version: 2, save: { ...progress(), legacyRecords } }))
+      expect(load(levels).corrupt).toBe(true)
+    }
   })
   it('protects both copies against a stale tab and handles denied storage', () => {
     const reload = vi.fn()
@@ -90,7 +149,7 @@ describe('local save and recovery', () => {
   it('round-trips a validated mid-puzzle route with a changed gate and the same position', () => {
     const save = progress()
     expect(write(save)).toBe(true)
-    expect(JSON.parse(records.get(key)!)).toEqual({ version: 1, updatedAt: expect.any(String), save })
+    expect(JSON.parse(records.get(key)!)).toEqual({ version: 2, updatedAt: expect.any(String), save })
     expect(load(levels)).toEqual({ save, corrupt: false, unavailable: false })
     expect(load(levels).save.settings).not.toBe(save.settings)
   })
@@ -141,7 +200,7 @@ describe('local save and recovery', () => {
       'false',
       '{}',
       '{"version":1}',
-      JSON.stringify({ version: 2, save: progress() }),
+      JSON.stringify({ version: 3, save: progress() }),
     ]) {
       records.set(key, raw)
       expect(load(levels)).toEqual({ save: fresh(), corrupt: true, unavailable: false })
@@ -175,14 +234,14 @@ describe('local save and recovery', () => {
       { settings: { ...defaults(), music: 'off' } },
       { settings: { ...defaults(), vibration: null } },
     ]) {
-      records.set(key, JSON.stringify({ version: 1, save: { ...progress(), ...fields } }))
+      records.set(key, JSON.stringify({ version: 2, save: { ...progress(), ...fields } }))
       expect(load(levels)).toEqual({ save: fresh(), corrupt: true, unavailable: false })
     }
   })
 
   it('keeps trustworthy scores and settings when a route no longer replays', () => {
     for (const route of [null, {}, ['x'], ['left'], ['down'], ['right', 'down']]) {
-      records.set(key, JSON.stringify({ version: 1, save: { ...progress(), route } }))
+      records.set(key, JSON.stringify({ version: 2, save: { ...progress(), route } }))
       expect(load(levels)).toEqual({
         save: { ...progress(), route: [] },
         corrupt: true,

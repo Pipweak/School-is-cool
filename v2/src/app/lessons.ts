@@ -26,8 +26,8 @@ export const lessons: Partial<Record<number, Lesson[]>> = {
       target: '#',
       title: ['À toi de jouer !', 'Your turn!'],
       text: [
-        'Les obstacles arrêtent Mika. Glisse vers la droite ou appuie sur la flèche → pour rejoindre l’école.',
-        'Obstacles stop Mika. Swipe right or press the → key to reach school.',
+        'Glisse à droite → jusqu’à cet obstacle, puis monte ↑ vers l’école. Tu peux aussi utiliser les flèches.',
+        'Swipe right → to stop at this obstacle, then go up ↑ to school. Arrow keys work too.',
       ],
     },
   ],

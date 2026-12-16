@@ -40,6 +40,12 @@ npm run preview -- --host 127.0.0.1 --port 4173 --strictPort
 
 `npm test` lance Vitest sans rapport de couverture. Le test de rendu Vitest utilise lui aussi Chromium. Sous Linux, ajouter `--with-deps` à la commande d’installation des navigateurs si nécessaire. Le build vérifie les types, les 36 solutions et la structure des niveaux, puis génère `v2/dist/`. La prévisualisation sert [la V2](http://127.0.0.1:4173/) et [la V1](http://127.0.0.1:4173/v1/). Les captures de mesure se trouvent sous `v2/.review/` et celles des parcours sous `v2/test-results/`.
 
+## Auditer les niveaux
+
+Dans `v2`, lancer `npm run audit:levels` pour comparer les 36 grilles ou `npm run audit:levels -- 28` pour examiner une grille. Le rapport indique la solution, les bifurcations et le nombre de glissades nécessaires après retrait de chaque élément. Les coordonnées commencent à 1 en haut à gauche.
+
+Le [contrôle de progression](docs/LEVEL_DESIGN.md#campaign-checks) s’exécute à chaque build. La refonte conserve les réglages et les niveaux débloqués. Les anciens records restent archivés dans la sauvegarde locale. Les nouvelles grilles ont leurs propres records, tutoriels et trajectoires.
+
 ## Jouer
 
 Utiliser les flèches, WASD, ZQSD, un geste sur le plateau ou la croix activable dans les options. La touche **U** annule, **R** recommence, **H** donne un indice progressif et **Échap** met en pause. On obtient une cloche en terminant, deux à un ou deux coups de l’optimum et trois en atteignant l’optimum.

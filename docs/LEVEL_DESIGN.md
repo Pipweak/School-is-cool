@@ -114,6 +114,23 @@ Grid size and obstacle count are descriptive, not difficulty ratings. Each level
 
 Difficulty is assigned after playtesting; the numeric profile informs the decision but does not replace human judgment.
 
+## Campaign checks
+
+The build runs `tools/campaign.ts` against the same movement rules as the player. Three counts never decrease, even at chapter boundaries. Either the minimum slide count or the number of alternatives must strictly increase at every transition.
+
+| Levels | Minimum slides | Decisions | Alternatives | New skill |
+| --- | --- | --- | --- | --- |
+| 1–9 | 2–6 | 1–5 | 1–5 | Stop against an obstacle, then line up with the school |
+| 10–18 | 6–9 | 5–8 | 6–11 | Turn on snow and connect several landings |
+| 19–27 | 9–12 | 9–10 | 12–17 | Plan the exit of a wind turn and chain turns within a slide |
+| 28–36 | 12–20 | 11–18 | 18–26 | Open a gate, coordinate two switches from level 32 and combine earlier skills |
+
+A decision is a step on the unique optimal route with at least one recoverable wrong turn. Alternatives count distinct wrong landings at each step, including gate state. The audit excludes blocked commands, duplicate landings and returns to earlier states on the route. Each alternative has a positive cost even after an optimal recovery. These counts measure opportunities for error. Human playtesting is still needed to assess how visible a solution is.
+
+The audit replaces each obstacle with ice in isolation and solves the resulting puzzle. Removing a tile must change the shortest length or make the school unreachable. A different route of the same length is insufficient. Snow must provide a perpendicular departure and wind must turn the slide through 90 degrees with actual travel after the turn. Each switch must be necessary for victory. Removing a gate or its entire pair must expose a shorter route. The optimal replay must activate the switch and pass through its gate.
+
+Run `npm run audit:levels` in `v2` for the curve. Append `-- 36` for the board, solution, counterfactuals and cost of each alternative. Positions use one-based columns and rows. The audit runs during authoring and CI and adds no search to normal play.
+
 ## Quality filters
 
 A release puzzle is rejected when it:

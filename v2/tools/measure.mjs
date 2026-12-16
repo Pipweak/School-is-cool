@@ -61,7 +61,7 @@ try {
   await shot('settings')
   await click('back')
   await click('start')
-  for(let i=0;i<3;i++)await click('advance')
+  for (let i = 0; i < 3; i++) await click('advance')
   await shot('board')
   const frames = p.evaluate(
     () =>
@@ -91,6 +91,8 @@ try {
   const cycle = async () => {
     await p.keyboard.press('r')
     await p.keyboard.press('ArrowRight')
+    await p.keyboard.press('ArrowUp')
+    await p.waitForSelector('#app[data-screen=result]')
     await click('restart')
     await p.keyboard.press('Escape')
     await click('map')

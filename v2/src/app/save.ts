@@ -9,12 +9,21 @@ export type Save = {
   route: Dir[]
   elapsed?: number
   seen?: number[]
+  legacyRecords?: { best: Record<number, number>; times: Record<number, number> }
   times: Record<number, number>
 }
 
 const KEY = 'school-is-cool:v2'
 const BACKUP = KEY + ':backup'
-const VERSION = 1
+const VERSION = 2
+// Only used to validate old unlocks. Scores from different layouts are not comparable.
+// prettier-ignore
+const LEGACY_OPTIMAL = [
+  1, 2, 2, 3, 4, 5, 5, 6, 7,
+  2, 4, 5, 5, 6, 6, 7, 8, 9,
+  3, 4, 5, 6, 6, 7, 8, 8, 9,
+  2, 4, 5, 6, 7, 8, 9, 10, 12,
+]
 
 export function defaults(): Settings {
   return {
@@ -51,25 +60,27 @@ function validSettings(value: unknown): value is Settings {
   )
 }
 
-function validRecords(best: Record<string, unknown>, times: Record<string, unknown>, levels: Level[]) {
-  // Numeric keys enumerate in order. Campaign records always form a prefix.
-  const consecutive = Object.entries(best).every(([key, value], index) => {
-    const level = levels[index]
-    return (
-      level &&
-      String(level.id) === key &&
-      typeof value === 'number' &&
-      Number.isSafeInteger(value) &&
-      value >= level.optimal
-    )
-  })
-  return (
-    consecutive &&
-    Object.entries(times).every(
-      ([key, value]) =>
-        Object.hasOwn(best, key) && typeof value === 'number' && Number.isFinite(value) && value >= 0,
-    )
-  )
+function validatedProgress(
+  best: Record<string, unknown>,
+  times: Record<string, unknown>,
+  levels: Level[],
+  legacy: boolean,
+  legacyCompleted: number,
+) {
+  // Integer keys enumerate in order. Only imported levels may have gaps in the new scores.
+  let completed = legacyCompleted
+  for (const [key, value] of Object.entries(best)) {
+    const id = Number(key)
+    const level = levels[id - 1]
+    if (!level || String(level.id) !== key || id > completed + 1) return
+    const minimum = legacy ? LEGACY_OPTIMAL[id - 1] : level.optimal
+    if (!minimum || typeof value !== 'number' || !Number.isSafeInteger(value) || value < minimum) return
+    completed = Math.max(completed, id)
+  }
+  for (const [key, value] of Object.entries(times)) {
+    if (!Object.hasOwn(best, key) || typeof value !== 'number' || !Number.isFinite(value) || value < 0) return
+  }
+  return completed
 }
 
 function replayable(route: unknown, level: Level): route is Dir[] {
@@ -94,12 +105,27 @@ function decode(raw: string | null, levels: Level[]) {
   } catch {
     return
   }
-  if (!object(envelope) || envelope.version !== VERSION || !object(envelope.save)) return
+  if (!object(envelope) || !object(envelope.save)) return
+  const legacy = envelope.version === 1
+  if (!legacy && envelope.version !== VERSION) return
   const { settings, best, id, started, route, times, seen } = envelope.save
-  if (!validSettings(settings) || !object(best) || !object(times) || !validRecords(best, times, levels))
-    return
-  const completed = Object.keys(best).length
+  if (!validSettings(settings) || !object(best) || !object(times)) return
+  const archive = legacy ? undefined : envelope.save.legacyRecords
+  let legacyRecords: Save['legacyRecords']
+  if (archive !== undefined) {
+    if (!object(archive) || !object(archive.best) || !object(archive.times)) return
+    if (validatedProgress(archive.best, archive.times, levels, true, 0) === undefined) return
+    legacyRecords = { best: archive.best, times: archive.times } as Save['legacyRecords']
+  }
+  const completed = validatedProgress(
+    best,
+    times,
+    levels,
+    legacy,
+    Object.keys(legacyRecords?.best ?? {}).length,
+  )
   if (
+    completed === undefined ||
     typeof id !== 'number' ||
     !Number.isSafeInteger(id) ||
     id < 1 ||
@@ -109,12 +135,20 @@ function decode(raw: string | null, levels: Level[]) {
     (!started && completed)
   )
     return
+  const prefs = { ...settings, timer: settings.timer ?? true }
+  if (legacy) {
+    // Never replay old inputs or inherit medals, times or tutorial flags on rebuilt boards.
+    const save: Save = { id, started, settings: prefs, route: [], best: {}, times: {} }
+    if (completed) save.legacyRecords = { best, times } as Save['legacyRecords']
+    return { valid: true, save }
+  }
   const valid = replayable(route, levels[id - 1]!) && (started || route.length === 0)
   // When a level layout changes, keep scores and preferences even if none of
   // the stored command sequences can be replayed against the new board.
   const save: Save = {
     id,
-    settings: { ...settings, timer: settings.timer ?? true },
+    settings: prefs,
+    ...(legacyRecords ? { legacyRecords } : {}),
     started,
     route: valid ? route : [],
     ...(Array.isArray(seen) ? { seen: levels.map((l) => l.id).filter((id) => seen.includes(id)) } : {}),
