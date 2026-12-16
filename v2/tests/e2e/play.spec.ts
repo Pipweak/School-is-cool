@@ -267,6 +267,9 @@ test('school bell after resume leaves the board playable', async ({ page: p }) =
 
 test('complete campaign with optimal records', async ({ page: p }) => {
   test.setTimeout(480000)
+  // Accelerated inputs otherwise schedule hundreds of overlapping Web Audio
+  // effects. Exercise the real mute control and leave shorter tests audible.
+  await p.locator('.quick-actions [data-setting=mute]').click()
   await action(p, 'settings').click()
   await p.locator('[data-tab=video]').click()
   await p.locator('[data-setting=reduced]').click()
@@ -283,7 +286,8 @@ test('complete campaign with optimal records', async ({ page: p }) => {
     }
     for (const d of solve(level)!) {
       await p.keyboard.press('Arrow' + d[0].toUpperCase() + d.slice(1))
-      await p.waitForFunction(() => document.getElementById('app')?.dataset.busy === 'false')
+      const ready = await p.waitForFunction(() => document.getElementById('app')?.dataset.busy === 'false')
+      await ready.dispose()
     }
     await screen(p, 'result')
     await expect(p.locator('.paper .medal')).toHaveAttribute('aria-label', /3\/3/)
