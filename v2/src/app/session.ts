@@ -1,6 +1,7 @@
 import type { Action, Dir, Level, Model, Move, SceneView, Screen, Settings, Step, State } from '../contracts'
 import { initial, simulateMove, solve } from '../core'
 import { classTime } from '../contracts'
+import { lessons } from './lessons'
 import { fresh, defaults, type Save } from './save'
 
 export interface Ports {
@@ -16,6 +17,8 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
   const { view, sound } = ports
   const level = levels[run.id - 1]
   const model: Model = {
+    lesson: 0,
+    lessonsReset: false,
     screen: corrupt ? 'recovery' : 'home',
     level,
     state: initial(level),
@@ -70,7 +73,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     if (push) stack.push(prev)
     pending = undefined
     model.screen = screen
-    view.pause(screen !== 'play' && screen !== 'result')
+    view.pause(screen !== 'play' && screen !== 'result' && screen !== 'tutorial')
     draw()
   }
   function sync() {
@@ -100,8 +103,12 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
       history.push(model.state)
       model.state = simulateMove(model.level, model.state, dir).state
     }
+    // Legacy saves need no new interruptions on already completed levels.
+    run.seen ??= Object.keys(run.best).map(Number)
+    model.lesson = 0
+    model.lessonsReset = false
     sync()
-    navigate('play')
+    navigate(lessons[id] && !run.seen.includes(id) && !run.route.length ? 'tutorial' : 'play')
   }
   function won() {
     const {
@@ -193,6 +200,19 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
   }
   function dispatch(action: Action) {
     const { screen } = model
+    if (screen === 'tutorial') {
+      if (action !== 'advance' && action !== 'back') return
+      sound('tap')
+      if (action === 'advance' && model.lesson + 1 < lessons[model.level.id]!.length) {
+        model.lesson++
+        draw()
+      } else {
+        run.seen!.push(model.level.id)
+        save()
+        navigate('play')
+      }
+      return
+    }
     if (typeof action === 'object') {
       if ('settings' in action) configure(action.settings)
       else if (screen === 'map') enter(action.level)
@@ -204,6 +224,14 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     }
     if (action !== 'hint') sound(action === 'back' ? 'back' : 'tap')
     switch (action) {
+      case 'resetLessons':
+        if (screen === 'settings') {
+          run.seen = []
+          model.lessonsReset = true
+          save()
+          draw()
+        }
+        break
       case 'continue':
         if (run.best[levels.length] && !run.route.length && run.id === levels.length) navigate('map', true)
         else enter(run.id, true)
@@ -261,6 +289,8 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
           const settings = action === 'discard' ? defaults() : run.settings
           Object.assign(run, fresh(), { settings })
           delete run.elapsed
+          delete run.seen
+          model.lessonsReset = false
           model.level = levels[0]
           model.state = initial(levels[0])
           model.unlocked = 1

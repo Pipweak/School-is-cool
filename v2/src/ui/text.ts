@@ -1,6 +1,11 @@
 import type { Lang } from '../contracts'
 
 const lexicon = {
+  resetLessons: ['Revoir les tutoriels', 'Replay tutorials'],
+  lessonsReset: [
+    'Les bulles réapparaîtront à l’entrée de chaque niveau concerné.',
+    'Tips will appear again when you enter each tutorial level.',
+  ],
   timer: ['Afficher le chrono', 'Show timer'],
   time: ['Temps', 'Time'],
   fastest: ['Meilleur temps', 'Best time'],

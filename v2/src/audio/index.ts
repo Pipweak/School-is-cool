@@ -1,4 +1,5 @@
 import { chapter, type Model } from '../contracts'
+import { isEffect, soundBank } from './foley'
 
 // A: morning bells, B: snowfall, C: a waltzing river, D: the walk to school.
 // Quarter-tone-free MIDI pitches, zero denotes a breath between phrases.
@@ -38,13 +39,12 @@ const accents: Record<string, number[]> = {
   tap: [76, 84],
   back: [76, 69],
   hint: [79, 83, 86],
-  switch: [67, 79],
   win: [72, 76, 79, 84, 88],
   ending: [72, 76, 79, 84, 83, 79, 84, 88, 91, 96],
-  wind: [88, 91],
   focus: [81],
 }
 export function soundtrack() {
+  const select = soundBank()
   let ctx: AudioContext | undefined, master: GainNode, music: GainNode, fx: GainNode
   let model: Model | undefined,
     timer: number | undefined,
@@ -123,7 +123,7 @@ export function soundtrack() {
     model = m
     if (!ctx) return
     const p = m.settings
-    const play = m.screen === 'play'
+    const play = m.screen === 'play' || m.screen === 'tutorial'
     const target =
       document.hidden || p.mute || m.screen === 'pause' || m.screen === 'result'
         ? -1
@@ -177,11 +177,19 @@ export function soundtrack() {
       }
       return
     }
-    if (name === 'slide') brush(fx, now, Math.min(0.65, 0.13 + 0.053 * distance), 5000, 0.155)
-    else if (name === 'wall' || name === 'blocked' || name === 'snow') {
-      const soft = name === 'snow'
-      brush(fx, now, 0.13, soft ? 1200 : 3200, 0.18)
-      ring(fx, soft ? 49 : name === 'wall' ? 58 : 46, now, 0.16, 0.14, 'triangle')
+    if (isEffect(name)) {
+      const { take, cents, gain, scale } = select(name, distance)
+      for (const [delay, duration, hz, volume] of take.noise)
+        brush(fx, now + delay * scale, duration * scale, hz * 2 ** (cents / 1200), volume * gain)
+      for (const [delay, duration, note, volume] of take.tones ?? [])
+        ring(
+          fx,
+          note + cents / 100,
+          now + delay,
+          volume * gain,
+          duration,
+          name === 'wall' || name === 'blocked' ? 'triangle' : 'sine',
+        )
     } else
       accents[name]?.forEach((note, i) => {
         const fanfare = name === 'win' || name === 'ending'

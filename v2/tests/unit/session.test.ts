@@ -5,7 +5,7 @@ import { levels } from '../../src/levels'
 import { bells, type SceneView } from '../../src/contracts'
 import { solve } from '../../src/core'
 
-function harness(corrupt = false) {
+function harness(corrupt = false, firstVisit = false) {
   let finish = () => {}
   const view: SceneView = {
     show: vi.fn(),
@@ -31,6 +31,7 @@ function harness(corrupt = false) {
     now: () => 25,
   }
   const run = fresh()
+  if (!firstVisit) run.seen = [1, 10, 19, 28, 32]
   const game = session(levels, run, ports, corrupt)
   return { ...game, ports, run, finish: () => finish() }
 }
@@ -207,6 +208,37 @@ test('class starts once per attempt, with no penalty or time charged for pausing
   now += 35000
   resumed.tick()
   expect(rings()).toBe(2)
+})
+test('first visit freezes time and direction input, persists completion and supports reactivation', () => {
+  const { dispatch: d, model, ports, run, tick } = harness(false, true)
+  let now = 0
+  ports.now = () => now
+  d('start')
+  for (let i = 0; i < 3; i++) {
+    expect(model.screen).toBe('tutorial')
+    expect(model.lesson).toBe(i)
+    now += 35000
+    tick()
+    d('right')
+    expect(model.moves).toBe(0)
+    d('advance')
+  }
+  expect(model.screen).toBe('play')
+  expect(run.seen).toEqual([1])
+  now += 600
+  tick()
+  expect(model.elapsed).toBe(600)
+  expect(ports.sound).not.toHaveBeenCalledWith('school')
+  d('restart')
+  expect(model.screen).toBe('play')
+  d('pause')
+  d('settings')
+  d('resetLessons')
+  d('back')
+  d('restart')
+  expect(model.screen).toBe('tutorial')
+  d('back')
+  expect(model.screen).toBe('play')
 })
 test('award thresholds', () => {
   expect([5, 6, 7, 8].map((m) => bells(m, 5))).toEqual([3, 2, 2, 1])

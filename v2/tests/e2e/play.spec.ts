@@ -28,9 +28,65 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(({ page }) => {
   expect(errors.get(page)).toEqual([])
 })
+test('title controls respond directly above the portrait artwork', async ({ page: p }, info) => {
+  const touch = info.project.use.hasTouch
+  const press = async (selector: string) => {
+    const button = p.locator('.quick-actions ' + selector)
+    if (touch) await button.tap()
+    else await button.click()
+  }
+  await p.setViewportSize({ width: 390, height: 844 })
+  const background = () =>
+    p.locator('#app').evaluate((el) => getComputedStyle(el, '::before').backgroundImage)
+  await expect.poll(background).toContain('title-portrait.png')
+  const lang = await p.locator('html').getAttribute('lang')
+  await press('.lang')
+  await expect(p.locator('html')).toHaveAttribute('lang', lang === 'fr' ? 'en' : 'fr')
+  await press('[data-setting=mute]')
+  await expect(p.locator('.quick-actions [data-setting=mute]')).toHaveAccessibleName(
+    /Activer le son|Turn sound on/,
+  )
+  if (await p.evaluate(() => document.fullscreenEnabled)) {
+    await press('[data-action=fullscreen]')
+    await expect.poll(() => p.evaluate(() => !!document.fullscreenElement)).toBe(true)
+    await press('[data-action=fullscreen]')
+    await expect.poll(() => p.evaluate(() => !!document.fullscreenElement)).toBe(false)
+  }
+  await p.setViewportSize({ width: 844, height: 390 })
+  await expect.poll(background).toContain('/title.png')
+  await press('.lang')
+  await expect(p.locator('html')).toHaveAttribute('lang', lang!)
+})
+
+async function tips(p: Page, count: number) {
+  for (let i = 0; i < count; i++) {
+    await screen(p, 'tutorial')
+    await action(p, 'advance').click()
+  }
+}
+test('tutorial survives rotation and keeps the clock and movement paused', async ({ page: p }, info) => {
+  await p.setViewportSize({ width: 390, height: 844 })
+  await action(p, 'start').click()
+  await screen(p, 'tutorial')
+  await expect(p.locator('#lesson-title')).toContainText('Mika')
+  await p.keyboard.press('ArrowRight')
+  await p.setViewportSize({ width: 667, height: 320 })
+  await p.waitForTimeout(1100)
+  await expect(p.locator('[data-elapsed]')).toHaveText(/^0+:00$/)
+  await expect(p.locator('[data-moves]')).toHaveAttribute('data-moves', '0')
+  for (let i = 0; i < 3; i++) {
+    await expect
+      .poll(() => p.locator('.lesson p').evaluate((n) => n.scrollHeight <= n.clientHeight))
+      .toBe(true)
+    if (info.project.use.hasTouch) await action(p, 'advance').tap()
+    else await action(p, 'advance').click()
+  }
+  await screen(p, 'play')
+})
 test('pause and victory keep the rink and controls in place', async ({ page: p }, info) => {
   if (info.project.name === 'chromium') await p.setViewportSize({ width: 2560, height: 1271 })
   await action(p, 'start').click()
+  await tips(p, 3)
   await screen(p, 'play')
   const geometry = () =>
     p.locator('.stats, .board canvas, .controls').evaluateAll((nodes) =>
@@ -69,6 +125,7 @@ test('first six boards, pause, settings, hints and save', async ({ page: p }) =>
   await p.locator('[data-setting=mute]').click()
   await p.keyboard.press('Escape')
   await action(p, 'start').click()
+  await tips(p, 3)
   await screen(p, 'play')
   await expect(p.locator('canvas')).toBeVisible()
   await p.waitForTimeout(320)
@@ -118,6 +175,7 @@ test('first six boards, pause, settings, hints and save', async ({ page: p }) =>
 
 test('school bell after resume leaves the board playable', async ({ page: p }) => {
   await action(p, 'start').click()
+  await tips(p, 3)
   await p.keyboard.press('Escape')
   await screen(p, 'pause')
   await p.evaluate(() => {
@@ -147,7 +205,9 @@ test('complete campaign with optimal records', async ({ page: p }) => {
   await p.locator('[data-setting=reduced]').click()
   await p.keyboard.press('Escape')
   await action(p, 'start').click()
+  await tips(p, 3)
   for (const level of levels) {
+    if ([10, 19, 28, 32].includes(level.id)) await tips(p, level.id >= 28 ? 2 : 1)
     await screen(p, 'play')
     await expect(p.locator('canvas')).toBeVisible()
     if ([3, 12, 19, 26, 28, 32, 36].includes(level.id)) {
@@ -178,6 +238,7 @@ test('recovery, swipe, rotation and directional pad', async ({ page: p }, info) 
   await p.locator('[data-setting=pad]').click()
   await p.keyboard.press('Escape')
   await action(p, 'start').click()
+  await tips(p, 3)
   await p.waitForTimeout(250)
   await expect(p.locator('canvas')).toBeVisible()
   await shot(p, 'pad')

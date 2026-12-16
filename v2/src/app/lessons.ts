@@ -1,0 +1,90 @@
+export type Lesson = {
+  target: string
+  title: [string, string]
+  text: [string, string]
+}
+
+export const lessons: Partial<Record<number, Lesson[]>> = {
+  1: [
+    {
+      target: 'S',
+      title: ['Voici Mika !', 'Meet Mika!'],
+      text: [
+        'Elle adore l’école ! Ce matin, toute la rue est gelée…',
+        'She loves school! This morning, the whole street is frozen…',
+      ],
+    },
+    {
+      target: 'G',
+      title: ['Voici son école !', 'That’s her school!'],
+      text: [
+        'Aide Mika à arriver avant la sonnerie. Si elle sonne, tu peux continuer !',
+        'Help Mika get there before the bell. If it rings, you can keep going!',
+      ],
+    },
+    {
+      target: '#',
+      title: ['À toi de jouer !', 'Your turn!'],
+      text: [
+        'Les obstacles arrêtent Mika. Glisse vers la droite ou appuie sur la flèche → pour rejoindre l’école.',
+        'Obstacles stop Mika. Swipe right or press the → key to reach school.',
+      ],
+    },
+  ],
+  10: [
+    {
+      target: '*',
+      title: ['Un tas de neige !', 'A snowdrift!'],
+      text: [
+        'La neige arrête Mika sur cette case. Profite de cet arrêt pour changer de direction.',
+        'Snow stops Mika right on this square. Use the stop to change direction.',
+      ],
+    },
+  ],
+  19: [
+    {
+      target: '^',
+      title: ['Un coup de vent !', 'A gust of wind!'],
+      text: [
+        'Le vent dévie Mika dans le sens de la flèche. Elle continue de glisser sans s’arrêter.',
+        'Wind turns Mika in the direction of the arrow. She keeps sliding without stopping.',
+      ],
+    },
+  ],
+  28: [
+    {
+      target: 'a',
+      title: ['Un interrupteur !', 'A switch!'],
+      text: [
+        'Glisse sur cette plaque pour ouvrir la grille. Repasse dessus pour la refermer.',
+        'Slide over this switch to open the gate. Cross it again to close it.',
+      ],
+    },
+    {
+      target: 'A',
+      title: ['La grille', 'The gate'],
+      text: [
+        'La grille bloque le passage tant qu’elle est fermée. Une fois ouverte, tu peux la traverser.',
+        'A closed gate stops Mika. Open it and she can slide right through.',
+      ],
+    },
+  ],
+  32: [
+    {
+      target: 'b',
+      title: ['Deux symboles', 'Two symbols'],
+      text: [
+        'Observe le symbole sur chaque plaque. Cette croix commande une seule grille.',
+        'Look at the symbol on each switch. This cross controls just one gate.',
+      ],
+    },
+    {
+      target: 'B',
+      title: ['Trouve la paire !', 'Find the match!'],
+      text: [
+        'Voici la grille marquée d’une croix. L’autre paire porte un cercle et fonctionne séparément.',
+        'Here’s the matching gate with a cross. The circles form a separate pair.',
+      ],
+    },
+  ],
+}

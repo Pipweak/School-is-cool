@@ -83,6 +83,14 @@ export const logo = `<h1 class="wordmark" aria-label="School is Cool"><svg aria-
     <path fill="#fb5d4d" d="M1 1h14v1h1v5H0V2h1z"/>
     <path fill="#fffce4" d="M2 2h5v1H5.5v4H7v1H2V7h1.5V3H2zm7 0h5v1h-4v1h3v1h1v2h-1v1H8V7h4V6H9V5H8V3h1z"/>
   </g>
-  <g transform="translate(0 13)">${star}</g><g transform="translate(71 0) scale(1.2)">${star}</g>
-  <g transform="translate(75 25) scale(.8)">${star}</g><g transform="translate(16 37) scale(.75)">${star}</g>
-</svg></h1>`
+</svg>${[
+  'translate(0 13)',
+  'translate(71 0) scale(1.2)',
+  'translate(75 25) scale(.8)',
+  'translate(16 37) scale(.75)',
+]
+  .map(
+    (position) =>
+      `<svg class="twinkle" aria-hidden="true" viewBox="0 0 81 44" shape-rendering="crispEdges"><g transform="${position}">${star}</g></svg>`,
+  )
+  .join('')}</h1>`
