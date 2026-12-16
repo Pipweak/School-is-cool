@@ -13,8 +13,10 @@ import {
   type Settings,
 } from '../contracts'
 import { copy } from './text'
+import { chapterOf } from '../levels/chapters'
 import { duration, hud, menu } from './views'
 import { showTutorial } from './tutorial'
+import { nextTab, type OptionsTab } from './options'
 
 export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: Dispatch) {
   root.classList.add('school')
@@ -36,6 +38,7 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
   let model: Model
   let page = 1
   let confirmDefaults = false
+  let activeTab: OptionsTab = 'game'
   let previous: Screen | undefined
   let overGame = false
   let closeLesson: (() => void) | undefined
@@ -58,6 +61,7 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
   const focus = (selector: string) =>
     root.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true })
   function selector(element: HTMLElement) {
+    if (element.dataset.tab) return `[data-tab="${element.dataset.tab}"]`
     const { action, level, setting, value, chapter } = element.dataset
     if (setting) return `[data-setting="${setting}"]${value ? `[data-value="${value}"]` : ''}`
     if (chapter) return `[data-chapter="${chapter}"]:not(:disabled)`
@@ -75,6 +79,13 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
         : ''
     if (changed) {
       if (previous && focused) lastFocus[previous] = focused
+      if (screen === 'settings') {
+        if (previous === 'reset' || previous === 'credits') lastFocus.settings = `[data-action="${previous}"]`
+        else {
+          activeTab = 'game'
+          lastFocus.settings = '[data-tab=game]'
+        }
+      }
       if (screen === 'map') page = chapter(level.id)
       if (playing || screen === 'tutorial' || screen === 'pause' || screen === 'result') overGame = true
       if (screen === 'home' || screen === 'map' || screen === 'ending') overGame = false
@@ -85,6 +96,7 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
     if (changingVolume && !changed) return
     document.documentElement.lang = settings.lang
     root.dataset.screen = screen
+    root.dataset.district = chapterOf(level.id).district
     root.dataset.busy = String(next.busy)
     root.classList.toggle('in-game', overGame)
     root.classList.toggle('min-motion', settings.reduced)
@@ -114,9 +126,10 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
       else if (focused && !host.contains(document.activeElement)) focus('.hud ' + focused)
       return
     }
-    const scrollY = changed ? 0 : (overlay.querySelector('.paper')?.scrollTop ?? 0)
-    overlay.innerHTML = menu(model, levels, page, confirmDefaults)
-    const paper = overlay.querySelector('.paper')
+    const scroller = screen === 'settings' ? '[role=tabpanel]:not([hidden])' : '.paper'
+    const scrollY = changed ? 0 : (overlay.querySelector(scroller)?.scrollTop ?? 0)
+    overlay.innerHTML = menu(model, levels, page, confirmDefaults, activeTab)
+    const paper = overlay.querySelector(scroller)
     if (paper) paper.scrollTop = scrollY
     let target = !changed && focused ? focused : ''
     if (changed && (screen === 'home' || screen === 'settings')) target = lastFocus[screen] ?? ''
@@ -127,6 +140,21 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
         focus('.overlay .gold:not(:disabled),.map-head button:not(:disabled)')
       if (!overlay.contains(document.activeElement)) focus('.overlay button:not(:disabled)')
     }
+    if (changed && screen === 'map')
+      overlay.querySelector('[data-level]:focus')?.scrollIntoView({ block: 'nearest' })
+  }
+  function selectTab(tab: OptionsTab) {
+    activeTab = tab
+    for (const button of overlay.querySelectorAll<HTMLButtonElement>('[data-tab]')) {
+      const selected = button.dataset.tab === tab
+      button.setAttribute('aria-selected', String(selected))
+      button.tabIndex = selected ? 0 : -1
+      button.classList.toggle('gold', selected)
+      const panel = overlay.querySelector<HTMLElement>('#' + button.getAttribute('aria-controls'))!
+      panel.hidden = !selected
+      panel.classList.toggle('tab-enter', selected)
+      if (selected) button.focus({ preventScroll: true })
+    }
   }
   function cancelDefaults() {
     confirmDefaults = false
@@ -134,6 +162,19 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
     focus('.overlay [data-action="defaults"]')
   }
   root.addEventListener('keydown', (e) => {
+    if (
+      e.target instanceof HTMLButtonElement &&
+      e.target.dataset.tab &&
+      !e.altKey &&
+      !e.ctrlKey &&
+      !e.metaKey
+    ) {
+      const tab = nextTab(activeTab, e.key)
+      if (tab) {
+        e.preventDefault()
+        selectTab(tab)
+      }
+    }
     if (confirmDefaults && e.key === 'Escape') {
       e.stopPropagation()
       e.preventDefault()
@@ -143,10 +184,15 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
   root.addEventListener('click', (e) => {
     const button = e.target instanceof Element ? e.target.closest('button') : null
     if (!button || button.disabled) return
+    if (button.dataset.tab) return selectTab(button.dataset.tab as OptionsTab)
     const { chapter, level, action, setting, value } = button.dataset
     if (chapter) {
+      const direction = Number(chapter) - page
       page = Number(chapter)
       render(model)
+      const paper = overlay.querySelector('.paper')
+      if (paper) paper.scrollTop = 0
+      focus(`[data-chapter="${page + direction}"]:not(:disabled)`)
     } else if (level) dispatch({ level: Number(level) })
     else if (setting)
       dispatch({ settings: { [setting]: value ?? !model.settings[setting as keyof Settings] } })
@@ -158,6 +204,8 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
     else if (action) {
       confirmDefaults = false
       dispatch(action as Command)
+      if (action === 'resetLessons')
+        overlay.querySelector('.preferences [role=status]')?.scrollIntoView({ block: 'nearest' })
     }
   })
   root.addEventListener('input', (e) => {
@@ -172,6 +220,15 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
       changingVolume = false
     }
   })
+  root.addEventListener(
+    'toggle',
+    (e) => {
+      if (e.target instanceof HTMLDetailsElement && e.target.open) {
+        e.target.scrollIntoView({ block: 'nearest' })
+      }
+    },
+    true,
+  )
   document.addEventListener('fullscreenchange', () => {
     if (model) render(model)
   })

@@ -1,4 +1,6 @@
-import { chapter, type Level } from '../contracts'
+import type { Level } from '../contracts'
+import { chapterOf } from '../levels/chapters'
+type District = ReturnType<typeof chapterOf>['district']
 import { dice, ink as p, painter, rim, surface, tile } from './pixels'
 import { blocker, goal, snow, wind } from './tiles'
 
@@ -136,11 +138,11 @@ function snowman(ctx: CanvasRenderingContext2D, x: number, y: number) {
   r(p.snow, x - 2, y - 20, 5, 2)
 }
 
-function frame(ctx: CanvasRenderingContext2D, size: number, world: number, seed: number, n: number) {
+function frame(ctx: CanvasRenderingContext2D, size: number, district: District, seed: number, n: number) {
   const { r, box } = painter(ctx)
   const random = dice(seed)
   const mid = size / 2
-  const cold = world === 3
+  const cold = district === 'hills'
   // Blue strata of ice underneath a bank of fresh snow.
   box(p.navy, 1, 7, size - 2, size - 7, 9)
   box(p.indigo, 2, 6, size - 4, size - 8, 8)
@@ -172,7 +174,7 @@ function frame(ctx: CanvasRenderingContext2D, size: number, world: number, seed:
   }
   // Cache the layers in depth order. The rink lip must sit behind the
   // trees and the foreground fence, including their overhanging pixels.
-  ice(ctx, n, world, seed * 71)
+  ice(ctx, n, district, seed * 71)
   for (let side = 0; side < 2; side++) {
     const x = side === 0 ? 9 : size - 10
     for (let y = 19; y < size - 27; y += 24) {
@@ -185,11 +187,11 @@ function frame(ctx: CanvasRenderingContext2D, size: number, world: number, seed:
   for (let x = 23; x < size - 16; x += 13) {
     pine(ctx, x, 17 + random(2), true)
   }
-  if (world !== 2) {
+  if (district !== 'snowfall') {
     for (
-      let x = mid - (world === 4 ? 30 : 17);
-      x <= mid + (world === 4 ? 30 : 17);
-      x += world === 4 ? 30 : 34
+      let x = mid - (district === 'square' ? 30 : 17);
+      x <= mid + (district === 'square' ? 30 : 17);
+      x += district === 'square' ? 30 : 34
     ) {
       house(ctx, x, 16, random(3))
     }
@@ -214,11 +216,11 @@ function frame(ctx: CanvasRenderingContext2D, size: number, world: number, seed:
   }
   pine(ctx, 10, size - 7)
   pine(ctx, size - 11, size - 7)
-  if (world === 2) lamp(ctx, mid - 1, size - 4)
+  if (district === 'snowfall') lamp(ctx, mid - 1, size - 4)
   else snowman(ctx, mid, size - 4)
 }
 
-function ice(ctx: CanvasRenderingContext2D, n: number, world: number, seed: number) {
+function ice(ctx: CanvasRenderingContext2D, n: number, district: District, seed: number) {
   const random = dice(seed)
   const { r, box } = painter(ctx)
   const dim = n * tile
@@ -230,10 +232,10 @@ function ice(ctx: CanvasRenderingContext2D, n: number, world: number, seed: numb
       const x = rim + i * tile
       const y = rim + j * tile
       const light = (i + j) % 2 === 0
-      const base = world === 3 ? (light ? p.aqua : p.seam) : light ? p.ice : p.aqua
+      const base = district === 'hills' ? (light ? p.aqua : p.seam) : light ? p.ice : p.aqua
       r(base, x, y, tile, tile)
-      r(world === 3 ? p.water : p.seam, x, y, tile)
-      r(world === 3 ? p.water : p.seam, x, y, 1, tile)
+      r(district === 'hills' ? p.water : p.seam, x, y, tile)
+      r(district === 'hills' ? p.water : p.seam, x, y, 1, tile)
       if (i === 0) r(p.seam, x + 1, y, 1, tile)
       if (j === 0) r(p.seam, x, y + 1, tile)
       r(light ? p.glint : p.ice, x + 1, y + 1, 6 + random(14))
@@ -255,9 +257,9 @@ function ice(ctx: CanvasRenderingContext2D, n: number, world: number, seed: numb
 
 export function board(level: Level) {
   const size = level.rows.length * tile + 2 * rim
-  const world = chapter(level.id)
+  const { district } = chapterOf(level.id)
   const ctx = surface(size)
-  frame(ctx, size, world, level.id, level.rows.length)
+  frame(ctx, size, district, level.id, level.rows.length)
   const mechanics: { x: number; y: number; symbol: string }[] = []
   let school = { x: 0, y: 0 }
   level.rows.forEach((row, j) =>
@@ -266,7 +268,7 @@ export function board(level: Level) {
         y = rim + j * tile + tile / 2
       if (symbol === '#') {
         const variant = (i * 3 + j + level.id) % 4
-        if (level.id === 3 || world === 2 || variant === 1) {
+        if (level.id === 3 || district === 'snowfall' || variant === 1) {
           painter(ctx).box(p.water, x - 10, y + 3, 21, 8, 4)
           pine(ctx, x, y + 9)
         } else blocker(ctx, x, y, variant)

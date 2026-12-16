@@ -109,5 +109,10 @@ export function auditLevel(level: Level) {
     const { effect } = neutralize(level, original, cells)
     pairs.push({ group, activated, crossed, ...effect })
   }
-  return { id: level.id, ...original, ...metrics, obstacles, pairs }
+  const windTurns = steps.map(
+    ({ move }) => move.path.filter((p) => '^>v<'.includes(p.tile) && turns.includes(p)).length,
+  )
+  const windToSnow = steps.some(({ move }, i) => windTurns[i] > 0 && move.stop === 'snow')
+  const chainedWind = windTurns.some((count) => count >= 2)
+  return { id: level.id, ...original, ...metrics, obstacles, pairs, windToSnow, chainedWind }
 }

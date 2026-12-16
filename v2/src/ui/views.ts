@@ -1,6 +1,8 @@
 import { bells, chapter, type Command, type Level, type Model, type Settings } from '../contracts'
 import { bell, icon, logo, type Icon } from './art'
-import { chapters, copy, type Key } from './text'
+import { copy, type Key } from './text'
+import { chapterOf, chapters } from '../levels/chapters'
+import { options, type OptionsTab } from './options'
 
 // Labels and authored level names are bundled with the game. Save data enters this
 // markup only as validated numbers and booleans.
@@ -14,26 +16,26 @@ function medal(value: number, label: string) {
   return `<div class="medal" role="img" aria-label="${label} ${value}/3">${[1, 2, 3].map((i) => `<i class="${value < i ? 'unearned' : ''}">${bell}</i>`).join('')}</div>`
 }
 
-function settings(model: Model) {
+function settings(model: Model, active: OptionsTab) {
   const prefs = model.settings
   const { t } = copy(prefs.lang)
-  function toggle(setting: keyof Settings & Key) {
-    return `<button class="option" data-setting="${setting}" aria-pressed="${prefs[setting]}">${t(setting)}<span class="slider">${icon('check')}</span></button>`
+  function toggle(setting: keyof Settings & Key, help?: Key) {
+    return `<button class="option" data-setting="${setting}" aria-pressed="${prefs[setting]}" aria-label="${t(setting)}"
+      ${help ? `aria-describedby="help-${setting}"` : ''}>
+      <span>${t(setting)}${help ? `<span class="option-help" id="help-${setting}">${t(help)}</span>` : ''}</span>
+      <span class="slider">${icon('check')}</span></button>`
   }
   function volume(setting: 'master' | 'music' | 'fx') {
     return `<label class="option volume">${t(setting)}
       <input aria-label="${t(setting)}" data-setting="${setting}" type="range" min="0" max="100" value="${prefs[setting]}">
       <output>${prefs[setting]}</output></label>`
   }
-  return `<div class="preferences">
-    <div class="option">${t('language')}<div role="group" aria-label="${t('language')}">
+  const language = `<div class="option">${t('language')}<div role="group" aria-label="${t('language')}">
         ${(['fr', 'en'] as const).map((lang) => `<button lang="${lang}" class="choice" data-setting="lang" data-value="${lang}" aria-pressed="${prefs.lang === lang}">${lang === 'fr' ? 'Français' : 'English'}</button>`).join('')}
-    </div></div>
-    ${volume('master')}${volume('music')}${volume('fx')}
-    ${toggle('mute')}${toggle('timer')}${toggle('pad')}${toggle('reduced')}${toggle('effects')}
-    ${'vibrate' in navigator ? toggle('vibration') : ''}
-    ${document.fullscreenEnabled ? button('fullscreen', t(document.fullscreenElement ? 'exitFullscreen' : 'fullscreen'), 'full', 'text-link') : ''}
-    <div class="keys"><h3>${t('controls')}</h3><p>${t('howTo')}</p>
+    </div></div>`
+  const controls = `<details>
+      <summary class="option">${t('controls')}${icon('down')}</summary>
+      <div class="keys"><p>${t('howTo')}</p>
       ${(
         [
           ['U', 'undo'],
@@ -44,37 +46,56 @@ function settings(model: Model) {
       )
         .map(([key, msg]) => `<span><kbd>${key}</kbd> ${t(msg)}</span>`)
         .join('')}
-    </div>
-    ${button('resetLessons', t('resetLessons'), undefined, 'text-link')}
-    ${model.lessonsReset ? `<p role="status">${t('lessonsReset')}</p>` : ''}
-    ${button('defaults', t('defaults'), undefined, 'text-link')}
-    ${button('reset', t('reset'), undefined, 'text-link danger')}
-    </div>`
+    </div></details>`
+  return options(prefs.lang, active, {
+    game: `${language}${toggle('timer')}${toggle('pad')}${'vibrate' in navigator ? toggle('vibration') : ''}
+      ${controls}
+      ${button('resetLessons', t('resetLessons'), 'restart', 'text-link')}
+      ${model.lessonsReset ? `<p role="status">${t('lessonsReset')}</p>` : ''}`,
+    video: `${toggle('reduced', 'reducedHelp')}${toggle('effects', prefs.reduced ? 'effectsPaused' : 'effectsHelp')}
+      ${document.fullscreenEnabled ? button('fullscreen', t(document.fullscreenElement ? 'exitFullscreen' : 'fullscreen'), 'full', 'text-link') : ''}`,
+    audio: `${volume('master')}${volume('music')}${volume('fx')}${toggle('mute')}`,
+    other: `<div class="stack">
+      ${button('credits', t('credits'), 'credits')}
+      ${button('defaults', t('defaults'), 'restart')}
+      ${button('reset', t('reset'), undefined, 'text-link danger')}
+    </div>`,
+  })
 }
 
 function map(model: Model, levels: readonly Level[], page: number) {
   const { t, local } = copy(model.settings.lang)
   const current = levels.filter((l) => chapter(l.id) === page)
+  const stops = (columns: number) =>
+    current.map((_, i) => {
+      const row = Math.floor(i / columns)
+      return { row, col: row % 2 ? columns - 1 - (i % columns) : i % columns }
+    })
+  const portrait = stops(4)
+  const landscape = stops(8)
+  const trail = (points: typeof portrait, columns: number, style: string) =>
+    `<svg class="trail ${style}" viewBox="0 0 ${columns * 100} ${Math.ceil(points.length / columns) * 100}" preserveAspectRatio="none" aria-hidden="true">
+      <polyline fill="none" stroke="#b4b8b2" stroke-width="5" stroke-dasharray="6 5" points="${points.map(({ row, col }) => `${50 + col * 100},${50 + row * 100}`).join(' ')}"/>
+    </svg>`
   const numBells = (l: Level) => (model.best[l.id] ? bells(model.best[l.id], l.optimal) : 0)
   const all = current.reduce((sum, l) => sum + numBells(l), 0)
   const nav = (delta: number, side: 'next' | 'back') =>
-    `<button class="btn compact" data-chapter="${page + delta}" aria-label="${t(delta === 1 ? 'nextChapter' : 'previousChapter')}" ${page + delta < 1 || page + delta > 4 ? 'disabled' : ''}>${icon(side)}</button>`
+    `<button class="btn compact" data-chapter="${page + delta}" aria-label="${t(delta === 1 ? 'nextChapter' : 'previousChapter')}" ${page + delta < 1 || page + delta > chapters.length ? 'disabled' : ''}>${icon(side)}</button>`
   return `<div class="map-head">
     ${nav(-1, 'back')}
-    <div><small>${t('chapter')} ${page}</small><h3>${t(chapters[page - 1])}</h3></div>
+    <div><small>${t('chapter')} ${page}</small><h3>${t(chapters[page - 1].title)}</h3></div>
     ${nav(1, 'next')}
     </div>
     <div class="map-grid">
-    <svg class="trail" viewBox="0 0 300 300" preserveAspectRatio="none" aria-hidden="true">
-      <path fill="none" stroke="#b4b8b2" stroke-width="5" stroke-dasharray="6 5" d="M50 50H250V150H50V250H250"/>
-    </svg>
+    ${trail(portrait, 4, 'normal')}${trail(landscape, 8, 'wide')}
     ${current
       .map((level, index) => {
         const id = level.id
         const locked = id > model.unlocked
         const label = `${t('level')} ${id} · ${local(level.title)} · ${locked ? t('locked') : model.best[id] ? `${t('best')} ${model.best[id]}` : t('unlocked')}`
-        const col = index >= 3 && index < 6 ? 3 - (index % 3) : 1 + (index % 3)
-        return `<button data-level="${id}" title="${label}" aria-label="${label}" class="stage ${id === model.unlocked && !model.best[id] ? 'current' : ''}" style="grid-area:${Math.floor(index / 3) + 1}/${col}" ${locked ? 'disabled' : ''}>
+        const { row, col } = portrait[index]
+        const wide = landscape[index]
+        return `<button data-level="${id}" title="${label}" aria-label="${label}" class="stage ${id === model.unlocked && !model.best[id] ? 'current' : ''}" style="--spot:${row + 1}/${col + 1};--wide-spot:${wide.row + 1}/${wide.col + 1}" ${locked ? 'disabled' : ''}>
         <span>${locked ? icon('lock') : ''}${id}</span>${!locked && model.best[id] ? medal(numBells(level), t('bells')) : ''}</button>`
       })
       .join('')}</div>
@@ -140,7 +161,13 @@ export function hud(model: Model) {
   </div>`
 }
 
-export function menu(model: Model, levels: readonly Level[], page: number, confirmDefaults: boolean) {
+export function menu(
+  model: Model,
+  levels: readonly Level[],
+  page: number,
+  confirmDefaults: boolean,
+  activeTab: OptionsTab,
+) {
   const { screen, level, moves, settings: prefs, best } = model
   const { t, local } = copy(prefs.lang)
   const final = level.id === levels.length
@@ -177,7 +204,7 @@ export function menu(model: Model, levels: readonly Level[], page: number, confi
         </div>`
     }
     case 'settings':
-      return confirmDefaults ? confirm(true) : panel(t('settings'), settings(model))
+      return confirmDefaults ? confirm(true) : panel(t('settings'), settings(model, activeTab))
     case 'credits':
       return panel(
         t('credits'),
@@ -217,7 +244,7 @@ export function menu(model: Model, levels: readonly Level[], page: number, confi
     case 'result': {
       const earned = bells(moves, level.optimal)
       return panel(
-        t(level.id % 9 === 0 ? 'chapterWin' : earned === 3 ? 'perfect' : 'winner'),
+        t(level.id === chapterOf(level.id).end ? 'chapterWin' : earned === 3 ? 'perfect' : 'winner'),
         `<p>${t('level')} ${level.id} · ${local(level.title)}</p>
          ${medal(earned, t('bells'))}
          <div class="tally">

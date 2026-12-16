@@ -4,7 +4,7 @@ Status: **Phase 2 authorized · playable local build · public release pending**
 
 Product name: **School is Cool**  
 Target release: **V2 web release**  
-Last updated: **2026-12-15**
+Last updated: **2026-12-16**
 
 The owner authorized Phase 2 on 2026-12-15. See [the production report](VALIDATION.md) for measured results and outstanding checks. The [repository guide](../README.md) covers installation, controls and builds.
 
@@ -22,6 +22,7 @@ The owner authorized Phase 2 on 2026-12-15. See [the production report](VALIDATI
 
 | Document | Purpose |
 | --- | --- |
+| [CAMPAGNE.md](CAMPAGNE.md) | Acte I jouable, paliers de difficulté, puis biomes et trajets prévus jusqu’au niveau 224. |
 | [DISCOVERY.md](DISCOVERY.md) | Repository findings, strengths, defects and V2 opportunities. |
 | [GAME_DESIGN.md](GAME_DESIGN.md) | Product vision, player experience, rules, progression and release scope. |
 | [ART_AUDIO_DIRECTION.md](ART_AUDIO_DIRECTION.md) | Visual identity, mascot, asset pipeline, animation and audio direction. |
@@ -39,4 +40,3 @@ The owner authorized Phase 2 on 2026-12-15. See [the production report](VALIDATI
 The owner is not expected to choose every design detail. Approval means accepting the experience, scope, constraints and measurable quality bar defined here while delegating routine creative and technical decisions to the game director.
 
 Any material change to campaign size, public game modes, core mechanics, technology, monetization, hosting or release criteria requires a decision-record update. Small balancing, presentation and implementation choices do not.
-

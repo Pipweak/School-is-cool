@@ -1,10 +1,20 @@
 # School is Cool V2 · Validation locale
 
-La V2 propose 36 niveaux en quatre chapitres, avec des commandes tactiles et clavier, trois degrés d’indice, des records locaux et des menus en français et en anglais. La V1 conserve son fichier HTML original dans `v1/`.
+L’acte I de la V2 propose 76 niveaux en quatre chapitres, avec des commandes tactiles et clavier, trois degrés d’indice, des records locaux et des menus en français et en anglais. La V1 conserve son fichier HTML original dans `v1/`.
 
 Le moteur TypeScript partage les règles de déplacement entre le jeu, le solveur et les indices. Phaser affiche le plateau et les animations. Les menus utilisent du HTML et les sons sont synthétisés par Web Audio. La sauvegarde locale est versionnée et doublée d’une copie de secours.
 
-## Résultats du 15 décembre 2026
+## Acte I · 16 décembre 2026
+
+- Les contrôles de types, le lint et le build passent. Vitest valide 135 tests avec 95,12 % des instructions et 90,84 % des branches couvertes.
+- Le solveur confirme 76 solutions optimales uniques, sans impasse accessible. Les [545 retraits individuels](CAMPAGNE.md) changent tous le minimum ou la possibilité de gagner.
+- Un contrôle local croisant les 36 tracés de la révision `15b30d6` avec les nouvelles clés a vérifié 1 404 scénarios de migration, relecture et reprise. Les tests permanents figurent dans `v2/tests/unit/save.test.ts` et `session.test.ts`.
+- La carte a été vérifiée à 320 × 568, 390 × 844 et 750 × 360. La variante paysage compacte affiche le dernier chapitre en trois rangées de huit emplacements.
+- La mesure Chromium locale sous `/School-is-cool/` confirme l’accès à la V2 et à la V1. Sur cette exécution, le menu était disponible en 1,50 s et le chargement à froid a transféré 2 962 074 octets. Les résultats dépendent du matériel et du réseau simulé.
+
+Les profils mobiles sont émulés. Des tests sur téléphones physiques et des parties avec de nouveaux joueurs restent nécessaires pour apprécier le ressenti du rythme.
+
+## Résultats historiques du 15 décembre 2026 · 36 niveaux
 
 | Contrôle | Résultat |
 | --- | --- |

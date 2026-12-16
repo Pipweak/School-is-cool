@@ -1,6 +1,7 @@
 import { test, expect, vi } from 'vitest'
 import { session, type Ports } from '../../src/app/session'
 import { fresh } from '../../src/app/save'
+import { lessons } from '../../src/app/lessons'
 import { levels } from '../../src/levels'
 import { bells, type SceneView } from '../../src/contracts'
 import { solve } from '../../src/core'
@@ -31,7 +32,7 @@ function harness(corrupt = false, firstVisit = false) {
     now: () => 25,
   }
   const run = fresh()
-  if (!firstVisit) run.seen = [1, 10, 19, 28, 32]
+  if (!firstVisit) run.seen = Object.keys(lessons).map(Number)
   const game = session(levels, run, ports, corrupt)
   return { ...game, ports, run, finish: () => finish() }
 }
@@ -52,7 +53,7 @@ test('complete all chapters using hints, win once, reload after the finale', () 
     expect(run.route).toEqual([])
     d('next')
   }
-  expect(ports.view.victory).toHaveBeenCalledTimes(36)
+  expect(ports.view.victory).toHaveBeenCalledTimes(levels.length)
   expect(m.screen).toBe('ending')
   d('home')
   d('continue')
@@ -63,7 +64,7 @@ test('complete all chapters using hints, win once, reload after the finale', () 
   d('up')
   finish()
   expect(run.best[1]).toBe(2)
-  expect(m.unlocked).toBe(36)
+  expect(m.unlocked).toBe(levels.length)
 })
 test('reject locked levels and wall collisions, cancel stale slide and buffered commands', () => {
   const { dispatch: d, model: m, finish, ports } = harness()
@@ -126,22 +127,33 @@ test('buffer last valid move, pause clears buffer, restore in-progress history',
 test('imported levels remain playable without old records until the player explicitly resets progress', () => {
   const { ports, finish } = harness()
   const best = Object.fromEntries(levels.slice(0, 9).map((l) => [l.id, 10]))
-  const run = { ...fresh(), id: 1, started: true, legacyRecords: { best, times: {} } }
+  const snow = Number(Object.keys(lessons)[1])
+  const run = {
+    ...fresh(),
+    id: 1,
+    started: true,
+    importedUnlock: snow,
+    legacyRecords: { best, times: {} },
+    retiredRecords: { 'classic-4': { moves: 4 } },
+  }
   const game = session(levels, run, ports)
-  expect(game.model.unlocked).toBe(10)
+  expect(game.model.unlocked).toBe(snow)
   game.dispatch('map')
-  game.dispatch({ level: 10 })
+  game.dispatch({ level: snow })
   expect(game.model.screen).toBe('tutorial')
   game.dispatch('back')
-  for (const dir of solve(levels[9])!) {
+  for (const dir of solve(levels[snow - 1])!) {
     game.dispatch(dir)
     finish()
   }
   const reloaded = session(levels, run, ports)
-  expect(reloaded.model.unlocked).toBe(11)
+  expect(reloaded.model.unlocked).toBe(snow + 1)
   reloaded.dispatch('reset')
   reloaded.dispatch('confirmReset')
   expect(session(levels, run, ports).model.unlocked).toBe(1)
+  expect(run).not.toHaveProperty('importedUnlock')
+  expect(run).not.toHaveProperty('retiredRecords')
+  expect(run).not.toHaveProperty('legacyRecords')
 })
 test('preferences, recovery and progress reset are separate', () => {
   const { dispatch: d, model: m, ports } = harness(true)

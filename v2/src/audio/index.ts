@@ -1,4 +1,5 @@
-import { chapter, type Model } from '../contracts'
+import type { Model } from '../contracts'
+import { chapterOf } from '../levels/chapters'
 import { isEffect, soundBank } from './foley'
 
 // A: morning bells, B: snowfall, C: a waltzing river, D: the walk to school.
@@ -128,7 +129,7 @@ export function soundtrack() {
       document.hidden || p.mute || m.screen === 'pause' || m.screen === 'result'
         ? -1
         : play
-          ? chapter(m.level.id)
+          ? chapterOf(m.level.id).track
           : 0
     master.gain.setTargetAtTime(p.mute || document.hidden ? 0 : p.master / 100, ctx.currentTime, 0.01)
     fx.gain.setTargetAtTime(p.fx / 100, ctx.currentTime, 0.01)

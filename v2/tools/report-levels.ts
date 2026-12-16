@@ -1,14 +1,18 @@
 import { levels } from '../src/levels'
-import { auditLevel } from './audit-levels'
+import { profileCampaign } from './difficulty'
 
 // Report even the rejected variants so a designer can locate redundant tiles.
 const id = process.argv[2]
 const selected = levels.filter((level) => !id || String(level.id) === id)
-if (!selected.length) throw Error('Specify a level from 1 to 36')
-const reports = selected.map(auditLevel)
+if (!selected.length) throw Error(`Specify a level from 1 to ${levels.length}`)
+const reports = profileCampaign(levels).filter((r) => !id || String(r.id) === id)
 console.table(
   reports.map((r) => ({
     level: r.id,
+    phase: r.phase,
+    score: r.score,
+    discovery: r.discovery,
+    interaction: r.interaction,
     moves: r.optimal,
     decisions: r.decisions,
     alternatives: r.alternatives,
