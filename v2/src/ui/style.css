@@ -550,6 +550,9 @@ body {
   .lesson h2 {
     font-size: 15px;
   }
+  .lesson p {
+    line-height: 19px;
+  }
 }
 .paper {
   --pad: clamp(12px, 3.2dvh, 32px);
