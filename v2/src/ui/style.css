@@ -1132,7 +1132,7 @@ body {
   .title-block {
     width: min(94vw, 60dvh);
     left: 50%;
-    padding: max(8.2dvh, calc(var(--safe-top) + 54px)) 0 max(3dvh, var(--safe-bottom));
+    padding: max(8.2dvh, calc(var(--safe-top) + 80px)) 0 max(3dvh, var(--safe-bottom));
   }
   .title-actions {
     font-size: 18px;
