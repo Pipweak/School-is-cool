@@ -4,7 +4,7 @@ Status: **Phase 2 authorized · playable local build · public release pending**
 
 Product name: **School is Cool**  
 Target release: **V2 web release**  
-Last updated: **2026-12-16**
+Last updated: **2026-12-17**
 
 The owner authorized Phase 2 on 2026-12-15. See [the production report](VALIDATION.md) for measured results and outstanding checks. The [repository guide](../README.md) covers installation, controls and builds.
 
@@ -19,6 +19,20 @@ The owner authorized Phase 2 on 2026-12-15. See [the production report](VALIDATI
 - Preserve the forced ice-slide rule as the heart of the game.
 
 ## Document map
+
+### Refonte de la campagne · Conception
+
+Commencer par le [registre des décisions](game-design/06-DECISIONS.md). La cible de 180 niveaux concerne la refonte. Les tableaux sont des simulations. La campagne jouable de cette branche conserve ses 150 niveaux.
+
+- [01 · Le chemin de Mika](game-design/01-VISION.md)
+- [02 · Catalogue pour l’audit](game-design/02-MECANIQUES.md)
+- [03 · Mesurer le défi, la richesse et la longueur](game-design/03-DIFFICULTE.md)
+- [04 · Simulation de la campagne de 180 niveaux](game-design/04-CAMPAGNE.md)
+- [05 · Les matins de Mika](game-design/05-AVENTURE.md)
+- [06 · Registre des décisions](game-design/06-DECISIONS.md)
+- [07 · Simulateur de campagne envisagé](game-design/07-DASHBOARD.md)
+
+### Jeu existant et historique de production
 
 | Document | Purpose |
 | --- | --- |
