@@ -1,6 +1,6 @@
 # 06 · Registre des décisions
 
-**17 décembre 2026 · Conception avant audit.** En cas de divergence avec un tableau de simulation, ce registre fait foi pour la conception. La [documentation du jeu actuel](../CAMPAGNE.md) décrit la révision 85c8148.
+**17 décembre 2026 · Bilan des audits de conception.** En cas de divergence avec un tableau de simulation, ce registre fait foi pour la conception. La [documentation du jeu actuel](../CAMPAGNE.md) décrit la révision 85c8148.
 
 ## Validé par le créateur
 
@@ -16,16 +16,17 @@
 | Bâtiments | Alterner objectifs simples et intérieurs jouables. Réserver la mini-grille aux visites pertinentes. |
 | Interactions | Accepter les clés transportées, les commandes distantes, le choix entre destinations et les sorties alternatives de bâtiments. |
 | Retours | Aucun retour à une grille principale antérieure. Une visite intérieure ramène à la grille principale en cours. |
+| Jumeaux en ville | Une commande pour les deux. Le premier arrivé reste à l’école, le second termine seul. La journée se termine à la seconde arrivée. Exclure pour l’instant toute circulation en temps réel dans ces grilles, y compris sa déviation. |
 | Commandes | Le swipe est le seul déplacement tactile. Conserver le clavier sur ordinateur. |
 | Production | Gratuit, français et anglais. Tests automatisés silencieux. Concevoir et valider avant d’engager la refonte du jeu. |
 
 ## À discuter
 
-- [Catalogue](02-MECANIQUES.md) — composition exacte du socle, avenir du vent, règles propres à chaque lieu et doublons. Aucun nombre minimal d’obstacles par biome.
+- [Catalogue après audit](02-MECANIQUES.md) et [interactions](08-INTERACTIONS.md) — la sélection de trois règles communes et dix-huit locales est la base de travail. Les détails de collision, les variantes de circulation et les notes par paire restent à tester.
 - [Difficulté](03-DIFFICULTE.md) — normalisation, pondérations, seuils locaux, équilibre entre anticipation et temps réel. Les durées dépendent du joueur.
 - [Campagne](04-CAMPAGNE.md) — limites des actes, jalons précis, fréquence des trajets, nombre de grilles et répartition des visites.
 - [Aventure](05-AVENTURE.md) — emplacement du café et de mamie, missions, bulles, états persistants, règles de reprise et récompenses.
-- [Simulation](07-DASHBOARD.md) — fonctionnalités, ergonomie et règles d’alerte du futur outil.
+- [Simulation](07-DASHBOARD.md) — comparer A et B, examiner les quatre alertes de B. Ces réglages restent des propositions.
 
 ## Reporté ou écarté
 
@@ -36,11 +37,10 @@
 | Écarté | Retour libre entre grilles, flèches tactiles, tutoriel pour un simple changement d’apparence et passage automatique à deux grilles pour tout le reste du jeu. |
 | Remplacé | L’ancien objectif de 224 niveaux cède la place à 180. Les 224 **grilles jouables** actuelles correspondent à 150 niveaux. |
 
-## Prochaines décisions
+## Suite proposée
 
-1. **Passer en Élevé pour l’audit des mécaniques.** Commencer par le socle et le village, puis examiner un biome à la fois. Rendre une recommandation courte et attendre l’arbitrage avant de figer le catalogue.
-2. Définir et calibrer les mesures en Élevé. Valider les spécifications du simulateur avant de le développer.
-3. Itérer en Moyen sur les scénarios. Revenir en Élevé pour la revue d’ensemble.
-4. Réserver le mode Très élevé et le travail en équipe à la production approuvée. Cette documentation ne lance aucune implémentation.
+1. Examiner les niveaux 46, 86, 126 et 166 de B. Comparer le contenu de chaque grille avec la cible annoncée.
+2. Tester une seule différence à la fois en copiant un scénario dans l’autre. Exporter les réglages retenus avant de les modifier.
+3. Avant toute production, vérifier sur quelques tracés que les interactions sont nécessaires, que les règles se comprennent et que les erreurs se rattrapent.
 
-Pour chaque arbitrage futur, indiquer la date, la décision et sa raison, puis mettre à jour les documents concernés.
+L’atelier local et ses mesures restent dans la documentation. La campagne jouable, les sauvegardes et la publication restent indépendantes de ces essais.

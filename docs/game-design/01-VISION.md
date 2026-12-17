@@ -1,6 +1,6 @@
 # 01 · Le chemin de Mika
 
-**Conception du 17 décembre 2026** · [Décisions de référence](06-DECISIONS.md) · [Prochaine étape, audit des mécaniques](02-MECANIQUES.md)
+**Conception du 17 décembre 2026** · [Décisions de référence](06-DECISIONS.md) · [Catalogue après audit](02-MECANIQUES.md)
 
 ## Expérience validée
 

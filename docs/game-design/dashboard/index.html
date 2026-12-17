@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>School is Cool · Atelier de campagne</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="brand">
+          <svg viewBox="0 0 36 32" aria-hidden="true" shape-rendering="crispEdges">
+            <path fill="#f9bd4b" d="M4 13h28v17H4zM17 1h9v5h-9z" />
+            <path fill="#f0755a" d="M0 12h4V9h7V6h4V4h6v2h4v3h7v3h4v4H0z" />
+            <path fill="#fff" d="M13 15v-5h3V8h4v2h3v5zM2 29h32v3H2z" />
+            <path fill="#233454" d="M7 18h4v6H7zm18 0h4v6h-4zm-10 1h6v10h-6zm2-9h2v2h2v1h-4z" /></svg
+          >School is Cool
+        </div>
+        <nav aria-label="Sections">
+          <button data-page="curve">Progression</button><button data-page="matrix">Interactions</button
+          ><button data-page="calendar">Calendrier</button><button data-page="settings">Réglages</button>
+        </nav>
+        <button id="export">Exporter ▾</button>
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="intro">
+        <div>
+          <div class="eyebrow">Atelier de campagne &nbsp; / &nbsp; V2</div>
+          <h1 id="heading"></h1>
+        </div>
+        <div class="switch" id="modes" role="group" aria-label="Campagne">
+          <button data-mode="live">Actuel · 150</button><button data-mode="A">Scénario A</button
+          ><button data-mode="B">Scénario B</button>
+        </div>
+      </section>
+      <div id="note"></div>
+      <div id="curve">
+        <div id="stats" class="stats"></div>
+        <div class="paper chart">
+          <div class="line">
+            <h2>Courbe de progression</h2>
+            <div class="tools">
+              <select aria-label="Indicateur" id="metric">
+                <option value="difficulty">Difficulté</option>
+                <option value="richness">Richesse</option>
+                <option value="moves">Glissades</option>
+                <option value="boards">Grilles principales</option>
+              </select>
+              <select aria-label="Biome" id="filter">
+                <option value="">Tous les biomes</option>
+              </select>
+              <label><input type="checkbox" id="compare" checked /> Comparer</label>
+            </div>
+          </div>
+          <div id="legend"></div>
+          <div id="graph"></div>
+          <div id="tip" hidden></div>
+          <div class="line foot">
+            <span>Choisis un niveau sur la courbe ou utilise le curseur.</span
+            ><button id="jump">Voir la rupture 76 → 77</button>
+          </div>
+        </div>
+        <div class="paper focus">
+          <div class="line">
+            <div class="tools">
+              <button id="prev" aria-label="Niveau précédent">‹</button
+              ><label>Niveau <input type="number" id="level" min="1" max="180" /></label
+              ><button id="next" aria-label="Niveau suivant">›</button>
+            </div>
+            <input id="cursor" aria-label="Niveau sélectionné" type="range" min="1" max="180" />
+            <button id="alert"></button>
+          </div>
+          <div id="detail"></div>
+        </div>
+        <details class="paper">
+          <summary id="diagnostic"></summary>
+          <div id="warnings"></div>
+        </details>
+      </div>
+      <div id="matrix" hidden></div>
+      <div id="calendar" hidden></div>
+      <div id="settings" hidden></div>
+      <div id="files" hidden class="paper">
+        <h2>Conserver et partager</h2>
+        <p>
+          Le fichier JSON conserve les deux scénarios et leurs réglages. Le CSV décrit chaque grille de la vue
+          sélectionnée.
+        </p>
+        <div class="tools">
+          <button id="json">Sauvegarder les scénarios</button
+          ><button id="csv">Exporter les grilles CSV</button><button id="load">Importer un JSON</button
+          ><input hidden id="file" type="file" accept=".json" />
+        </div>
+      </div>
+      <footer><span id="status"></span><button id="method">Comprendre les indices</button></footer>
+    </main>
+    <script src="reference.js"></script>
+    <script src="model.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

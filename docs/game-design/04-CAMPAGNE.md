@@ -4,7 +4,7 @@
 
 **Validé** — 180 niveaux comme cible, quatre biomes principaux dans l’ordre Village → Forêt → Rivière → Ville, puis arrivée à l’école. Les anciens biomes restent actifs et gagnent en profondeur.
 
-**À discuter** — Toutes les dates d’introduction, répartitions et valeurs ci-dessous. Cette simulation reprend la dernière proposition de progression parallèle. La [version jouable](../CAMPAGNE.md) conserve son propre découpage de 150 niveaux. L’ancien horizon de 224 niveaux est écarté pour cette refonte.
+**À discuter** — Toutes les dates d’introduction, répartitions et valeurs ci-dessous. Le tableau suit le scénario A du [dashboard](07-DASHBOARD.md). B avance le tunnel au 47, le radeau au 87 et le sens unique au 127. La [version jouable](../CAMPAGNE.md) conserve son propre découpage de 150 niveaux. L’ancien horizon de 224 niveaux est écarté pour cette refonte.
 
 ## Jalons proposés
 
@@ -35,27 +35,28 @@ Chaque ligne montre ce qui change. Un tiret laisse la place au perfectionnement 
 | 98 | Intérieur du café, lieu à revoir | — | — | — |
 | 102 | Départ | Traversée | **Troisième grille** | — |
 | 106 | — | — | Banquise | — |
-| 110 | Caisse lestée à définir | — | — | — |
+| 110 | Courses ordonnées | — | — | — |
 | 114 | Trouver une clé | Ouvrir le portail avec cette clé | — | — |
-| 118 | — | Ours | — | — |
+| 118 | — | Renard | — | — |
 | 122 | — | — | Marée | — |
 | 125 | Maîtrise III | Maîtrise II | Maîtrise I | — |
 | 126 | — | — | Accès à la ville | Découverte des rues |
 | 130 | — | — | — | Sens unique |
 | 134 | — | Intérieur de mamie, lieu proposé | — | — |
-| 138 | — | — | Barrage | — |
-| 142 | — | — | — | Voitures |
-| 146 | — | Actionner une commande | Modifier le pont | — |
-| 150 | — | — | — | Feux piétons |
+| 137 | — | — | — | Circulation et feux piétons |
+| 141 | — | — | Bassins communicants | — |
+| 146 | — | Actionner une commande | Modifier les bassins | — |
+| 150 | — | — | — | Bibliothèque |
 | 154 | Départ | Traversée | Traversée | **Quatrième grille** |
-| 158 | — | — | — | Arrêt facultatif |
+| 157 | — | — | — | Déviation de la circulation |
 | 162 | Choisir son bus | Destination A | Destination B | — |
 | 165 | Maîtrise IV | Maîtrise III | Maîtrise II | Maîtrise I |
 | 166 | — | — | — | Premier intérieur de l’école |
-| 169–179 | Préparer plusieurs missions | Combiner des commandes | Exploiter leurs conséquences | Optimiser l’arrivée |
+| 169 | — | — | — | Jumeaux, sans voitures |
+| 174 | Sortie alternative de la boulangerie | — | — | — |
 | 180 | Départ du dernier matin | Synthèse | Synthèse | Rejoindre sa classe |
 
-**Arbitrages.** Déplacer le café en ville oblige à décaler le niveau 98 après le 126. Mamie était initialement au village. Le pont commandé au 146 dépend de l’audit des portes et ponts. La bibliothèque, le métro, les courses ordonnées et la sortie alternative d’un bâtiment restent sans date dans cette version. Éviter de réintroduire automatiquement les anciens jalons.
+**Arbitrages.** Déplacer le café en ville oblige à décaler le niveau 98 après le 126. Mamie était initialement au village. Au 162, la simulation affiche le trajet de référence vers la forêt. La seconde branche vers la rivière reste à concevoir et à résoudre.
 
 ## Ce que les biomes déjà connus continuent à enseigner
 
@@ -63,23 +64,13 @@ Chaque ligne montre ce qui change. Un tiret laisse la place au perfectionnement 
 | --- | --- | --- | --- | --- |
 | 1–45 | Se placer, ouvrir puis refermer, pousser | — | — | — |
 | 46–85 | Sacrifier une butée pour maintenir une plaque | Prévoir une sortie de tunnel puis un rebond | — | — |
-| 86–125 | Coordonner caisses et circuits pour préparer la suite | Choisir quand réveiller l’ours pour créer un appui | Positionner le radeau, prévoir la marée | — |
-| 126–165 | Arbitrer entre deux accès au bus | Préparer la traversée de la rivière | Gérer le barrage et la commande distante | Anticiper les sens uniques puis la circulation |
+| 86–125 | Coordonner caisses et circuits pour préparer la suite | Placer le renard sur une ancienne position pour créer un appui | Positionner le radeau, prévoir la marée | — |
+| 126–165 | Arbitrer entre deux accès au bus | Préparer la traversée de la rivière | Gérer les niveaux d’eau et la commande distante | Anticiper les sens uniques puis la circulation |
 | 166–180 | Choisir l’itinéraire | Préparer les passages | Exploiter les choix précédents | Rejoindre la classe avec les acquis |
 
-Exemple de courbes cibles sur 100. Les valeurs illustrent la progression propre à chaque biome lorsqu’il apparaît. Elles restent à confronter aux grilles et aux joueurs.
+Le [modèle](03-DIFFICULTE.md) calcule une cible par grille. Dans le dashboard, filtrer la courbe sur un biome pour examiner la progression de ce lieu au fil des actes. Les synthèses des niveaux 45, 85, 125, 165 et 180 utilisent le maximum de grilles disponibles.
 
-| Niveau | Village | Forêt | Rivière | Ville |
-| ---: | ---: | ---: | ---: | ---: |
-| 45 | 50 | — | — | — |
-| 60 | 55 | 35 | — | — |
-| 90 | 65 | 55 | 35 | — |
-| 120 | 75 | 70 | 55 | — |
-| 135 | 80 | 75 | 65 | 45 |
-| 165 | 90 | 85 | 85 | 80 |
-| 180 | 100 | 100 | 100 | 100 |
-
-## Fréquences indicatives
+## Fréquences indicatives de départ pour A
 
 | Niveaux | 1 grille | 2 grilles | 3 grilles | 4 grilles |
 | --- | ---: | ---: | ---: | ---: |
@@ -92,4 +83,11 @@ Exemple de courbes cibles sur 100. Les valeurs illustrent la progression propre 
 | 154–165 | 10 % | 30 % | 40 % | 20 % |
 | 166–180 | 0 % | 20 % | 40 % | 40 % |
 
-Le dernier seuil est aligné ici sur le jalon 154. Les pourcentages sont à convertir en nombres entiers après simulation. Ces proportions donnent environ 317 grilles principales, contre 330 dans la première estimation. En ajoutant les 40 visites envisagées, on obtiendrait environ 357 puzzles. Les 540 cloches supposent le maintien de trois récompenses par journée.
+La répartition dépend aussi des étapes imposées, des visites et des synthèses. Dans B on décale de dix points le tirage de fréquence vers les trajets longs. Ce décalage ne garantit pas dix points de plus dans chaque colonne.
+
+| Simulation par défaut | 1 grille | 2 grilles | 3 grilles | 4 grilles | Principales | Intérieurs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | 84 | 57 | 30 | 9 | 324 | 40 |
+| B | 72 | 61 | 34 | 13 | 348 | 40 |
+
+Les volumes indiquent des emplacements à concevoir. La durée réelle dépendra du tracé et des joueurs. Les 540 cloches supposent le maintien de trois récompenses par journée.

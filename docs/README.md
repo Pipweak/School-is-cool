@@ -22,15 +22,18 @@ The owner authorized Phase 2 on 2026-12-15. See [the production report](VALIDATI
 
 ### Refonte de la campagne · Conception
 
+**[Ouvrir le dashboard local](game-design/dashboard/index.html)** · Depuis le dépôt téléchargé, ouvrir ce fichier dans un navigateur. Sur GitHub, le lien affiche le fichier source.
+
 Commencer par le [registre des décisions](game-design/06-DECISIONS.md). La cible de 180 niveaux concerne la refonte. Les tableaux sont des simulations. La campagne jouable de cette branche conserve ses 150 niveaux.
 
 - [01 · Le chemin de Mika](game-design/01-VISION.md)
-- [02 · Catalogue pour l’audit](game-design/02-MECANIQUES.md)
+- [02 · Catalogue après audit](game-design/02-MECANIQUES.md)
 - [03 · Mesurer le défi, la richesse et la longueur](game-design/03-DIFFICULTE.md)
 - [04 · Simulation de la campagne de 180 niveaux](game-design/04-CAMPAGNE.md)
 - [05 · Les matins de Mika](game-design/05-AVENTURE.md)
 - [06 · Registre des décisions](game-design/06-DECISIONS.md)
-- [07 · Simulateur de campagne envisagé](game-design/07-DASHBOARD.md)
+- [07 · Guide du dashboard](game-design/07-DASHBOARD.md)
+- [08 · Matrice des interactions](game-design/08-INTERACTIONS.md)
 
 ### Jeu existant et historique de production
 
