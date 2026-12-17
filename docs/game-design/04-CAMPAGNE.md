@@ -4,7 +4,7 @@
 
 **Validé** — 180 niveaux comme cible, quatre biomes principaux dans l’ordre Village → Forêt → Rivière → Ville, puis arrivée à l’école. Les anciens biomes restent actifs et gagnent en profondeur.
 
-**À discuter** — Toutes les dates d’introduction, répartitions et valeurs ci-dessous. Le tableau suit le scénario A du [dashboard](07-DASHBOARD.md). B avance le tunnel au 47, le radeau au 87 et le sens unique au 127. La [version jouable](../CAMPAGNE.md) conserve son propre découpage de 150 niveaux. L’ancien horizon de 224 niveaux est écarté pour cette refonte.
+**Scénario B retenu** · Le tunnel au 46, le radeau au 86 et le sens unique au 126 accompagnent chacun l’arrivée dans leur biome. L’intérieur de l’école au 166 conserve une respiration volontaire. Le tableau suit B. Les autres dates et volumes restent ajustables. A reste disponible dans le [dashboard](07-DASHBOARD.md) pour comparaison. La [version jouable](../CAMPAGNE.md) conserve ses 150 niveaux.
 
 ## Jalons proposés
 
@@ -20,8 +20,7 @@ Chaque ligne montre ce qui change. Un tiret laisse la place au perfectionnement 
 | 30 | Retrouver son cartable | — | — | — |
 | 36 | Caisse mobile | — | — | — |
 | 45 | Maîtrise I | — | — | — |
-| 46 | Premier bus | **Deuxième grille**, arrivée en forêt | — | — |
-| 50 | — | Tunnel | — | — |
+| 46 | Premier bus | **Deuxième grille**, tunnel et neige | — | — |
 | 55 | Plaque de pression | — | — | — |
 | 60 | — | Tronc incliné | — | — |
 | 65 | **Premier intérieur**, boulangerie | — | — | — |
@@ -29,8 +28,7 @@ Chaque ligne montre ce qui change. Un tiret laisse la place au perfectionnement 
 | 75 | Portillon tournant | — | — | — |
 | 80 | Collecte multiple | — | — | — |
 | 85 | Maîtrise II | Maîtrise I | — | — |
-| 86 | — | Chemin vers la rive | Découverte des berges | — |
-| 90 | — | — | Radeau | — |
+| 86 | — | Chemin vers la rive | Radeau et neige | — |
 | 94 | — | Toile | — | — |
 | 98 | Intérieur du café, lieu à revoir | — | — | — |
 | 102 | Départ | Traversée | **Troisième grille** | — |
@@ -40,8 +38,7 @@ Chaque ligne montre ce qui change. Un tiret laisse la place au perfectionnement 
 | 118 | — | Renard | — | — |
 | 122 | — | — | Marée | — |
 | 125 | Maîtrise III | Maîtrise II | Maîtrise I | — |
-| 126 | — | — | Accès à la ville | Découverte des rues |
-| 130 | — | — | — | Sens unique |
+| 126 | — | — | Accès à la ville | Sens unique et neige |
 | 134 | — | Intérieur de mamie, lieu proposé | — | — |
 | 137 | — | — | — | Circulation et feux piétons |
 | 141 | — | — | Bassins communicants | — |
@@ -51,7 +48,7 @@ Chaque ligne montre ce qui change. Un tiret laisse la place au perfectionnement 
 | 157 | — | — | — | Déviation de la circulation |
 | 162 | Choisir son bus | Destination A | Destination B | — |
 | 165 | Maîtrise IV | Maîtrise III | Maîtrise II | Maîtrise I |
-| 166 | — | — | — | Premier intérieur de l’école |
+| 166 | — | — | — | Premier intérieur de l’école, respiration validée |
 | 169 | — | — | — | Jumeaux, sans voitures |
 | 174 | Sortie alternative de la boulangerie | — | — | — |
 | 180 | Départ du dernier matin | Synthèse | Synthèse | Rejoindre sa classe |

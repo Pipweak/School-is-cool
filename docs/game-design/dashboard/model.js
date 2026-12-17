@@ -111,6 +111,12 @@ const studio = (() => {
     exit: 174,
   }
   const rooms = { bakery: 10, cafe: 9, grandma: 8, library: 5, school: 8 }
+  // A biome arrival and its signature rule form one lesson. A third event still triggers review.
+  const arrivals = [
+    ['two', 'tunnel'],
+    ['river', 'raft'],
+    ['city', 'one'],
+  ]
   const places = { bakery: 0, cafe: 0, grandma: 1, library: 3, school: 3 }
   const boss = [45, 85, 125, 165, 180]
   const milestones = {
@@ -263,6 +269,11 @@ const studio = (() => {
       open = [1, d.two, d.river, d.city]
     const events = Array.from({ length: 181 }, () => [])
     for (const [k, t] of Object.entries(d)) events[t].push(k)
+    const lessons = new Map()
+    for (const [arrival, rule] of arrivals) {
+      const day = d[arrival]
+      if (day === d[rule] && events[day].length === 2) lessons.set(day, home(rule, c)[0])
+    }
     // Reserve introductions first, then spread revisits without stacking interiors.
     const visits = new Map()
     if (d.exit > d.bakery) visits.set(d.exit, 'bakery')
@@ -275,7 +286,15 @@ const studio = (() => {
         const target = Math.round(d[k] + ((181 - d[k]) * j) / goal)
         for (let offset = 0; offset < 180; offset++) {
           const t = target + (offset % 2 ? -(offset + 1) / 2 : offset / 2)
-          if (t > d[k] && t <= 180 && !events[t].length && !visits.has(t) && !boss.includes(t)) {
+          // Keep the first practice day free of automatic visits after a combined introduction.
+          if (
+            t > d[k] &&
+            t <= 180 &&
+            !events[t].length &&
+            !lessons.has(t - 1) &&
+            !visits.has(t) &&
+            !boss.includes(t)
+          ) {
             visits.set(t, k)
             break
           }
@@ -295,7 +314,8 @@ const studio = (() => {
       const must = new Set([...ev, ...(room ? [room] : [])].flatMap((k) => home(k, c)))
       for (const i of must)
         if (!available.includes(i)) warnings.push(names[biomes[i]] + ' encore inaccessible')
-      if (ev.length > 1) warnings.push('Plusieurs découvertes le même jour')
+      const lesson = lessons.get(n)
+      if (ev.length > 1 && lesson === undefined) warnings.push('Plusieurs découvertes le même jour')
       if (must.size > max) warnings.push('Trop de lieux imposés')
       if (ev.includes('choice') && !available.includes(2)) warnings.push('Branche rivière inaccessible')
       if ((ev.includes('three') && n <= d.two) || (ev.includes('four') && n <= d.three))
@@ -357,7 +377,7 @@ const studio = (() => {
           const linear =
             progression -
             (1 - c.carry / 100) * (i ? Math.max(0, 1 - (n - open[i]) / 54) * [0, 20, 26, 30][i] : 0)
-          const intro = ev.length > 0 && n !== 1
+          const intro = ev.length > 0 && n !== 1 && (lesson === undefined || lesson === i)
           const target = range(
             Math.round((linear + c.bias) * (final ? 1.07 : intro ? 1 - c.dip / 100 : rest ? 0.94 : 1)),
             1,
@@ -383,7 +403,17 @@ const studio = (() => {
       const title =
         ev.map((k) => names[k]).join(' · ') ||
         (final ? 'Synthèse' : room ? names[room] : rest ? 'Respiration' : 'Entraînement')
-      out.push({ id: n, events: ev, legs, warnings, title, final, rest, ...summarize(legs, c) })
+      out.push({
+        id: n,
+        events: ev,
+        lesson: biomes[lesson],
+        legs,
+        warnings,
+        title,
+        final,
+        rest,
+        ...summarize(legs, c),
+      })
     }
     return out
   }
@@ -395,8 +425,16 @@ const studio = (() => {
       const a = rows[i - 1],
         b = rows[i]
       const delta = ((b.difficulty - a.difficulty) / Math.max(1, a.difficulty)) * 100
-      if (delta < -c.drop || delta > c.rise)
-        b.warnings.push('Défi global ' + (delta > 0 ? '+' : '') + delta.toFixed(1) + ' %')
+      if (delta < -c.drop || delta > c.rise) {
+        const planned =
+          b.id === 166 &&
+          b.events.includes('school') &&
+          a.difficulty === 96 &&
+          b.difficulty === 86 &&
+          b.legs.some((l) => l.room === 'school' && l.biome === 'city')
+        const label = planned ? 'Respiration validée · École' : 'Défi global'
+        b.warnings.push(label + ' ' + (delta > 0 ? '+' : '') + delta.toFixed(1) + ' %')
+      }
       if (Math.max(...b.legs.map((l) => l.moves)) < Math.max(...a.legs.map((l) => l.moves)) * 0.7)
         b.warnings.push('Grille la plus longue en baisse de plus de 30 %')
     }
@@ -404,11 +442,12 @@ const studio = (() => {
   }
   const variant = () => {
     const c = base()
-    Object.assign(c.dates, { tunnel: 47, raft: 87, one: 127 })
+    for (const [arrival, rule] of arrivals) c.dates[rule] = c.dates[arrival]
     return { ...c, carry: 85, dip: 5, peak: 80, density: 10 }
   }
   return {
     variant,
+    arrivals,
     base,
     names,
     groups,

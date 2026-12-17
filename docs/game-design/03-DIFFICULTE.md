@@ -47,9 +47,13 @@ Les deux indices utilisent des échelles différentes. La chute 76 → 32 sur la
 
 1. Interpoler linéairement les points (niveau, défi) suivants — (1, 5), (45, 50), (90, 65), (135, 80), (165, 90), (180, 100).
 2. À l’ouverture de la forêt, de la rivière et de la ville, soustraire respectivement 20, 26 et 30 points au nouveau biome. Cette réduction disparaît linéairement en 54 niveaux. Le transfert des acquis la réduit encore. À 85 % de transfert il reste 3 points de baisse initiale en forêt.
-3. Ajouter l’ajustement manuel global. Appliquer en priorité +7 % aux synthèses, sinon la baisse de découverte sur toutes les étapes du jour, sinon −6 % tous les douze niveaux par défaut. Arrondir entre 1 et 100. Une cible imposée manuellement remplace le résultat pour la grille.
+3. Ajouter l’ajustement manuel global. Appliquer en priorité +7 % aux synthèses, sinon la baisse de découverte sur les étapes concernées, sinon −6 % tous les douze niveaux par défaut. Arrondir entre 1 et 100. Une cible imposée manuellement remplace le résultat pour la grille.
 4. Estimer un budget de glissades par grille, arrondi de 2 + 0,16 × cible. Agréger les défis avec la même règle de pic que pour la référence. Le doublement de longueur ne double jamais mécaniquement ce défi.
 5. Signaler par défaut une baisse globale supérieure à 10 %, une hausse supérieure à 25 %, une chute de plus de 30 % de la plus longue grille ou un défi d’au moins 45 avec moins de deux familles spéciales. Les deux premiers seuils sont réglables. Les pourcentages se calculent par rapport au niveau précédent.
+
+**Arrivées dans B** · Le modèle regroupe l’arrivée et sa règle locale en une seule leçon (premier bus et tunnel, rivière et radeau, ville et sens unique). Lorsqu’elles coïncident, la baisse d’apprentissage de 5 % concerne uniquement la nouvelle grille. Les étapes déjà connues suivent leur progression habituelle. Toute autre découverte continue à alléger la journée entière. Une troisième nouveauté simultanée déclenche toujours une alerte.
+
+**École** · Le passage de 96 à 86 au niveau 166 reste visible avec la mention « Respiration validée ». Le seuil de 10 % reste inchangé. Si les scores de cette transition changent ou que la visite est déplacée, le diagnostic ordinaire s’applique.
 
 L’objectif de difficulté et la sélection de règles sont deux propositions indépendantes. Une cible élevée ne prouve ni richesse ni faisabilité. Les alertes rendent visibles certains écarts. Les anciens poids proposés pour l’anticipation et l’originalité sont suspendus jusqu’à disposer de mesures fiables.
 

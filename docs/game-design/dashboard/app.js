@@ -58,14 +58,24 @@ function validate(c) {
   }
   return clean
 }
-function parse(s) {
+function parse(s, local = false) {
   const data = JSON.parse(s)
-  return { A: validate(data.A), B: validate(data.B) }
+  const A = validate(data.A),
+    B = validate(data.B)
+  // Upgrade the old local preset once. Explicit JSON imports stay faithful to their file.
+  if (local && !data.version) {
+    const d = B.dates
+    for (const [arrival, rule] of studio.arrivals) {
+      const day = dates[arrival]
+      if (d[arrival] === day && d[rule] === day + 1) d[rule] = day
+    }
+  }
+  return { A, B }
 }
 let configs = { A: base(), B: studio.variant() },
   page = 'curve',
-  mode = 'live',
-  n = 77
+  mode = 'B',
+  n = 46
 let rows,
   other,
   config,
@@ -76,13 +86,13 @@ let rows,
   persist = true
 try {
   const saved = localStorage.getItem(storage)
-  if (saved) configs = parse(saved)
+  if (saved) configs = parse(saved, true)
 } catch {
   persist = false
 }
 function save() {
   try {
-    localStorage.setItem(storage, JSON.stringify(configs))
+    localStorage.setItem(storage, JSON.stringify({ version: 2, ...configs }))
     persist = true
   } catch {
     persist = false
@@ -147,7 +157,7 @@ function overview() {
       rows.reduce((s, r) => s + r.moves, 0).toLocaleString('fr-FR'),
       'hors intérieurs',
     ],
-    ['Niveaux à examiner', rows.filter((r) => r.warnings.length).length, 'rythme et cohérence'],
+    ['Niveaux signalés', rows.filter((r) => r.warnings.length).length, 'rythme et cohérence'],
   ]
   $('#stats').innerHTML = cards
     .map(
@@ -157,7 +167,7 @@ function overview() {
     .join('')
   const alerts = rows.filter((r) => r.warnings.length)
   $('#alert').disabled = !alerts.length
-  $('#diagnostic').textContent = 'Points à examiner · ' + alerts.length + ' niveaux'
+  $('#diagnostic').textContent = 'Niveaux signalés · ' + alerts.length
   $('#warnings').innerHTML = alerts
     .map(
       (r) =>
@@ -273,13 +283,17 @@ function focusLevel() {
   $('#cursor').value = $('#level').value = n
   $('#alert').textContent = 'Alerte suivante'
   chart()
-  const description = r.events.includes('choice')
-    ? 'Deux destinations envisagées · la branche Forêt est illustrée, la branche Rivière reste à résoudre.'
-    : r.events.some((k) => ['key', 'remote'].includes(k))
-      ? 'Dépendance entre grilles · optimum du trajet à vérifier.'
-      : r.events.includes('exit')
-        ? 'Sortie alternative à vérifier dans le village.'
-        : ''
+  const description = r.lesson
+    ? 'Une seule leçon en ' +
+      names[r.lesson].toLowerCase() +
+      ' · La baisse de découverte s’applique uniquement à la nouvelle grille.'
+    : r.events.includes('choice')
+      ? 'Deux destinations envisagées · la branche Forêt est illustrée, la branche Rivière reste à résoudre.'
+      : r.events.some((k) => ['key', 'remote'].includes(k))
+        ? 'Dépendance entre grilles · optimum du trajet à vérifier.'
+        : r.events.includes('exit')
+          ? 'Sortie alternative à vérifier dans le village.'
+          : ''
   $('#detail').innerHTML =
     `<div class="line"><h2>${r.title}</h2><div>${chip((live ? 'Défi ' : 'Cible ') + r.difficulty + '/100')}${chip((live ? 'Richesse ' : 'Potentiel ') + r.richness + '/100')}${chip(r.moves + ' glissades')}</div></div>
  <p>${prev ? 'N° ' + (n - 1) + ' → ' + n + ' · Défi ' + prev.difficulty + ' → ' + r.difficulty + ' · Glissades par grille ' + prev.legs.map((l) => l.moves).join(' + ') + ' → ' + r.legs.map((l) => l.moves).join(' + ') : 'Début de campagne'}${live ? ' · Ancien indice ' + r.legacy : ''}</p>
@@ -619,14 +633,14 @@ function settings() {
  <div class="paper" id="formula"><h2>Comment lire les chiffres</h2>
  <p><b>Défi du jeu actuel.</b> Chaque composante est ramenée sur 100 avec un plafond de 12 choix, 20 détours, 6 coups de pénalité moyenne plafonnée, 6 changements d’état et 20 glissades. L’indice est une estimation algorithmique. L’anticipation humaine reste à mesurer.</p>
  <p><b>Défi du trajet.</b> Le poids du pic combine la grille la plus difficile avec la moyenne des principales. À 60 %, deux grilles à 40 valent 40. Une grille à 80 et une à 40 donnent 72. Les intérieurs restent séparés.</p>
- <p><b>Scénarios.</b> Chaque biome suit une cible progressive. Une découverte réduit la cible du jour. Les glissades visées sont un budget indicatif de 2 + 0,16 × défi par grille. Les combinaisons proposées ne sont pas des tracés résolus.</p>
+ <p><b>Scénarios.</b> Chaque biome suit une cible progressive. Quand le biome et sa première règle arrivent ensemble, seule la nouvelle grille bénéficie de la baisse de découverte. Les glissades visées sont un budget indicatif de 2 + 0,16 × défi par grille. Les combinaisons proposées ne sont pas des tracés résolus.</p>
  <p><b>Richesse actuelle.</b> Diversité (30), relations observées (35), chaîne au sein d’une glissade (20) et réutilisation (15). <b>Potentiel futur.</b> Diversité (40) et paires fortes (60). Les deux mesures ne sont pas directement comparables.</p>
  <p>Les réglages de rythme se répercutent sur la projection. Les curseurs de poids recalculent seulement les indices des puzzles existants. <a href="../03-DIFFICULTE.md">Consulter le modèle détaillé</a></p></div>`
   function benchmark() {
     const r = studio.actual(reference, config)
     const p = studio.diagnose(studio.plan(config), config)
     $('#benchmark').innerHTML =
-      `<p class="ok">Référence 76 → 77 · ${r[75].difficulty} → ${r[76].difficulty} / 100</p><p>Projection · ${p.flatMap((r) => r.legs).length} grilles · ${p.filter((r) => r.warnings.length).length} niveaux à examiner</p>`
+      `<p class="ok">Référence 76 → 77 · ${r[75].difficulty} → ${r[76].difficulty} / 100</p><p>Projection · ${p.flatMap((r) => r.legs).length} grilles · Niveaux signalés · ${p.filter((r) => r.warnings.length).length}</p>`
   }
   benchmark()
   all('[data-setting]').forEach(

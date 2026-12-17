@@ -81,12 +81,74 @@ try {
   )
   assert.deepEqual(variants, [
     [180, 324, 40, 38, [54, 43, 31], [], true],
-    [180, 348, 40, 4, [54, 48, 45], [], true],
+    [180, 348, 40, 1, [54, 50, 48], [], true],
   ])
-  await click('[data-mode="B"]')
+  assert.equal(await p.inputValue('#level'), '46')
+  assert.match(await p.innerText('#detail'), /Une seule leçon en forêt/)
+  const review = await p.evaluate(() => {
+    const c = studio.variant()
+    const original = structuredClone(c)
+    Object.assign(original.dates, { tunnel: 47, raft: 87, one: 127 })
+    const before = studio.plan(original)
+    const after = studio.diagnose(studio.plan(c), c)
+    const itinerary = (r) => r.legs.map((l) => [l.biome, l.room])
+    const custom = studio.variant()
+    custom.dates.plate = 46
+    const manual = studio.variant()
+    manual.overrides['46-1'] = { tags: ['snow'], target: 45 }
+    const changed = studio.variant()
+    changed.dip = 12
+    return {
+      sameTrips: JSON.stringify(before.map(itinerary)) === JSON.stringify(after.map(itinerary)),
+      changedTargets: after.filter((r, i) => r.difficulty !== before[i].difficulty).map((r) => r.id),
+      lessons: after
+        .filter((r) => r.lesson)
+        .map((r) => [r.id, r.lesson, r.legs.find((l) => l.biome === r.lesson).tags, r.difficulty]),
+      breakDay: after.slice(164, 167).map((r) => r.difficulty),
+      conflict: studio.plan(custom)[45].warnings,
+      missing: studio.plan(manual)[45].warnings,
+      changedBreak: studio.diagnose(studio.plan(changed), changed)[165].warnings,
+    }
+  })
+  assert.equal(review.sameTrips, true)
+  assert.deepEqual(review.changedTargets, [46, 47, 86, 87, 126, 127])
+  assert.deepEqual(review.lessons, [
+    [46, 'forest', ['tunnel', 'snow'], 50],
+    [86, 'river', ['raft', 'snow'], 62],
+    [126, 'city', ['one', 'snow'], 76],
+  ])
+  assert.deepEqual(review.breakDay, [96, 86, 91])
+  assert.ok(review.conflict.includes('Plusieurs découvertes le même jour'))
+  assert.ok(review.missing.includes('Introduction absente · Tunnel'))
+  assert.match(review.changedBreak.join(' '), /Défi global/)
+  await p.evaluate(() => {
+    const previous = studio.variant()
+    Object.assign(previous.dates, { tunnel: 47, raft: 87, one: 127 })
+    previous.gap = 20
+    localStorage.setItem(storage, JSON.stringify({ A: studio.base(), B: previous }))
+  })
+  await p.reload()
+  assert.deepEqual(
+    await p.evaluate(() => [
+      configs.B.dates.tunnel,
+      configs.B.dates.raft,
+      configs.B.dates.one,
+      configs.B.gap,
+    ]),
+    [46, 86, 126, 20],
+  )
   await click('[data-page="calendar"]')
   await p.check('#only')
-  assert.deepEqual(await p.locator('.timeline button').allTextContents(), ['46', '86', '126', '166'])
+  assert.deepEqual(await p.locator('.timeline button').allTextContents(), ['166'])
+  assert.match(await p.innerText('.timeline'), /Respiration validée/)
+  await click('#dates summary')
+  await set('[data-date=tunnel]', 47)
+  await p.reload()
+  assert.equal(await p.evaluate(() => configs.B.dates.tunnel), 47)
+  await click('nav [data-page=settings]')
+  p.once('dialog', (dialog) => dialog.accept())
+  await click('#reset')
+  assert.equal(await p.evaluate(() => configs.B.dates.tunnel), 46)
   await click('[data-page=curve]')
   await click('#jump')
   await p.locator('[data-step="0"]').press('End')
@@ -114,7 +176,11 @@ try {
   await p.reload()
   assert.equal(await p.evaluate(() => configs.A.peak), 100)
   assert.equal(await p.evaluate(() => configs.B.peak), 80)
-  for (const [mode, name, count] of [['live', 'csv', 225], ['B', 'csv', 349], ['A', 'json', 0]]) {
+  for (const [mode, name, count] of [
+    ['live', 'csv', 225],
+    ['B', 'csv', 349],
+    ['A', 'json', 0],
+  ]) {
     await click('[data-mode="' + mode + '"]')
     await click('#export')
     const [d] = await Promise.all([p.waitForEvent('download'), click('#' + name)])

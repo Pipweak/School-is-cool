@@ -10,6 +10,7 @@
 | Histoire | Une journée par niveau, une géographie cohérente et de petites missions narratives. |
 | Campagne | Cible de **180 niveaux**. Village → Forêt → Rivière → Ville → École. L’école est la destination finale. |
 | Difficulté | Distinguer difficulté intellectuelle, richesse et longueur. Progression cumulative avec respirations. Baisse indicative de 5 à 10 % lors d’une découverte, à calibrer. |
+| Scénario B | Retenir B. Introduire le tunnel dès la forêt au 46, le radeau dès la rivière au 86 et le sens unique dès la ville au 126. Conserver la respiration du 166 pour la première visite de l’école. |
 | Continuité | Faire évoluer les biomes déjà connus et réutiliser les acquis. Introduire progressivement les grilles supplémentaires. |
 | Identité | Petit socle global, majorité de règles propres aux biomes. Une différence graphique seule ne constitue aucune nouvelle mécanique. |
 | Voyage | Un biome par grille principale. Chaque transition principale change de biome et possède une raison géographique. |
@@ -24,9 +25,9 @@
 
 - [Catalogue après audit](02-MECANIQUES.md) et [interactions](08-INTERACTIONS.md) — la sélection de trois règles communes et dix-huit locales est la base de travail. Les détails de collision, les variantes de circulation et les notes par paire restent à tester.
 - [Difficulté](03-DIFFICULTE.md) — normalisation, pondérations, seuils locaux, équilibre entre anticipation et temps réel. Les durées dépendent du joueur.
-- [Campagne](04-CAMPAGNE.md) — limites des actes, jalons précis, fréquence des trajets, nombre de grilles et répartition des visites.
+- [Campagne](04-CAMPAGNE.md) — limites des actes, autres jalons, fréquence des trajets, nombre de grilles et répartition des visites.
 - [Aventure](05-AVENTURE.md) — emplacement du café et de mamie, missions, bulles, états persistants, règles de reprise et récompenses.
-- [Simulation](07-DASHBOARD.md) — comparer A et B, examiner les quatre alertes de B. Ces réglages restent des propositions.
+- [Simulation](07-DASHBOARD.md) — vérifier en jeu l’effet de la baisse d’apprentissage limitée à la grille d’arrivée. Les valeurs simulées restent à calibrer.
 
 ## Reporté ou écarté
 
@@ -39,7 +40,7 @@
 
 ## Suite proposée
 
-1. Examiner les niveaux 46, 86, 126 et 166 de B. Comparer le contenu de chaque grille avec la cible annoncée.
+1. Vérifier sur les futurs tracés des niveaux 46, 86 et 126 que la règle locale est utile dès la première grille du biome. Conserver la respiration du 166.
 2. Tester une seule différence à la fois en copiant un scénario dans l’autre. Exporter les réglages retenus avant de les modifier.
 3. Avant toute production, vérifier sur quelques tracés que les interactions sont nécessaires, que les règles se comprennent et que les erreurs se rattrapent.
 
