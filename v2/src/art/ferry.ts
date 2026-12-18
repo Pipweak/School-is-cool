@@ -47,8 +47,8 @@ function thinIceRow(ctx: Context, spans: Span[], y: number, center: number) {
   }
 }
 
-// Extra glints in the wider pools of raft-86, clear of both landings.
-const poolGlints = [
+// Keep the hand-placed highlights in the introductory river.
+const introGlints = [
   [84, 30],
   [139, 29],
   [149, 125],
@@ -61,13 +61,15 @@ const poolGlints = [
   [111, 25],
 ]
 
-function reflections(ctx: Context, ms: number, center: number, height: number) {
+function reflections(ctx: Context, ms: number, centers: number[], poolGlints: number[][], water?: Path2D) {
+  const height = centers.length
   const { r } = painter(ctx)
   const cycle = ms / 2400
   const blue = '#4195c3'
   const sky = '#56b6de'
   const cyan = '#7bddf2'
   ctx.save()
+  if (water) ctx.clip(water)
   for (let i = 0; i < poolGlints.length; i++) {
     const [px, py] = poolGlints[i]
     const phase = (cycle + 0.37 * i) % 1
@@ -84,7 +86,9 @@ function reflections(ctx: Context, ms: number, center: number, height: number) {
     const phase = (i * 0.618034 + cycle) % 1
     const y = Math.round(rim + ((i * 37 + 15) % height) + (phase - 0.5) * 21)
     if (y < rim + 4 || y > rim + height - 5) continue
-    const x = Math.round(center + ((i * 17 + 3) % 21) - 10 + Math.sin(i + phase * 2 * Math.PI) * 1.5)
+    const x = Math.round(
+      centers[y - rim] + ((i * 17 + 3) % 21) - 10 + Math.sin(i + phase * 2 * Math.PI) * 1.5,
+    )
     const pulse = Math.sin(phase * Math.PI)
     ctx.globalAlpha = Math.min(1, phase * 6, (1 - phase) * 6, (y - rim - 3) / 5, (rim + height - 4 - y) / 5)
     const width = Math.max(1, Math.round(((i % 4) + 3) * pulse))
@@ -107,53 +111,50 @@ function reflections(ctx: Context, ms: number, center: number, height: number) {
 // Paint the channel in one pass. The flecks follow the current, not the grid.
 export function riverChannel(ctx: Context, level: Level) {
   const { r, box } = painter(ctx)
-  const thinIce = level.key === 'raft-86'
+  const intro = level.id === 86
   const spans = level.rows.map((row) => ({
     left: rim + row.search(/[~F]/) * tile,
     right: rim + (Math.max(row.lastIndexOf('~'), row.lastIndexOf('F')) + 1) * tile,
   }))
   const height = tile * spans.length
   const { left, right, row } = level.ferry!
-  const origin = rim + (left + 0.5) * tile
-  const length = (right - left) * tile
-  const center = (spans[1].left + spans[1].right) / 2
+  const centers: number[] = []
+  const glints = intro ? introGlints : []
+  const water = intro ? undefined : new Path2D()
+  // Track the open water, excluding the timber platforms. Only the drawing
+  // of the first river has a fixed centre line and hand-placed reflections.
+  const stream = level.rows.map((line, i) => {
+    const start = rim + line.indexOf('~') * tile
+    const end = rim + (line.lastIndexOf('~') + 1) * tile
+    if (!intro && end - start >= 2 * tile) {
+      const py = rim + i * tile + 12
+      glints.push([start + 13, py - 1], [end - 13, py + 1])
+    }
+    return { start, end, mid: (start + end) / 2 }
+  })
   for (let y = 0; y < height; y++) {
+    const i = Math.floor(y / tile)
+    const { start, end, mid: axis } = stream[i]
+    const offset = (y % tile) - tile / 2
+    const neighbor = stream[i + Math.sign(offset)] ?? stream[i]
+    const bend = axis + ((neighbor.mid - axis) * Math.abs(offset)) / tile
+    const center = intro ? stream[1].mid : Math.max(start + 12, Math.min(end - 12, bend))
+    centers.push(center)
+    if (water) {
+      const nearEdge = Math.abs(offset) > 4
+      const min = nearEdge ? Math.max(start, neighbor.start) : start
+      const max = nearEdge ? Math.min(end, neighbor.end) : end
+      water.rect(min + 8, rim + y, max - min - 16, 1)
+    }
     const { left, right } = spans[Math.floor(y / tile)]
     const inset = Math.round(Math.sin(y / 13) * 3)
     // Keep the deep current continuous as the banks widen around the landing.
     const mid = center + Math.round(5 * Math.sin(y / 19) + 2 * Math.sin(y / 7))
     r('#207cbd', left, rim + y, right - left)
     r('#196aab', left + 7 + inset, rim + y, right - left - 14)
-    r(deep, mid - 9 + inset, rim + y, 17)
-    if (thinIce) {
-      thinIceRow(ctx, spans, y, center)
-      continue
-    }
-    for (const side of [-1, 1]) {
-      const bank = side === 1 ? left : right - 1
-      const lip = 3 + Math.round(Math.sin(y / 6 + side) + Math.cos(y / 3) + Math.sin(y * 1.3) * 0.6)
-      const strip = (color: string, width: number) =>
-        r(color, bank - (side === 1 ? 0 : width - 1), rim + y, width)
-      strip('#17477c', lip + 4)
-      strip(p.water, lip + 2)
-      strip(p.aqua, lip + 1)
-      strip(y % 13 < 8 ? p.snow : p.glint, lip)
-    }
-  }
-  for (let i = 1; !thinIce && i < spans.length; i++) {
-    for (const side of ['left', 'right'] as const) {
-      const a = spans[i - 1][side],
-        b = spans[i][side]
-      const width = Math.abs(b - a)
-      if (!width) continue
-      const top = side === 'left' ? b < a : b > a
-      const x = Math.min(a, b),
-        y = rim + tile * i
-      r(p.forest, x, top ? y : y - 4, width, 4)
-      r(p.aqua, x, top ? y : y - 3, width, 3)
-      r(p.snow, x, top ? y : y - 1, width)
-      r(p.glint, x + 3, top ? y + 1 : y - 2, 8)
-    }
+    const from = Math.max(start + 3, mid - 9 + inset)
+    r(deep, from, rim + y, Math.min(end - 3, mid + 8 + inset) - from)
+    thinIceRow(ctx, spans, y, center)
   }
   // The two fixed timber landings remain visible while the raft is away.
   for (const col of [left, right]) {
@@ -176,25 +177,7 @@ export function riverChannel(ctx: Context, level: Level) {
       r(p.ice, post - 1, y + dy - 1, 3)
     }
   }
-  return (target: Context, ms: number) => {
-    if (thinIce) return reflections(target, ms, center, height)
-    const { r, box } = painter(target)
-    for (let i = 0; i < 95; i++) {
-      const y = (i * 47 + Math.floor(ms / (64 + 13 * (i % 4)))) % height
-      const { left, right } = spans[Math.floor(y / tile)]
-      const x = origin + ((i * 31) % length)
-      if (y < 3 || y > height - 4 || x < left + 7 || x > right - 12) continue
-      if (Math.abs(y - (row + 0.5) * tile) < 14 && (x < left + tile || x > right - tile - 6)) continue
-      if (i % 13 === 0) {
-        box(p.seam, x - 2, rim + y - 1, 7, 4)
-        r(p.glint, x - 1, rim + y - 1, 5, 2)
-        r(p.snow, x, rim + y - 2, 3)
-      } else {
-        r(i % 4 ? p.deep : surf, x, rim + y, 2 + (i % 5))
-        if (i % 3 === 0) r(p.water, x + 2, rim + y + 1, 2)
-      }
-    }
-  }
+  return (target: Context, ms: number) => reflections(target, ms, centers, glints, water)
 }
 
 export function timberRaft(ctx: Context, x: number, y: number, clock: number, wake = 0) {

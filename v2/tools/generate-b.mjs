@@ -363,12 +363,14 @@ function worker() {
 function main() {
   const ids = opt('ids', '').split(',').map(Number)
   const specific = opt('legs', '').split(',')
+  const boards = existsSync(output) ? JSON.parse(readFileSync(output, 'utf-8')) : days.map(() => [])
   const picks = days
     .flatMap((r) => r.legs.map((_, j) => ({ id: r.id, j })))
+    // Preserve continuous channels. The generic generator scatters two independent F tiles.
+    .filter(({ id, j }) => !boards[id - 1][j]?.ferry)
     .filter(({ id, j }) => (!ids[0] || ids.includes(id)) && (!specific[0] || specific.includes(id + '.' + j)))
   if (specific[0])
     picks.sort((a, b) => specific.indexOf(a.id + '.' + a.j) - specific.indexOf(b.id + '.' + b.j))
-  const boards = existsSync(output) ? JSON.parse(readFileSync(output, 'utf-8')) : days.map(() => [])
   for (const t of picks) t.previous = boards[t.id - 1][t.j]
   let finished = 0
   const start = Date.now()

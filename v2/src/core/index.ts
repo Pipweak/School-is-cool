@@ -103,7 +103,13 @@ export function initial(level: Level): State {
   if (layout.includes('f')) state.fox = layout.indexOf('f')
   if (layout.includes('I')) state.ice = layout.indexOf('I')
   if (layout.includes('T')) state.twin = layout.indexOf('T')
+  // The raft always waits on Mika's starting bank, independently of basin levels.
+  if (level.ferry && state.x < level.rows[state.y].indexOf('~')) state.bits |= BITS.raft
   return state
+}
+
+function advanceTide(bits: number) {
+  return bits + (tidePhase(bits) === 5 ? -5 : 1) * BITS.tide
 }
 
 /** The only movement rule used by gameplay, search, replay and hints. */
@@ -123,6 +129,7 @@ function slide(level: Level, state: State, dir: Dir, board: ReturnType<typeof ru
       for (let x = start + dx; x > ferry.left && x < ferry.right; x += dx)
         path.push({ x, y: ferry.row, bits: state.bits, tile: '~' })
       const next = { ...state, x: end, bits: state.bits ^ BITS.raft }
+      if (board.tide) next.bits = advanceTide(next.bits)
       path.push({ x: end, y: ferry.row, bits: next.bits, tile: 'F' })
       return { accepted: true, sailing: true, path, state: next, stop: 'wall' }
     }
@@ -312,7 +319,7 @@ function glide(
   }
   if (level.rows[y][x] === 'L') return { ...reject('blocked'), refusal: 'lightStop' }
   if (board.tide) {
-    bits += (tidePhase(bits) === 5 ? -5 : 1) * BITS.tide
+    bits = advanceTide(bits)
     if (level.rows[y][x] === 'z' && tidePhase(bits) >= 3)
       return { ...reject('blocked'), refusal: 'tideRising' }
   }
@@ -502,6 +509,25 @@ export function validate(level: Level): void {
   if (level.ferry) {
     const { row, left, right } = level.ferry
     if (!/^F~+F$/.test(rows[row]?.slice(left, right + 1) ?? '')) throw Error('Invalid ferry channel')
+    // A continuous waterway keeps the two banks separate, even at bends.
+    let previous = rows[0]
+    for (const line of rows) {
+      const start = line.indexOf('~')
+      const end = line.lastIndexOf('~')
+      if (
+        start < 0 ||
+        !/^~+$/.test(line.slice(start, end + 1)) ||
+        previous.indexOf('~') > end ||
+        previous.lastIndexOf('~') < start
+      )
+        throw Error('Disconnected ferry channel')
+      previous = line
+    }
+    const onLeft = (tile: string) => {
+      const line = rows.find((line) => line.includes(tile))!
+      return line.indexOf(tile) < line.indexOf('~')
+    }
+    if (onLeft('S') === onLeft('G')) throw Error('Expected a crossing between opposite banks')
   }
   for (const tile of '!X=fIT|E') {
     if (board.indexOf(tile) !== board.lastIndexOf(tile)) throw Error('Duplicate stateful tile ' + tile)

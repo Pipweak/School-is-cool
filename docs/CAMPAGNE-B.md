@@ -10,11 +10,13 @@ Le jeu reconstitue les étapes précédentes avec leur solution minimale. Le com
 
 Les essais restent en mémoire, sans lecture ni écriture de la sauvegarde habituelle. **Jeu normal** quitte le debug. Ce mode est réservé au serveur de développement sur la machine locale et exclu de la version de production.
 
-### Prototype du radeau · niveau 86
+### Radeau · 71 grilles Rivière
 
-[Ouvrir directement la rivière](http://127.0.0.1:4173/?debug=86&board=raft-86) ou choisir **Tester le prototype du radeau** dans [l’Atlas du 86](http://127.0.0.1:4173/atlas.html?level=86). Les 12 glissades de la forêt sont déjà comptées. La rivière en demande 11 au minimum.
+Le jeu et l’Atlas utilisent les mêmes tracés avec les bordures **Banquise fine** et les reflets. Choisir **Jouer la traversée** dans l’Atlas, y compris sur la [ligne B du 162](http://127.0.0.1:4173/atlas.html?level=162). Le [lien direct du 86](http://127.0.0.1:4173/?debug=86&board=raft-86) reste valable. Les 12 glissades de la forêt sont déjà comptées et la rivière en demande 11 au minimum.
 
-Mika s’arrête au ponton. Une commande vers l’autre rive déclenche la traversée et coûte une glissade. À l’arrivée, le radeau reste sur place jusqu’au retour. **Annuler** rétablit les positions de Mika et du radeau. La campagne normale conserve la grille d’origine pendant cet essai.
+Le radeau attend Mika sur sa rive de départ. Mika s’arrête au ponton. Une commande vers l’autre rive déclenche la traversée et coûte une glissade, quelle que soit la largeur du chenal. La marée avance alors d’un coup. Le radeau reste au ponton d’arrivée jusqu’au retour. **Annuler** rétablit les positions et la phase de marée.
+
+Au 86, la leçon de traversée apparaît à l’embarquement. Les autres introductions restent propres aux niveaux 106 (glace flottante), 122 (marée), 141 (bassins) et 146 (écluse). Au 154, essayer ← ↑ ↓ dès l’arrivée pour vérifier le refus d’un arrêt quand la marée monte.
 
 ## Progression jouable
 
@@ -75,7 +77,7 @@ Les leçons d’une même journée sont mémorisées séparément par grille. Le
 
 Depuis `v2`, lancer `npm run audit:levels -- 65` pour afficher les tracés, les solutions et le résultat du retrait de chaque obstacle. Pour voir les deux lignes de bus, remplacer 65 par 162. Le build vérifie la structure, les cibles et l’unicité de la solution minimale de chaque grille.
 
-Les 238 meubles des intérieurs ont chacun un effet sur le minimum. Aucune pièce ne comporte d’impasse. Sur 47 grilles principales ou alternatives, certaines configurations théoriques empêcheraient de finir. Le jeu refuse une glissade qui mènerait à une telle configuration, sans décompter de coup. Le bandeau conserve les objectifs et indique les directions qui permettent encore de finir, détours compris.
+Les 238 meubles des intérieurs ont chacun un effet sur le minimum. Aucune pièce ne comporte d’impasse. Sur les grilles Rivière, seuls les niveaux 151 et 154 ont encore des configurations théoriques qui empêcheraient de finir. Le jeu refuse une glissade qui mènerait à une telle configuration, sans décompter de coup. Le bandeau conserve les objectifs et indique les directions qui permettent encore de finir, détours compris.
 
 Le [dashboard](game-design/dashboard/index.html) conserve la référence à 150 niveaux et les deux simulations. Les principales de B sont à une glissade ou moins de leur cible. Le solveur vérifie les déplacements en supposant que le joueur peut attendre le vert. La difficulté ressentie et la lisibilité en conditions réelles restent à évaluer avec des joueurs.
 

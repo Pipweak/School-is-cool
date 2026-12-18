@@ -1,12 +1,13 @@
 import { fresh, replayTrip, visitFor } from '../src/app/save'
 import type { Level } from '../src/contracts'
 import { initial, simulateMove, solve } from '../src/core'
-import { withRaft86 } from './raft86'
 
 // Build a real resume point so undo, visits and return trips use the normal session.
 export function debugSave(levels: Level[], params: URLSearchParams) {
   const first = levels[Number(params.get('debug')) - 1] ?? levels[0]
-  const key = params.get('board')
+  const board = params.get('board')
+  // Keep the original shared preview link working after the campaign migration.
+  const key = board === 'raft-86' && first.id === 86 ? first.next?.key : board
   const save = fresh()
   save.settings.lang = 'fr'
   save.id = first.id
@@ -37,11 +38,8 @@ export function debugSave(levels: Level[], params: URLSearchParams) {
   return save
 }
 
-export function debugGame(campaign: Level[]) {
+export function debugGame(levels: Level[]) {
   const params = new URLSearchParams(location.search)
-  const levels = params.get('debug') === '86' ? withRaft86(campaign) : campaign
-  if (levels !== campaign && params.get('board') === campaign[85].next?.key)
-    params.set('board', levels[85].next!.key!)
   const save = debugSave(levels, params)
   const bar = document.createElement('nav')
   bar.className = 'debug-bar'

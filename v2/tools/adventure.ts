@@ -25,23 +25,33 @@ export function review(board: Level) {
   }
   const removal = [...tiles].flatMap((tile, i) => {
     if ('.SG'.includes(tile)) return []
+    // The continuous waterway is terrain, checked by validate. Test the two
+    // docks as one crossing by leaving the river in place without the boat.
+    if (board.ferry && (tile === '~' || (tile === 'F' && i !== tiles.indexOf('F')))) return []
     const y = Math.floor(i / board.rows.length),
       x = i % board.rows.length
     const rows = [...board.rows]
     rows[y] = rows[y].slice(0, x) + '.' + rows[y].slice(x + 1)
-    const variant = { ...board, rows }
+    const variant =
+      board.ferry && tile === 'F'
+        ? { ...board, ferry: undefined, rows: board.rows.map((line) => line.replaceAll('F', '~')) }
+        : { ...board, rows }
     const alternate = solve(variant)
+    const samePath = alternate?.length === moves.length && alternate.every((d, j) => moves[j] === d)
+    const options = samePath ? analyze(variant) : undefined
     const effect = !alternate
       ? 'required'
       : alternate.length !== moves.length
         ? 'distance'
-        : alternate.some((d, j) => moves[j] !== d)
+        : !samePath
           ? 'route'
-          : analyze(variant).optimalRoutes !== stats.optimalRoutes
+          : options?.optimalRoutes !== stats.optimalRoutes
             ? 'choice'
-            : 'KLE'.includes(tile) && visited.has(i)
-              ? 'crossing'
-              : 'none'
+            : board.ferry && tile === '#' && options.reachable > stats.reachable
+              ? 'detour'
+              : 'KLE'.includes(tile) && visited.has(i)
+                ? 'crossing'
+                : 'none'
     return [{ tile, x: x + 1, y: y + 1, without: alternate?.length, effect }]
   })
   return { stats, removal, moves }

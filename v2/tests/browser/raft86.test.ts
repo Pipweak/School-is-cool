@@ -1,14 +1,39 @@
 import { expect, test, vi } from 'vitest'
 import { fresh } from '../../src/app/save'
+import { board } from '../../src/art/landscape'
 import { ink, rim, surface, tile } from '../../src/art/pixels'
+import type { Level } from '../../src/contracts'
 import { initial, simulateMove } from '../../src/core'
 import { presentation } from '../../src/game/presentation'
 import { levels } from '../../src/levels'
-import { withRaft86 } from '../../tools/raft86'
 
-const river = withRaft86(levels)[85].next!
+const river = levels[85].next!
 const start = { ...initial(river), x: 6, y: 4 }
 const move = simulateMove(river, start, 'left')
+
+test('reflections follow each channel without spilling onto the ice or docks', () => {
+  for (const day of levels) {
+    for (let leg: Level | undefined = day; leg; leg = leg.next) {
+      const level = leg.alternate ?? leg
+      if (!level.ferry) continue
+      const rink = board(level)
+      const overlay = surface(rink.size)
+      for (const ms of [0, 600, 1200, 1800]) rink.current!(overlay, ms)
+      const pixels = overlay.getImageData(0, 0, rink.size, rink.size).data
+      let glints = 0
+      for (let i = 3; i < pixels.length; i += 4) {
+        if (!pixels[i]) continue
+        const pixel = (i - 3) / 4
+        const x = Math.floor(((pixel % rink.size) - rim) / tile)
+        const y = Math.floor((Math.floor(pixel / rink.size) - rim) / tile)
+        if (level.rows[y]?.[x] !== '~') throw Error(`Stray reflection on day ${day.id} at ${x},${y}`)
+        glints++
+      }
+      expect(glints).toBeGreaterThan(0)
+      expect(overlay.globalAlpha).toBe(1)
+    }
+  }
+})
 
 test.each([false, true])('Mika and the raft stay together on the river (reduced motion %s)', (reduced) => {
   const ctx = surface(2 * rim + 8 * tile)

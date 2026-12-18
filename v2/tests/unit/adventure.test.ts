@@ -495,8 +495,8 @@ test('stopping on a crossing is explained even at green', () => {
 test('day 154 refuses an unsafe tidal stop without advancing the phase', () => {
   const game = play(154)
   game.advanceUntil((l) => l.biome === 'river')
-  game.dispatch('up')
   game.dispatch('left')
+  game.dispatch('up')
   const state = game.model.state
   game.dispatch('down')
   expect(game.model.warning).toBe('tideRising')

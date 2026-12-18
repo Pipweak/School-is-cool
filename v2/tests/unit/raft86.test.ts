@@ -5,18 +5,14 @@ import { totalMoves } from '../../src/contracts'
 import { BITS, analyze, initial, simulateMove, solve, validate } from '../../src/core'
 import { levels } from '../../src/levels'
 import { debugSave } from '../../tools/debug-game'
-import { withRaft86 } from '../../tools/raft86'
 
-const debug = withRaft86(levels)
-const day = debug[85]
+const day = levels[85]
 const river = day.next!
 const rightBank = { ...initial(river), x: 6, y: 4 }
 const leftBank = { ...rightBank, x: 2, bits: BITS.raft }
 
-it('isolates the prototype and keeps the 23-slide morning and original forest', () => {
-  expect(levels[85].next!.ferry).toBeUndefined()
-  expect(debug.filter((level, i) => level !== levels[i])).toEqual([day])
-  expect(day.rows).toBe(levels[85].rows)
+it('keeps the approved 23-slide morning and its 12-slide forest', () => {
+  expect(day.optimal).toBe(12)
   expect(totalMoves(day)).toBe(23)
   validate(river)
   expect(analyze(river)).toMatchObject({ optimal: 11, optimalRoutes: 1, losing: 0, cycles: 0 })
@@ -47,7 +43,7 @@ it('crosses the three water tiles continuously in both directions and stops on a
 })
 
 it('resumes from the Atlas, offers the crossing hint and replays a single command for the trip', () => {
-  const save = debugSave(debug, new URLSearchParams('debug=86&board=raft-86'))
+  const save = debugSave(levels, new URLSearchParams('debug=86&board=raft-86'))
   expect(replayTrip(day, save.route)?.level).toBe(river)
   const path = solve(river)!
   const route = [...save.route, ...path.slice(0, 7)]

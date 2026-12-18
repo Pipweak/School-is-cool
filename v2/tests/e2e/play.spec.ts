@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { levels } from '../../src/levels'
-import { lessonFor } from '../../src/app/lessons'
+import { atRaft, lessonFor } from '../../src/app/lessons'
 import { visitFor } from '../../src/app/save'
 import { initial, simulateMove, solve } from '../../src/core'
 import { totalMoves, type Level } from '../../src/contracts'
@@ -335,6 +335,7 @@ async function skate(p: Page, level: Level) {
     }
     if (!approached) await p.keyboard.press(key)
     await idle(p)
+    if (atRaft(level, move.state)) await tips(p, 1)
     if (move.stop === 'pickup') {
       await expect(p.locator('#app')).toHaveAttribute('data-room', level.room!)
       // Completed bus legs also have collected badges, nested in the waypoint rail.
@@ -506,6 +507,11 @@ test('bus transition, checkpoint and both restart actions', async ({ page: p }) 
   await action(p, 'restartTrip').click()
   await expect(p.locator('.mission')).toContainText('1/2')
   await expect(p.locator('[data-moves]')).toHaveText('0')
+})
+
+test('the first river teaches boarding and awards three bells after the crossing', async ({ page: p }) => {
+  await resumeAt(p, 86)
+  await finishTrip(p, levels[85])
 })
 
 test('the second bus line stays on the river after reloading', async ({ page: p }) => {

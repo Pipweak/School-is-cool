@@ -334,6 +334,8 @@ function decode(raw: string | null, levels: Level[]) {
           for (let leg: Level | undefined = day; leg; leg = leg.next) {
             for (const board of [leg, leg.alternate, ...Object.values(leg.interiors ?? {})]) {
               if (board?.key && boards.has(board.key)) save.seen.push(board.key)
+              if (board?.ferry && board.key && boards.has(board.key + '-aboard'))
+                save.seen.push(board.key + '-aboard')
             }
           }
         }

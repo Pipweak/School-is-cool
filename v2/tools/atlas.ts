@@ -4,13 +4,11 @@ import { defaults, visitFor } from '../src/app/save'
 import { totalMoves, type Dir, type Level, type Settings } from '../src/contracts'
 import { BITS, initial, roomExit, simulateMove, solve } from '../src/core'
 import { presentation } from '../src/game/presentation'
-import { levels as campaign } from '../src/levels'
-import { withRaft86 } from './raft86'
+import { levels } from '../src/levels'
 import { chapterOf, chapters } from '../src/levels/chapters'
 import { copy } from '../src/ui/text'
 
 const localDebug = import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
-const levels = localDebug ? withRaft86(campaign) : campaign
 const { t, local } = copy('fr')
 const still: Settings = {
   ...defaults(),
@@ -107,7 +105,7 @@ function panel(level: Level, label: string) {
     play.className = 'play'
     play.href = `./?debug=${level.id}&board=${encodeURIComponent(level.key!)}`
     play.textContent = level.ferry
-      ? 'Tester le prototype du radeau'
+      ? 'Jouer la traversée'
       : level.room
         ? 'Jouer dans ce bâtiment'
         : 'Jouer cette étape'

@@ -192,17 +192,17 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     river: [
       tip(
         'S',
-        'Au bord de la rivière',
-        'At the river',
-        'Le bus vient de déposer Mika sur la rive. La glace s’arrête ici… Comment rejoindre l’autre côté ?',
-        'The bus just dropped Mika off by the river. The ice ends here… How can she get across?',
+        'Bienvenue à la rivière !',
+        'Welcome to the river!',
+        'Le bus a déposé Mika sur la rive. Son école est de l’autre côté de l’eau. Comment traverser ?',
+        'The bus dropped Mika off by the river. Her school is on the other bank. How can she get across?',
       ),
       tip(
         'F',
-        'Sur le radeau',
-        'All aboard',
-        'Monte sur le radeau pour traverser. Il reste sur la rive où tu débarques.',
-        'Board the raft to cross. It stays on the shore where you land.',
+        'Le radeau',
+        'The raft',
+        'Un radeau attend Mika au ponton de droite. Aide-la à le rejoindre. Elle s’arrêtera en montant à bord.',
+        'A raft is waiting at the dock on the right. Help Mika reach it. She’ll stop when she steps aboard.',
       ),
     ],
   },
@@ -462,22 +462,6 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
   },
 }
 
-const riverIntro = [
-  tip(
-    'S',
-    'Bienvenue à la rivière !',
-    'Welcome to the river!',
-    'Le bus a déposé Mika sur la rive. Son école est de l’autre côté de l’eau. Comment traverser ?',
-    'The bus dropped Mika off by the river. Her school is on the other bank. How can she get across?',
-  ),
-  tip(
-    'F',
-    'Le radeau',
-    'The raft',
-    'Un radeau attend Mika au ponton de droite. Aide-la à le rejoindre. Elle s’arrêtera en montant à bord.',
-    'A raft is waiting at the dock on the right. Help Mika reach it. She’ll stop when she steps aboard.',
-  ),
-]
 const aboard = [
   tip(
     'F',
@@ -489,18 +473,18 @@ const aboard = [
 ]
 
 export function atRaft(level: Level, pos?: Pos) {
-  return !!level.ferry && pos?.x === level.ferry.right && pos.y === level.ferry.row
+  return level.id === 86 && !!level.ferry && pos?.x === level.ferry.right && pos.y === level.ferry.row
 }
 
 // Older saves mark the whole day by number. New multi-board lessons are
 // remembered separately so the first bus never hides the forest introduction.
 export function lessonKey(level: Level, pos?: Pos) {
-  if (level.ferry) return atRaft(level, pos) ? level.key + '-aboard' : level.key!
+  if (level.id === 86 && level.ferry) return atRaft(level, pos) ? level.key + '-aboard' : level.key!
   return level.key && Object.keys(days[level.id] ?? {}).length > 1 ? level.key : level.id
 }
 
 export function lessonFor(level: Level, pos?: Pos): Lesson[] | undefined {
-  if (level.ferry) return atRaft(level, pos) ? aboard : riverIntro
+  if (atRaft(level, pos)) return aboard
   if (!level.stage) return classic[level.id]
   const place = level.room ?? level.biome
   if (!place) return
