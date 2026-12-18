@@ -142,10 +142,13 @@ export function shopping(ctx: Context, x: number, y: number, symbol: string, ind
   if (symbol === 'c') sprite(mug, paints, x - 8, y - 9)
   if (symbol === 'k') sprite(pastry, paints, x - 9, y - 7)
   if (symbol === 'm') sprite(granny, paints, x - 8, y - 10)
-  if (index >= 0) {
-    box(p.navy, x - 12, y - 12, 8, 9, 2)
-    sprite(numerals[index], paints, x - 10, y - 10)
-  }
+  if (index >= 0) orderBadge(ctx, x, y, index)
+}
+
+export function orderBadge(ctx: Context, x: number, y: number, index: number) {
+  const { box, sprite } = painter(ctx)
+  box(p.navy, x - 12, y - 12, 8, 9, 2)
+  sprite(numerals[index], paints, x - 10, y - 10)
 }
 
 export function tunnel(ctx: Context, x: number, y: number) {

@@ -1,6 +1,6 @@
 import '@fontsource/nunito/latin-800.css'
 import '@fontsource/nunito/latin-900.css'
-import { defaults, startsVisit } from '../src/app/save'
+import { defaults, visitFor } from '../src/app/save'
 import { totalMoves, type Dir, type Level, type Settings } from '../src/contracts'
 import { BITS, initial, roomExit, simulateMove, solve } from '../src/core'
 import { presentation } from '../src/game/presentation'
@@ -61,11 +61,21 @@ function note(level: Level) {
   const map = level.rows.join('')
   const labels = mechanics.filter(([pattern]) => pattern.test(map)).map(([, label]) => label)
   if (map.includes('a')) labels.push(map.includes('b') ? 'Double circuit' : 'Interrupteur')
-  if (level.interior) labels.push(level.visit === 'school' ? 'Cartable' : local(level.interior.title))
-  if (level.ordered) labels.push('Tasse → Croissant → Mamie')
-  else if (map.includes('c'))
+  if (level.interiors) {
+    const stops = Object.values(level.interiors).map((room) =>
+      room.room === 'school' ? 'Déposer le cartable au casier' : local(room.title),
+    )
+    labels.push(stops.join(level.ordered ? ' → ' : ' et '))
+    if (stops.length > 1 && !level.ordered) labels.push('Ordre libre')
+  } else if (map.includes('c'))
     labels.push(
-      level.id === 30 ? 'Cartable' : level.id === 114 ? 'Clé' : level.id === 146 ? 'Écluse' : 'Courses',
+      level.id === 30
+        ? 'Cartable à la maison'
+        : level.id === 114
+          ? 'Clé'
+          : level.id === 146
+            ? 'Écluse'
+            : 'Courses',
     )
   return labels.join(' · ') || 'Glissade et obstacles fixes'
 }
@@ -89,6 +99,13 @@ function panel(level: Level, label: string) {
   find('h2', card).textContent = heading
   find('.size', card).textContent = `${level.rows[0].length} × ${level.rows.length}`
   find('.note', card).textContent = note(level)
+  if (import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+    const play = document.createElement('a')
+    play.className = 'play'
+    play.href = `./?debug=${level.id}&board=${encodeURIComponent(level.key!)}`
+    play.textContent = level.room ? 'Jouer dans ce bâtiment' : 'Jouer cette étape'
+    find('.replay', card).prepend(play)
+  }
   const canvas = find<HTMLCanvasElement>('canvas', card)
   canvas.setAttribute('aria-label', `Grille de jeu · ${heading}`)
   const ctx = canvas.getContext('2d')!
@@ -112,7 +129,7 @@ function panel(level: Level, label: string) {
     path.append(arrow)
     return arrow
   })
-  const visit = states.findIndex((state, i) => i > 0 && startsVisit(level, states[i - 1], state))
+  const visits = states.map((state, i) => (i ? visitFor(level, states[i - 1], state) : undefined))
   const door = roomExit(level)
   const mission = door ? states.findIndex((s) => s.bits & BITS.visit) : -1
   const exit = door === 'E' ? 'Porte E' : 'Retour'
@@ -134,7 +151,7 @@ function panel(level: Level, label: string) {
     slider.value = String(index)
     back.disabled = index === 0
     forward.disabled = index === route.length
-    let step = index === 0 ? 'Départ' : index === visit ? 'Visite' : 'Glissade'
+    let step = index === 0 ? 'Départ' : visits[index] ? 'Visite' : 'Glissade'
     if (mission > 0) step = index < mission ? 'Aller' : index === mission ? 'Mission ✓' : exit
     find('.step', card).textContent = `${step} · ${index} / ${route.length}`
     const dir = route[index]
@@ -152,7 +169,9 @@ function panel(level: Level, label: string) {
   slider.oninput = () => seek(slider.valueAsNumber)
   seek(0)
   boards.append(card)
-  if (level.interior) panel(level.interior, `Visite · après la glissade ${visit} de l’étape ${level.stage}`)
+  visits.forEach((room, i) => {
+    if (room) panel(room, `Visite · glissade ${i} de l’étape ${level.stage}`)
+  })
 }
 
 function show(id: number) {
@@ -173,7 +192,7 @@ function show(id: number) {
   boards.replaceChildren()
   const legs: Level[] = []
   for (let leg: Level | undefined = first; leg; leg = leg.next) legs.push(leg)
-  const visits = legs.filter((leg) => leg.interior).length
+  const visits = legs.reduce((sum, leg) => sum + Object.keys(leg.interiors ?? {}).length, 0)
   for (const leg of legs) {
     const destination = leg.alternate ? 'Deux bus au choix' : leg.next ? 'Vers le bus' : 'Vers l’école'
     const line = first.alternate && leg === first.next ? 'Ligne A · ' : ''

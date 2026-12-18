@@ -1,15 +1,156 @@
 import { test, expect, vi } from 'vitest'
 import { session } from '../../src/app/session'
-import { fresh } from '../../src/app/save'
+import { fresh, visitMotion } from '../../src/app/save'
 import { createUI } from '../../src/ui'
+import { objectives } from '../../src/ui/objectives'
 import { soundtrack } from '../../src/audio'
 import { levels } from '../../src/levels'
 import { lessonFor } from '../../src/app/lessons'
 import { presentation } from '../../src/game/presentation'
-import { BITS, initial, simulateMove, solve } from '../../src/core'
+import { BITS, initial, pickupBit, simulateMove, solve } from '../../src/core'
 import type { Dispatch } from '../../src/contracts'
 import { mikaAtlas } from '../../src/art/mika'
 import { rim, surface, tile } from '../../src/art/pixels'
+
+test('mission text follows the active room, the open exit and the water level', () => {
+  const settings = fresh().settings
+  settings.lang = 'fr'
+  const el = document.createElement('div')
+  function label(level: (typeof levels)[number], bits = initial(level).bits) {
+    const state = { ...initial(level), bits }
+    el.innerHTML = objectives({ level, state, journey: levels[level.id - 1], settings, transferring: false })
+    return el.querySelector('.goal-name')?.textContent
+  }
+  const cafe = levels[79].interiors!.c
+  expect(label(cafe)).toBe('Prends la tasse')
+  expect(label(cafe, BITS.visit)).toBe('Reviens à la porte verte')
+  expect(label(levels[173].interiors!.k, BITS.visit)).toBe('Sors par la porte bleue')
+  expect(label(levels[113].next!)).toBe('Portail ouvert')
+  const river = levels[145].next!
+  expect(label(river)).toBe('Bassins à niveau')
+  expect(label(river, 2 * BITS.water)).toBe('Passage jaune ouvert')
+  expect(label(river, 0)).toBe('Passage rose ouvert')
+  const city = levels[165].next!.next!.next!
+  expect(label(city)).toBe('Range ton cartable')
+  expect(label(city, pickupBit('k'))).toBeUndefined()
+  expect(label(city.interiors!.k)).toBe('Va en classe')
+  settings.lang = 'en'
+  expect(label(city.interiors!.k)).toBe('Go to class')
+})
+
+test('Mika leaves home without her bag only on day 30 and stores it before every class', () => {
+  const ctx = surface(308)
+  const stage = presentation(ctx, vi.fn(), vi.fn())
+  const settings = { ...fresh().settings, reduced: true, effects: false }
+  function straps(level: (typeof levels)[number], item?: string) {
+    const state = initial(level)
+    if (item) state.bits |= pickupBit(item)
+    stage.show(level, state, settings)
+    return Array.from(
+      ctx.getImageData(rim + (state.x + 0.5) * tile - 5, rim + (state.y + 0.5) * tile, 10, 3).data,
+    )
+  }
+  const wearing = straps(levels[0])
+  const empty = straps(levels[29])
+  expect(empty).not.toEqual(wearing)
+  expect(straps(levels[29], 'c')).toEqual(wearing)
+  for (const id of [166, 168, 170, 172, 173, 175, 177, 180]) {
+    let city = levels[id - 1]
+    while (city.next) city = city.next
+    expect(straps(city)).toEqual(wearing)
+    expect(straps(city, 'k')).toEqual(empty)
+    expect(straps(city.interiors!.k)).toEqual(empty)
+    expect(straps(city)).toEqual(wearing)
+  }
+})
+
+test('the locker pauses a passing slide once and reduced motion skips the pause', () => {
+  const city = levels[165].next!.next!.next!
+  const level = { ...city, rows: ['S.k.', '....', '....', '...G'] }
+  const start = initial(level)
+  const move = simulateMove(level, start, 'right')
+  const stage = presentation(surface(254), vi.fn(), vi.fn())
+  const step = vi.fn()
+  const done = vi.fn()
+  stage.show(level, start, { ...fresh().settings, reduced: false })
+  stage.slide(move, 'right', step, done)
+  stage.update(0, 200)
+  expect(step.mock.calls.map(([s]) => s.tile)).toEqual(['.', 'k'])
+  stage.update(0, 100)
+  expect(step).toHaveBeenCalledTimes(2)
+  expect(done).not.toHaveBeenCalled()
+  stage.update(0, 200)
+  expect(done).toHaveBeenCalledOnce()
+  stage.show(level, start, { ...fresh().settings, reduced: true })
+  stage.slide(move, 'right', step, done)
+  stage.update(0, 90)
+  expect(done).toHaveBeenCalledTimes(2)
+})
+
+test('a round trip visibly reaches the mushroom before playing the return path', () => {
+  const level = { ...levels[70].next!, rows: ['S.h.', '....', '....', '...G'] }
+  const start = initial(level)
+  const move = simulateMove(level, start, 'right')
+  const ctx = surface(254)
+  const stage = presentation(ctx, vi.fn(), vi.fn())
+  const done = vi.fn()
+  const step = vi.fn()
+  stage.show(level, start, { ...fresh().settings, reduced: false, effects: false })
+  const pixels = () => Array.from(ctx.getImageData(rim + 2 * tile, rim, tile, tile).data)
+  const empty = pixels()
+  stage.slide(move, 'right', step, done)
+  stage.update(0, 190)
+  expect(step.mock.calls.map(([s]) => s.tile)).toEqual(['.', 'h'])
+  expect(pixels()).not.toEqual(empty)
+  stage.update(0, 40)
+  expect(step).toHaveBeenCalledTimes(2)
+  expect(done).not.toHaveBeenCalled()
+  stage.update(0, 200)
+  expect(step.mock.calls.map(([s]) => s.tile)).toEqual(['.', 'h', '.', 'S'])
+  expect(pixels()).toEqual(empty)
+  expect(done).toHaveBeenCalledOnce()
+})
+
+test('a blocked log turns Mika towards the edge and holds before releasing input', () => {
+  const level = levels[59]
+  const start = { ...initial(level), x: 0, y: 5 }
+  const move = simulateMove(level, start, 'down')
+  expect(move.blockedTurn).toBe('left')
+  const ctx = surface(254)
+  const stage = presentation(ctx, vi.fn(), vi.fn())
+  stage.show(level, start, { ...fresh().settings, reduced: false, effects: false })
+  const done = vi.fn()
+  stage.slide(move, 'down', vi.fn(), done)
+  stage.update(0, 180)
+  const pixels = () => Array.from(ctx.getImageData(rim - 6, rim + 6 * tile, tile + 6, tile).data)
+  const contact = pixels()
+  stage.update(0, 90)
+  expect(pixels()).not.toEqual(contact)
+  expect(done).not.toHaveBeenCalled()
+  stage.update(0, 100)
+  expect(done).toHaveBeenCalledOnce()
+})
+
+test('the street stays visible at the entrance until the transition starts', () => {
+  const level = levels[64]
+  const start = solve(level)!
+    .slice(0, 8)
+    .reduce((s, dir) => simulateMove(level, s, dir).state, initial(level))
+  const { approach } = visitMotion(level, start, simulateMove(level, start, 'right'))!
+  const stage = presentation(surface(254), vi.fn(), vi.fn())
+  for (const reduced of [false, true]) {
+    stage.show(level, start, { ...fresh().settings, reduced })
+    const done = vi.fn()
+    const step = vi.fn()
+    stage.slide(approach, 'right', step, done)
+    stage.update(0, reduced ? 89 : 200)
+    if (!reduced) expect(step.mock.calls[0][0].tile).toBe('k')
+    expect(done).not.toHaveBeenCalled()
+    stage.update(0, reduced ? 1 : 180)
+    expect(step).toHaveBeenCalledOnce()
+    expect(done).toHaveBeenCalledOnce()
+  }
+})
 
 test('crate waits for Mika, slides after contact and only then releases input', () => {
   const level = levels[40]

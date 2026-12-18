@@ -2,6 +2,7 @@
   "name": "school-is-cool-launcher",
   "private": true,
   "scripts": {
-    "start": "npm --prefix v2 start"
+    "start": "npm --prefix v2 start",
+    "debug": "npm --prefix v2 start -- --debug-game"
   }
 }

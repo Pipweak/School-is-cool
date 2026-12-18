@@ -1,10 +1,13 @@
 // Freeze the approved dashboard variant for offline play. Never read a player's browser storage.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
+import { URL } from 'node:url'
+import process from 'node:process'
 import { analyze, solve, simulateMove, initial } from '../src/core/index.ts'
+import { paceCampaign } from './pace-b.mjs'
 const source = readFileSync(new URL('../../docs/game-design/dashboard/model.js', import.meta.url), 'utf8')
 const studio = runInNewContext(source + ';studio')
-const plan = studio.plan(studio.variant())
+const plan = paceCampaign(studio.plan(studio.variant()))
 const output = (file, data) =>
   writeFileSync(
     new URL('../src/levels/' + file + '.json', import.meta.url),
@@ -103,7 +106,7 @@ function room(id, index, kind) {
     if (central < 2 || new Set(objects.map(x)).size < 3 || new Set(objects.map(y)).size < 3) continue
     const level = { rows, room: kind, id }
     const route = solve(level)
-    if (!route || solutions.has(kind + route.join())) continue
+    if (!route || solutions.has(route.join())) continue
     if (school) {
       if (route.length !== target) continue
     } else {
@@ -140,7 +143,7 @@ function room(id, index, kind) {
   if (!best) throw Error('Cannot furnish interior ' + id)
   occupied.add(best.rows.join(''))
   occupied.add(best.rows.map((row) => [...row].reverse().join('')).join(''))
-  solutions.add(kind + best.route.join())
+  solutions.add(best.route.join())
   return { id, rows: best.rows, optimal: best.route.length }
 }
 const interiors = []

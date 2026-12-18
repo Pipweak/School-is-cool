@@ -2,16 +2,19 @@
 // node --import tsx tools/generate-b.mjs [--jobs=6] [--rounds=6] [--ids=1,2,...]
 // The game imports only the checked-in layouts. No runtime randomness or search for content.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, URL } from 'node:url'
+import process from 'node:process'
+import console from 'node:console'
 import { fork } from 'node:child_process'
 import { runInNewContext } from 'node:vm'
 import { analyze, initial, simulateMove, solve } from '../src/core/index.ts'
 import { ice } from '../src/levels/ice.ts'
+import { paceCampaign } from './pace-b.mjs'
 
 const studio = runInNewContext(
   readFileSync(new URL('../../docs/game-design/dashboard/model.js', import.meta.url), 'utf8') + ';studio',
 )
-const days = studio.plan(studio.variant())
+const days = paceCampaign(studio.plan(studio.variant()))
 const output = new URL('../src/levels/boards-b.json', import.meta.url)
 const opt = (key, fallback) =>
   process.argv.find((s) => s.startsWith('--' + key + '='))?.split('=')[1] ?? fallback
@@ -75,7 +78,7 @@ function task(id, j) {
     (id === 174 && village ? 'E' : '') +
     (id === 114 && !village ? 'K' : '') +
     (id === 146 && biome === 'forest' ? 'c' : '') +
-    (id === 17 ? 'bB' : '') +
+    (id === 17 || id === 22 ? 'bB' : '') +
     (village ? { 30: 'c', 80: 'ck', 110: 'ckm', 114: 'c' }[id] || '' : '')
   const pieces = 'SG' + l.tags.map((t) => tags[t]).join('') + extra
   const n = id <= 16 ? 6 : id <= 29 ? 7 : id <= 55 ? 8 : id < 112 && id % 2 === 0 ? 8 : 9

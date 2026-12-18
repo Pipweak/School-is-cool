@@ -20,8 +20,8 @@ export interface Level {
   // Each board carries its own optimum. Reaching the bus starts the next board.
   next?: Level
   startBits?: number
-  visit?: Room
-  interior?: Level
+  // Outdoor mission tile → playable interior. School opens at G after the bag pickup.
+  interiors?: Record<string, Level & { room: Room }>
   room?: Room
   stage?: number
   alternate?: Level
@@ -42,9 +42,13 @@ export interface Step extends Pos {
 }
 export interface Move {
   twinPath?: Step[]
+  // A reflected round trip can have a visible path without consuming a turn.
   accepted: boolean
   state: State
   path: Step[]
+  refusal?: 'lightStop' | 'tideRising' | 'tideClosed'
+  blockedTurn?: Dir
+  entrance?: string
   stop: 'goal' | 'pickup' | 'wall' | 'snow' | 'blocked' | 'cycle'
 }
 export type Lang = 'fr' | 'en'
@@ -88,7 +92,8 @@ export interface Model {
   faster: boolean
   unlocked: number
   settings: Settings
-  warning?: 'deadEnd' | 'redLight'
+  warning?: 'deadEnd' | 'redLight' | 'waitingGreen' | Move['refusal']
+  exits?: Dir[]
   hint: number
   hintDir?: Dir
   busy: boolean
@@ -138,7 +143,7 @@ export function totalMoves(level: Level): number {
   const onward = level.next ? totalMoves(level.next) : 0
   return (
     level.optimal +
-    (level.interior?.optimal ?? 0) +
+    Object.values(level.interiors ?? {}).reduce((sum, room) => sum + room.optimal, 0) +
     (level.alternate ? Math.min(onward, totalMoves(level.alternate)) : onward)
   )
 }

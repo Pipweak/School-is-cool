@@ -7,7 +7,7 @@ import { lessonFor } from '../src/app/lessons'
 export function* stages(first: Level): Generator<Level> {
   for (let leg: Level | undefined = first; leg; leg = leg.next) {
     yield leg
-    if (leg.interior) yield leg.interior
+    yield* Object.values(leg.interiors ?? {})
     if (leg.alternate) yield leg.alternate
   }
 }
@@ -51,6 +51,7 @@ export function audit() {
   assert.equal(levels.length, 180)
   const keys = new Set<string>()
   const shapes = new Set<string>()
+  const roomRoutes = new Set<string>()
   let primary = 0,
     visits = 0,
     branches = 0,
@@ -83,7 +84,11 @@ export function audit() {
         assert(board.target && Math.abs(board.optimal - board.target) <= 1, 'Outside B target ' + where)
         primary++
       }
-      if (board.visit) assert(board.interior?.room === board.visit && shape.includes('k'), where)
+      for (const tile of Object.keys(board.interiors ?? {})) assert(shape.includes(tile), where)
+      for (const tile of 'ckm') {
+        if (!shape.includes(tile) || (tile === 'c' && [30, 114, 146].includes(board.id))) continue
+        assert(board.interiors?.[tile], 'Missing interior ' + where + ' ' + tile)
+      }
       if (board.alternate) assert.equal(board.alternate.optimal, board.next?.optimal)
       for (const step of lessonFor(board) ?? [])
         assert(shape.includes(step.target), where + ' tutorial ' + step.target)
@@ -91,6 +96,9 @@ export function audit() {
       const { stats, removal } = review(board)
       assert.equal(stats.optimalRoutes, 1, where)
       if (board.room) {
+        const route = stats.route!.join()
+        assert(!roomRoutes.has(route), 'Repeated interior solution ' + where)
+        roomRoutes.add(route)
         assert.equal(stats.losing, 0, where)
         const furniture = removal.filter((item) => item.tile === '#')
         assert(furniture.length >= 4 && furniture.length <= 6, 'Furniture count ' + where)
@@ -111,8 +119,8 @@ export function audit() {
     lengths[length - 1]++
   }
   assert.deepEqual([...firstVisit.values()], [1, 46, 86, 126])
-  assert.deepEqual(lengths, [72, 61, 34, 13])
-  assert.deepEqual([primary, visits, branches], [348, 40, 1])
+  assert.deepEqual(lengths, [70, 62, 38, 10])
+  assert.deepEqual([primary, visits, branches], [348, 45, 1])
   console.log({ primary, visits, branches, checked, crossings, boardsWithDeadEnds: traps, concerns })
   assert.deepEqual(concerns, [])
 }

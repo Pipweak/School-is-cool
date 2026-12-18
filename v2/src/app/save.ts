@@ -1,4 +1,4 @@
-import { totalMoves, type Dir, type Level, type Settings, type State } from '../contracts'
+import { totalMoves, type Dir, type Level, type Move, type Settings, type State } from '../contracts'
 import { initial, pickupBit, simulateMove } from '../core'
 import { chapters } from '../levels/classicChapters'
 
@@ -8,9 +8,11 @@ export type Save = {
   id: number
   started: boolean
   route: Dir[]
+  // The command waiting at a crossing is not part of the completed route yet.
+  waiting?: Dir
   branch?: 'forest' | 'river'
   elapsed?: number
-  seen?: number[]
+  seen?: (number | string)[]
   legacyRecords?: { best: Record<number, number>; times: Record<number, number> }
   retiredRecords?: Record<string, { moves: number; time?: number }>
   importedUnlock?: number
@@ -101,9 +103,38 @@ function validatedProgress(
 }
 
 // Classroom visits finish the trip. Other shops resume the outdoor slide.
-export function startsVisit(level: Level, before: State, after: State) {
-  if (!level.interior) return false
-  return level.visit === 'school' ? after.won : !!((after.bits ^ before.bits) & pickupBit('k'))
+export function visitFor(level: Level, before: State, after: State) {
+  if (!level.interiors) return
+  const gained = after.bits & ~before.bits
+  for (const [tile, room] of Object.entries(level.interiors)) {
+    if (room.room === 'school' ? after.won : gained & pickupBit(tile)) return room
+  }
+}
+
+// A visit interrupts one command. Keep the full endpoint for saves and search,
+// but play the two halves on opposite sides of the interior.
+export function visitMotion(level: Level, before: State, move: Move) {
+  const room = visitFor(level, before, move.state)
+  if (!room || room.room === 'school') return
+  const index = move.path.findIndex((step) => level.interiors?.[step.tile] === room)
+  const door = move.path[index]
+  const twin = move.twinPath?.[index]
+  const state: State = { ...before, x: door.x, y: door.y, bits: door.bits }
+  if (twin) state.twin = twin.tile === 'G' ? -1 : twin.y * level.rows[0].length + twin.x
+  const approach: Move = {
+    accepted: true,
+    entrance: door.tile,
+    stop: 'pickup',
+    state,
+    path: move.path.slice(0, index + 1),
+    twinPath: move.twinPath?.slice(0, index + 1),
+  }
+  const exit = move.path[index + 1]
+  const side = exit?.teleport && exit.tile === 'E'
+  const start = side ? { ...state, x: exit.x, y: exit.y } : state
+  const offset = index + (side ? 2 : 1)
+  const remaining = { ...move, path: move.path.slice(offset), twinPath: move.twinPath?.slice(offset) }
+  return { approach, start, remaining }
 }
 
 // The bus is a checkpoint in the same sequence of inputs. Derive its
@@ -113,27 +144,31 @@ export function replayTrip(level: Level, route: Dir[], branch?: Save['branch'], 
   const history: State[] = []
   let state = initial(level)
   let checkpoint = 0
-  let outside: { level: Level; state: State; checkpoint: number } | undefined
+  let outside:
+    | { level: Level; state: State; checkpoint: number; dir: Dir; motion?: ReturnType<typeof visitMotion> }
+    | undefined
+  let returning: typeof outside
   for (const [index, dir] of route.entries()) {
     if (dir !== 'up' && dir !== 'right' && dir !== 'down' && dir !== 'left') return
     const move = simulateMove(level, state, dir)
     if (!move.accepted) return
-    const entered = startsVisit(level, state, move.state)
+    const entered = visitFor(level, state, move.state)
     if (!entered && !move.state.won) {
       history.push(state)
       state = move.state
       continue
     }
     history.length = 0
-    if (entered && level.interior) {
-      outside = { level, state: move.state, checkpoint }
+    if (entered) {
+      outside = { level, state: move.state, checkpoint, dir, motion: visitMotion(level, state, move) }
       checkpoint = index + 1
-      level = level.interior
+      level = entered
       state = initial(level)
       continue
     }
     const departure = outside?.state ?? move.state
     if (outside) {
+      if (index === route.length - 1) returning = outside
       level = outside.level
       state = outside.state
       checkpoint = outside.checkpoint
@@ -143,7 +178,7 @@ export function replayTrip(level: Level, route: Dir[], branch?: Save['branch'], 
     }
     if (!level.next) {
       if (allowFinish && index === route.length - 1)
-        return { level, state: departure, history, checkpoint, outside, finished: true }
+        return { level, state: departure, history, checkpoint, outside, returning, finished: true }
       return
     }
     // These two journeys have a compulsory action before boarding. Never
@@ -159,7 +194,7 @@ export function replayTrip(level: Level, route: Dir[], branch?: Save['branch'], 
     state = initial(level)
     checkpoint = index + 1
   }
-  return { level, state, history, checkpoint, outside, finished: false }
+  return { level, state, history, checkpoint, outside, returning, finished: false }
 }
 
 // The catalogue records the exact assignment of keys to ordinals at save time.
@@ -292,6 +327,17 @@ function decode(raw: string | null, levels: Level[]) {
         version === VERSION
           ? levels.filter((l) => viewed.has(levelKey(l))).map((l) => l.id)
           : classicLessons(levels, seen)
+      // A day can teach different things before and after a ride or a visit.
+      if (version === VERSION && seen.some((key) => typeof key === 'string')) {
+        const boards = new Set(seen)
+        for (const day of levels) {
+          for (let leg: Level | undefined = day; leg; leg = leg.next) {
+            for (const board of [leg, leg.alternate, ...Object.values(leg.interiors ?? {})]) {
+              if (board?.key && boards.has(board.key)) save.seen.push(board.key)
+            }
+          }
+        }
+      }
     }
   }
   // No inserted puzzle receives another puzzle's medals. The imported
@@ -309,6 +355,9 @@ function decode(raw: string | null, levels: Level[]) {
     Array.isArray(route) && !!replayTrip(active, route, save.branch) && (started || route.length === 0)
   if (valid) {
     save.route = route
+    const waiting = envelope.save.waiting
+    if (started && (waiting === 'up' || waiting === 'right' || waiting === 'down' || waiting === 'left'))
+      save.waiting = waiting
     if (
       version === VERSION &&
       id === keys.length &&

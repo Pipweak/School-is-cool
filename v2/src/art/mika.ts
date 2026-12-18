@@ -98,7 +98,14 @@ const rowSize = Object.values(frames).reduce((n, m) => n + m, 0)
 
 // Compose Mika in pixels at load time. The shared boot anchor is fixed even
 // when head, scarf tip, mitten and backpack frames move independently.
-function paintMika(ctx: CanvasRenderingContext2D, dir: Dir, pose: Pose, k: number, twin: boolean) {
+function paintMika(
+  ctx: CanvasRenderingContext2D,
+  dir: Dir,
+  pose: Pose,
+  k: number,
+  twin: boolean,
+  hasBag: boolean,
+) {
   const { r, box, sprite } = painter(ctx)
   const sliding = pose === 'slide' || pose === 'wobble'
   const profileView = dir === 'left' || dir === 'right'
@@ -177,10 +184,10 @@ function paintMika(ctx: CanvasRenderingContext2D, dir: Dir, pose: Pose, k: numbe
   r(p.sun, 0, 21)
   r(p.gold, 0, 23)
   if (profileView) {
-    sprite(pack, colors, -9, chest - 2 + (sliding ? bob : 0))
+    if (hasBag) sprite(pack, colors, -9, chest - 2 + (sliding ? bob : 0))
     mitten(-1)
-  } else if (up) sprite(pack, colors, -5, chest - 1 + (sliding ? bob : 0))
-  else {
+  } else if (up && hasBag) sprite(pack, colors, -5, chest - 1 + (sliding ? bob : 0))
+  else if (hasBag) {
     r(p.pine, -5, chest, 2, 4)
     r(p.pine, 3, chest, 2, 4)
     r(p.jade, -5, chest, 1, 3)
@@ -214,7 +221,7 @@ function paintMika(ctx: CanvasRenderingContext2D, dir: Dir, pose: Pose, k: numbe
   ctx.restore()
 }
 
-export function mikaAtlas(twin = false) {
+export function mikaAtlas(twin = false, hasBag = true) {
   const c = surface(rowSize * frameSize, directions.length * frameSize)
   const start = {} as Record<Pose, number>
   let col = 0
@@ -227,7 +234,7 @@ export function mikaAtlas(twin = false) {
         c.beginPath()
         c.rect(0, 0, frameSize, frameSize)
         c.clip()
-        paintMika(c, d, pose, k, twin)
+        paintMika(c, d, pose, k, twin, hasBag)
         c.restore()
       })
   }

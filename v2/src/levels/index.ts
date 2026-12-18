@@ -6,6 +6,19 @@ import rooms from './rooms.json' with { type: 'json' }
 import fork from './fork.json' with { type: 'json' }
 import { buildings, titleOf } from './names'
 
+// Short interiors for mornings with multiple visits, keyed by outdoor mission tile.
+const errands: Record<number, Record<string, { room: Room; rows: string[]; optimal: number }>> = {
+  80: {
+    c: { room: 'cafe', rows: ['.....', '.G#..', '#..#.', '.#...', '..S..'], optimal: 6 },
+    k: { room: 'bakery', rows: ['...G#', '.##..', '#....', '.....', '.S...'], optimal: 6 },
+  },
+  110: {
+    c: { room: 'cafe', rows: ['#.G..', '.....', '.#.#.', '.....', '.S..#'], optimal: 6 },
+    k: { room: 'bakery', rows: ['.#G.#', '..#..', '.....', '.....', '.S..#'], optimal: 6 },
+    m: { room: 'grandma', rows: ['..G#.', '#....', '...#.', '.#...', '.S...'], optimal: 6 },
+  },
+}
+
 // Each key identifies a whole trip, including visits, branch and rules. A changed
 // layout retires the old record while preserving the player's unlock frontier.
 function keyFor(id: number, data: unknown) {
@@ -18,7 +31,9 @@ export const levels: Level[] = plan.map((trip, i) => {
   const title = titleOf(id)
   const interior = rooms.find((r) => r.id === id)
   const key =
-    id <= 5 ? 'classic-' + id : keyFor(id, [trip, boards[i], interior, id === 162 ? fork : undefined])
+    id <= 5
+      ? 'classic-' + id
+      : keyFor(id, [trip, boards[i], errands[id] ?? interior, id === 162 ? fork : undefined])
   let next: Level | undefined
   for (let j = trip.length - 1; j >= 0; j--) {
     const leg = trip[j]
@@ -36,15 +51,18 @@ export const levels: Level[] = plan.map((trip, i) => {
       ordered: id === 110 && biome === 'village',
       startBits: id === 146 && biome === 'river' ? BITS.water : 0,
     }
-    if (visit && interior) {
-      level.visit = visit
-      level.interior = {
-        ...interior,
-        key: level.key + '-inside',
-        title: buildings[visit],
-        biome,
-        stage: j + 1,
-        room: visit,
+    const roomsHere = visit && interior ? { k: { ...interior, room: visit } } : j === 0 && errands[id]
+    if (roomsHere) {
+      level.interiors = {}
+      for (const [tile, layout] of Object.entries(roomsHere)) {
+        level.interiors[tile] = {
+          ...layout,
+          id,
+          key: level.key + '-inside' + (visit ? '' : '-' + tile),
+          title: buildings[layout.room],
+          biome,
+          stage: j + 1,
+        }
       }
     }
     if (id === 162 && !j)

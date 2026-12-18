@@ -147,7 +147,7 @@ describe('river', () => {
     const start = { ...initial(level), bits: BITS.raft }
     expect(tidePhase(move(level, 'down', start).state.bits)).toBe(1)
     const high = { ...start, bits: BITS.raft + 3 * BITS.tide }
-    expect(move(level, 'right', high)).toMatchObject({ accepted: false, state: high })
+    expect(move(level, 'right', high)).toMatchObject({ accepted: false, state: high, refusal: 'tideClosed' })
     expect(move(level, 'down', { ...high, bits: BITS.raft + 5 * BITS.tide }).state.bits).toBe(BITS.raft)
     const bank = board('Sz#G')
     expect(move(bank, 'right', { ...start, bits: 2 * BITS.tide }).accepted).toBe(false)

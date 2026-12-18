@@ -2,13 +2,14 @@ import type { Biome, Level } from '../contracts'
 import { chapterOf } from '../levels/chapters'
 import { dice, ink as p, painter, rim, surface, tile } from './pixels'
 import { blocker, goal, mechanism, snow, wind } from './tiles'
-import { bus, lock, oneWay, transit, tunnel, water, detour } from './transit'
+import { bus, lock, oneWay, orderBadge, transit, tunnel, water, detour } from './transit'
 import {
   interior,
   insideGoal,
   storefront,
   furniture,
   sideDoor,
+  bagStop,
   mission,
   roomDoor,
   visitedGoal,
@@ -367,6 +368,7 @@ export function board(level: Level) {
       dynamic.drawImage(ctx.canvas, 0, 0)
       for (const point of mechanics) {
         const { x, y, symbol } = point
+        const visit = level.interiors?.[symbol]?.room
         if (symbol === door) roomDoor(dynamic, x, y, !!(bits & BITS.visit), symbol === 'E')
         else if (symbol === 'G' && level.room) {
           if (bits & BITS.visit) visitedGoal(dynamic, x, y, level.room)
@@ -377,16 +379,23 @@ export function board(level: Level) {
         else if ('qQV'.includes(symbol)) basin(dynamic, x, y, symbol, bits)
         else if (symbol === 'z') tide(dynamic, x, y, bits)
         else if (symbol === 'F') raft(dynamic, x, y, (dock === point) !== !!(bits & BITS.raft))
-        else if (symbol === 'k' && level.visit) {
-          if (!(bits & pickupBit('k'))) {
-            if (level.visit === 'school') mission(dynamic, x, y, 30)
-            else storefront(dynamic, x, y, level.visit)
+        else if (visit === 'school' || (symbol === 'c' && level.id === 30)) {
+          bagStop(dynamic, x, y, visit === 'school', !!(bits & pickupBit(symbol)))
+        } else if (visit) {
+          if (!(bits & pickupBit(symbol))) {
+            const number = order.indexOf(symbol)
+            dynamic.save()
+            if (number > 0 && order.slice(0, number).some((item) => !(bits & pickupBit(item))))
+              dynamic.globalAlpha = 0.55
+            storefront(dynamic, x, y, visit)
+            dynamic.restore()
+            if (number >= 0) orderBadge(dynamic, x, y, number)
           } else {
             const { box, sprite } = painter(dynamic)
             box(p.forest, x - 5, y - 5, 11, 11, 3)
             sprite(['......ww', '.....ww.', 'ww..ww..', '.wwww...', '..ww....'], { w: p.jade }, x - 4, y - 2)
           }
-        } else if (symbol === 'c' && [30, 114, 146].includes(level.id)) {
+        } else if (symbol === 'c' && [114, 146].includes(level.id)) {
           if (!(bits & pickupBit('c'))) mission(dynamic, x, y, level.id)
         } else transit(dynamic, x, y, symbol, bits, order.indexOf(symbol))
       }

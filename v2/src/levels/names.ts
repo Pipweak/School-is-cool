@@ -155,7 +155,7 @@ Le quai des brumes|Misty wharf
 Le café des amis|The corner café
 Le goûter de mamie|Grandma’s snack
 L’écluse lointaine|The distant lock
-Une baguette, vite !|Bread in a hurry
+Un croissant, vite !|A croissant in a hurry
 Le tram du matin|Morning tram
 Par les quais|Along the quays
 Un livre à rendre|A book to return

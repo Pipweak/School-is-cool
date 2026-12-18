@@ -204,6 +204,44 @@ export function visitedGoal(ctx: Context, x: number, y: number, room: Room) {
   sprite(['......tt', '.....ttt', 'tt..ttt.', '.ttttt..', '..ttt...'], colors, x - 4, y - 1)
 }
 
+export function bagStop(ctx: Context, x: number, y: number, locker: boolean, done: boolean) {
+  const { box, r, sprite } = painter(ctx)
+  box(p.deep, x - 10, y + 6, 21, 5, 2)
+  if (locker) {
+    box(p.night, x - 9, y - 11, 18, 22)
+    r(p.ice, x - 8, y - 10, 16, 19)
+    for (const dx of [-7, 1]) {
+      r(p.slate, x + dx, y - 9, 7, 18)
+      r(p.deep, x + dx, y - 8, 6, 16)
+      for (const dy of [-7, -5, 5]) r(p.night, x + dx + 1, y + dy, 4)
+      r(p.sun, x + dx + 1, y - 1, 1, 3)
+    }
+  } else {
+    box(p.night, x - 9, y - 3, 18, 13)
+    r(p.oak, x - 8, y - 2, 16, 11)
+    r(p.wine, x - 4, y, 8, 9)
+    r(p.coral, x - 3, y + 1, 6, 8)
+    for (const dx of [-7, 5]) r(p.glow, x + dx, y + 1, 2, 4)
+    for (let i = 0; i < 10; i++) {
+      r(p.night, x - i - 2, y - 12 + i, 4 + i * 2)
+      if (i) r(p.snow, x - i - 1, y - 12 + i, 2 + i * 2)
+      if (i > 2) r(p.brick, x - i + 2, y - 12 + i, i * 2 - 4)
+    }
+    r(p.wine, x - 11, y - 2, 22)
+  }
+  if (done) {
+    box(p.forest, x - 5, y - 4, 11, 11, 3)
+    sprite(['......ww', '.....ww.', 'ww..ww..', '.wwww...', '..ww....'], { w: p.jade }, x - 4, y - 1)
+  } else {
+    sprite(
+      ['..nnnn..', '.nmmmmn.', 'nmmmmmfn', 'nttyyttn', 'nffffffn', 'nfmmmftn', 'nttttttn', '.nnnnnn.'],
+      colors,
+      x - 4,
+      y,
+    )
+  }
+}
+
 export function mission(ctx: Context, x: number, y: number, id: number) {
   const { box, sprite } = painter(ctx)
   box(p.deep, x - 10, y - 7, 21, 18, 5)

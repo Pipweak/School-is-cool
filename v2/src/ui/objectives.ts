@@ -1,17 +1,18 @@
-import { BITS, pickupBit, requiredItems, roomExit } from '../core'
+import { basinDepth, BITS, pickupBit, requiredItems, roomExit } from '../core'
 import type { Level, Model, Room } from '../contracts'
 import { surface } from '../art/pixels'
-import { insideGoal, mission, roomDoor } from '../art/interiors'
+import { bagStop, insideGoal, mission, roomDoor } from '../art/interiors'
 import { bus } from '../art/transit'
 import { icon } from './art'
 import { copy, type Key } from './text'
 
 const sprites = new Map<string, string>()
-function badge(name: Room | 'bus' | 'S' | 'E' | number, label: string, done: boolean) {
+function badge(name: Room | 'bus' | 'S' | 'E' | 'locker' | number, label: string, done: boolean) {
   const k = String(name)
   if (!sprites.has(k)) {
     const ctx = surface(28)
     if (typeof name === 'number') mission(ctx, 14, 14, name)
+    else if (name === 'locker') bagStop(ctx, 14, 14, true, false)
     else if (name === 'bus') bus(ctx, 14, 14)
     else if (name === 'S' || name === 'E') roomDoor(ctx, 14, 14, true, name === 'E')
     else insideGoal(ctx, 14, 14, name)
@@ -20,9 +21,9 @@ function badge(name: Room | 'bus' | 'S' | 'E' | number, label: string, done: boo
   return `<span class="token${done ? ' collected' : ''}" title="${label}" aria-label="${label}${done ? ' ✓' : ''}" role="img"><img src="${sprites.get(k)}" alt="">${done ? icon('check') : ''}</span>`
 }
 
-export function objectives(m: Model) {
+export function objectives(m: Pick<Model, 'level' | 'state' | 'journey' | 'settings' | 'transferring'>) {
   const { level, state, journey } = m
-  const { t } = copy(m.settings.lang)
+  const { t, local } = copy(m.settings.lang)
   const items = requiredItems(level)
   const places: Level[] = []
   for (let stop: Level | undefined = journey; stop; stop = stop.next) places.push(stop)
@@ -40,13 +41,13 @@ export function objectives(m: Model) {
   }
   const destination = level.next ? (level.alternate ? t('twoBuses') : t(level.next.biome!)) : t('school')
   const destinationIcon = level.next ? 'bus' : 'home'
-  const active = level.room ?? level.visit
+  const active = level.room
   const objectives: string[] = []
   let label = ''
   if (active) {
-    label = t(level.visit === 'school' ? 'schoolbag' : roomNames[active])
-    const done = !!(state.bits & (level.room ? BITS.visit : pickupBit('k')))
-    objectives.push(badge(level.visit === 'school' ? 30 : active, label, done))
+    label = t(roomNames[active])
+    const done = !!(state.bits & BITS.visit)
+    objectives.push(badge(active, label, done))
     if (done) label = ''
     const door = roomExit(level)
     if (done && door) {
@@ -60,14 +61,25 @@ export function objectives(m: Model) {
       if (!(items & bit)) continue
       const special =
         level.id === 30 ? 'schoolbag' : level.id === 114 ? 'key' : level.id === 146 ? 'lockControl' : null
-      const text = t(special ?? roomNames[goals[i]])
+      const interior = level.interiors?.[item]
+      const bag = interior?.room === 'school'
+      const text = bag ? t('locker') : interior ? local(interior.title) : t(special ?? roomNames[goals[i]])
       const done = !!(state.bits & bit)
-      objectives.push(badge(special ? level.id : goals[i], text, done))
+      objectives.push(badge(bag ? 'locker' : special ? level.id : (interior?.room ?? goals[i]), text, done))
       if (!label && !done) label = text
     }
+    if (level.interiors && !level.ordered && objectives.length > 1 && !(state.bits & items))
+      label = t('anyOrder')
   }
-  if (level.id === 114 && level.biome === 'forest') objectives.push(badge(114, t('key'), true))
-  if (level.id === 146 && level.biome === 'river') objectives.push(badge(146, t('lockControl'), true))
+  if (level.id === 114 && level.biome === 'forest') {
+    label = t('gateOpen')
+    objectives.push(badge(114, label, true))
+  }
+  if (level.id === 146 && level.biome === 'river') {
+    const depth = basinDepth(state.bits)
+    label = t(depth === 1 ? 'poolsLevel' : depth === 0 ? 'pinkOpen' : 'yellowOpen')
+    objectives.push(badge(146, label, true))
+  }
   if (state.twin !== undefined) {
     const arrived = Number(state.twin < 0) + Number(level.rows[state.y][state.x] === 'G')
     objectives.push(`<span class="twins">${t('twins')} ${arrived}/2</span>`)

@@ -168,6 +168,7 @@ function glide(
   let delta = vectors[dir]
   let limit = bits & BITS.web ? 2 : Infinity
   let rebounding = false
+  let visiting = false
   let stop: Move['stop'] = 'wall'
   const path: Step[] = []
   const pressed = new Set<number>()
@@ -197,7 +198,10 @@ function glide(
     if (tile === 'D' && !(bits & BITS.plate)) break
     if (tile === '|' && !!(bits & BITS.horizontal) !== !!delta.x) break
     if (tile === 'F' && id !== (bits & BITS.raft ? board.raftB : board.raftA)) break
-    if (tile === 'z' && tidePhase(bits) >= 3) break
+    if (tile === 'z' && tidePhase(bits) >= 3) {
+      if (!path.length) return { ...reject('blocked'), refusal: 'tideClosed' }
+      break
+    }
     if (tile === 'Q' && basinDepth(bits) !== 0) break
     if (tile === 'V' && basinDepth(bits) !== 2) break
     if (tile === (bits & BITS.diverted ? 'J' : 'H')) break
@@ -226,11 +230,13 @@ function glide(
     }
     const item = collect ? pickupBit(tile) : 0
     let leaveShop = false
-    if (item && !(bits & item)) {
+    if (item && !(bits & item) && !visiting) {
       // Lower bits correspond to earlier errands. Missing errands are skipped.
       const earlier = board.items & (item - 1)
       if (!level.ordered || (bits & earlier) === earlier) {
         bits |= item
+        // One command can open only one room, even on a route crossing two doors.
+        visiting = !!level.interiors?.[tile]
         leaveShop = tile === 'k' && board.exit >= 0
         redirects.clear()
       }
@@ -280,11 +286,19 @@ function glide(
     if (redirects.has(key)) return reject('cycle')
     redirects.add(key)
   }
-  if (x === state.x && y === state.y && bits === state.bits && crate === state.crate) return reject('blocked')
-  if (level.rows[y][x] === 'L') return reject('blocked')
+  // A mushroom or log can send Mika back to the exact starting state.
+  // Keep the trajectory for playback, but never add a self-loop to the solver.
+  const blockedTurn = mirrors[path.at(-1)?.tile ?? ''] ? dir : undefined
+  if (x === state.x && y === state.y && bits === state.bits && crate === state.crate) {
+    if (rebounding || path.some((step) => mirrors[step.tile]))
+      return { accepted: false, state, path, stop: 'blocked', blockedTurn }
+    return reject('blocked')
+  }
+  if (level.rows[y][x] === 'L') return { ...reject('blocked'), refusal: 'lightStop' }
   if (board.tide) {
     bits += (tidePhase(bits) === 5 ? -5 : 1) * BITS.tide
-    if (level.rows[y][x] === 'z' && tidePhase(bits) >= 3) return reject('blocked')
+    if (level.rows[y][x] === 'z' && tidePhase(bits) >= 3)
+      return { ...reject('blocked'), refusal: 'tideRising' }
   }
   if (board.traffic) {
     bits ^= trafficPhase
@@ -300,7 +314,7 @@ function glide(
   }
   // Pushing or breaking a neighbouring wall still yields an animation frame.
   if (!path.length) path.push({ x, y, bits, tile: level.rows[y][x] })
-  return { accepted: true, state: next, path, stop }
+  return { accepted: true, state: next, path, stop, blockedTurn }
 }
 
 interface Node {
@@ -394,6 +408,15 @@ function search(level: Level, start: State, exhaustive: boolean) {
 
 export function solve(level: Level, state: State = initial(level)): Dir[] | null {
   return search(level, state, false).route
+}
+
+// Only called after a refusal. Offer every recoverable exit, not just the optimum.
+export function safeExits(level: Level, state: State, refused: Dir) {
+  return directions.filter((dir) => {
+    if (dir === refused) return false
+    const move = simulateMove(level, state, dir)
+    return move.accepted && (move.state.won || !!solve(level, move.state))
+  })
 }
 
 /** A losing state can only be escaped with undo/restart. Count such states

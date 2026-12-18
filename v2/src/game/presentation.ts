@@ -30,6 +30,8 @@ function interpolate(start: Pos, move: Pick<Move, 'path'>, distance: number) {
 
 const impactMs = 60
 const shoveMs = 150
+const turnMs = 180
+const entranceMs = 180
 
 interface Slide {
   impactAt?: number
@@ -39,6 +41,8 @@ interface Slide {
   delay: number
   passed: number
   tunnels: number[]
+  pauseAt: number
+  pauseLength: number
   onStep: (step: Step) => void
   done: () => void
 }
@@ -51,6 +55,7 @@ export function presentation(
 ): Display {
   const { r, box, sprite } = painter(ctx)
   const mika = mikaAtlas()
+  let withoutBag: ReturnType<typeof mikaAtlas> | undefined
   let partner: ReturnType<typeof mikaAtlas> | undefined
   let trafficMs = 0
   let level: Level
@@ -88,19 +93,24 @@ export function presentation(
     while (run.passed < Math.floor(progress)) {
       const before = run.passed ? run.move.path[run.passed - 1].bits : run.from.bits
       const step = run.move.path[run.passed++]
-      if (effects() && (before ^ step.bits) & (pickupBit(step.tile) | BITS.visit))
+      if (effects() && !run.move.entrance && (before ^ step.bits) & (pickupBit(step.tile) | BITS.visit))
         pickups.push({ step, start: clock })
       run.onStep(step)
       if (motion !== run) return
     }
     if (progress >= run.move.path.length) {
-      if (!run.move.twinPath && !pushing) dir = interpolate(run.from, run.move, progress).dir
+      // Leave enough time to see the door or the attempted turn against a wall.
+      const hold = run.move.entrance ? entranceMs : run.move.blockedTurn ? turnMs : 0
+      if (!settings.reduced && elapsed < run.delay + run.travel + hold) return
+      if (!run.move.twinPath && !pushing)
+        dir = run.move.blockedTurn ?? interpolate(run.from, run.move, progress).dir
+      if (run.move.entrance && !settings.reduced) paint()
       player = run.move.state
       carStart = clock
       motion = undefined
       begin(pushing ? 'idle' : 'stop')
       // The bus transition captures this texture synchronously in done().
-      if (player.won && level.next && !settings.reduced) paint()
+      if (player.won && (level.next || level.room) && !settings.reduced) paint()
       run.done()
     }
   }
@@ -111,7 +121,8 @@ export function presentation(
     const eased = t < 0.12 ? (t * t) / 0.24 : t > 0.88 ? 0.88 - ((1 - t) * (1 - t)) / 0.24 : t - 0.06
     if (t === 1) return run.move.path.length
     // Leave four ordinary tile intervals for each fade-out and reappearance.
-    let d = ((run.move.path.length + 3 * run.tunnels.length) * eased) / 0.88
+    let d = ((run.move.path.length + 3 * run.tunnels.length + run.pauseLength) * eased) / 0.88
+    if (d > run.pauseAt) d -= Math.min(run.pauseLength, d - run.pauseAt)
     for (const i of run.tunnels) {
       if (d <= i) break
       d -= Math.min(3, (d - i) * 0.75)
@@ -220,7 +231,7 @@ export function presentation(
     const t = settings.reduced ? 1 : Math.min(1, (elapsed % (duration + 600)) / duration)
     const ghost = interpolate(start, { path }, t * path.length)
     ctx.globalAlpha = 0.48 * ghost.alpha
-    const draw = twin ? partner! : mika
+    const draw = skaterSprite(twin, player.bits)
     draw(ctx, ghost.x, ghost.y, ghost.dir, 'slide', Math.floor(elapsed / 95))
     ctx.globalAlpha = 1
   }
@@ -256,7 +267,7 @@ export function presentation(
     }
     if (player.fox !== undefined) {
       const pos = position(player.fox)
-      const t = motion && effects() ? d / motion.move.path.length : 0
+      const t = motion && effects() && target?.fox !== player.fox ? d / motion.move.path.length : 0
       // The fox takes over the previous stop. Swap with a short dip
       // rather than drawing a straight leap through solid trees.
       const at = t < 0.5 ? pos : player
@@ -268,13 +279,27 @@ export function presentation(
       ctx.globalAlpha = 1
     }
   }
+  function skaterSprite(twin: boolean, bits: number) {
+    if (twin) return partner!
+    const missing = level.id === 30 && !(bits & pickupBit('c'))
+    const stored = level.room === 'school' || (level.interiors?.k?.room === 'school' && bits & pickupBit('k'))
+    return missing || stored ? (withoutBag ??= mikaAtlas(false, false)) : mika
+  }
   function skater(start: Pos, twin: boolean, d: number) {
-    const draw = twin ? partner! : mika
+    const draw = skaterSprite(twin, motion?.passed ? motion.move.path[motion.passed - 1].bits : player.bits)
     const path = twin ? motion?.move.twinPath : motion?.move.path
     const location = path ? interpolate(start, { path }, d) : undefined
     const waiting = player.twin !== undefined && level.rows[start.y][start.x] === 'G' && !player.won
     if (waiting) return
-    const { x, y, alpha } = location ?? { x: px(start.x), y: px(start.y), alpha: 1 }
+    const { alpha = 1 } = location ?? {}
+    let x = location?.x ?? px(start.x)
+    let y = location?.y ?? px(start.y)
+    const turn = motion && !twin && d === path?.length && motion.move.blockedTurn
+    if (turn && motion && !settings.reduced) {
+      const offset = Math.round(5 * Math.sin((Math.PI * (elapsed - motion.delay - motion.travel)) / turnMs))
+      x += sign[turn][0] * offset
+      y += sign[turn][1] * offset
+    }
     const impact = motion?.impactAt === undefined ? -1 : elapsed - motion.impactAt
     if (motion && location && path && !motion.move.twinPath && effects() && impact < 0) drawTrail(motion, d)
     ctx.globalAlpha = 0.76 * alpha
@@ -284,8 +309,10 @@ export function presentation(
       const i = Math.min(path.length - 1, Math.floor(d))
       const prev = path[i - 1] ?? start
       const still = prev.x === path[i].x && prev.y === path[i].y
-      if (!still && !twin) dir = location.dir
-      if (impact >= 0) draw(ctx, x, y, dir, 'bump', Math.min(3, Math.floor(impact / 40)))
+      if (!still && !twin) dir = turn || location.dir
+      if (turn) draw(ctx, x, y, turn, 'bump', 1)
+      else if (motion.move.entrance && d === path.length) draw(ctx, x, y, dir, 'stop', 0)
+      else if (impact >= 0) draw(ctx, x, y, dir, 'bump', Math.min(3, Math.floor(impact / 40)))
       else if (still) draw(ctx, x, y, dir, 'idle', 0)
       else if (elapsed < motion.delay) draw(ctx, x, y, dir, 'lean', Math.floor(elapsed / 20))
       else if (path.length > 5 && d > 3 && d < 5 && effects())
@@ -314,7 +341,8 @@ export function presentation(
   function paint() {
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
     const bits = motion?.passed ? motion.move.path[motion.passed - 1].bits : player.bits
-    ctx.drawImage(rink.background(bits), 0, 0)
+    const entrance = motion?.move.entrance
+    ctx.drawImage(rink.background(entrance ? bits & ~pickupBit(entrance) : bits), 0, 0)
     if (effects()) for (const { x, y } of rink.ovens) hearth(ctx, x, y, clock)
     for (const { x, y, col, row } of rink.cars) {
       const right = !carAt(level, col, row, bits)
@@ -373,9 +401,20 @@ export function presentation(
       hint = undefined
       dir = d
       const tunnels = move.path.flatMap((step, index) => (step.teleport ? [index] : []))
+      const bagTile = level.id === 30 ? 'c' : level.interiors?.k?.room === 'school' ? 'k' : undefined
+      const contact = move.path.findIndex(
+        (step) =>
+          step.tile === 'h' || (step.tile === bagTile && (step.bits ^ player.bits) & pickupBit(step.tile)),
+      )
+      const pauseAt =
+        !settings.reduced && contact >= 0 && contact < move.path.length - 1
+          ? contact + 1 + 3 * tunnels.filter((i) => i < contact).length
+          : 0
+      // A brief bounce, or a longer stop while Mika takes or stores her bag.
+      const pauseLength = pauseAt ? (move.path[contact].tile === 'h' ? 2 : 5) : 0
       const travel = settings.reduced
         ? 90
-        : Math.min(1000, 102 + (move.path.length + 3 * tunnels.length) * 42)
+        : Math.min(1000, 102 + (move.path.length + 3 * tunnels.length + pauseLength) * 42)
       const delay = settings.reduced ? 0 : 35
       const pushing = !settings.reduced && move.state.crate !== player.crate
       const adjacent = move.path.length === 1 && move.state.x === player.x && move.state.y === player.y
@@ -386,6 +425,8 @@ export function presentation(
         done,
         passed: 0,
         tunnels,
+        pauseAt,
+        pauseLength,
         travel,
         delay,
         impactAt: pushing ? delay + (adjacent ? 0 : travel) : undefined,

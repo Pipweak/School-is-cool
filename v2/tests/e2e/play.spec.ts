@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { levels } from '../../src/levels'
 import { lessonFor } from '../../src/app/lessons'
-import { startsVisit } from '../../src/app/save'
+import { visitFor } from '../../src/app/save'
 import { initial, simulateMove, solve } from '../../src/core'
 import { totalMoves, type Level } from '../../src/contracts'
 import { chapters, villageLength } from '../../src/levels/chapters'
@@ -316,6 +316,7 @@ async function skate(p: Page, level: Level) {
   for (const dir of solve(level)!) {
     const move = simulateMove(level, state, dir)
     const key = 'Arrow' + dir[0].toUpperCase() + dir.slice(1)
+    let approached = false
     if (move.path.some((s) => s.tile === 'L')) {
       if (level.id === 137 && !checkedRed) {
         // Observe a full phase change so this input lands at the start of red.
@@ -323,12 +324,16 @@ async function skate(p: Page, level: Level) {
         await waitLight(p, 'red')
         const count = await p.locator('[data-moves]').getAttribute('data-moves')
         await p.keyboard.press(key)
-        await expect(p.locator('[data-moves]')).toHaveAttribute('data-moves', count!)
+        approached = move.path[0].tile !== 'L'
+        await expect(p.locator('[data-moves]')).toHaveAttribute(
+          'data-moves',
+          String(Number(count) + Number(approached)),
+        )
         checkedRed = true
       }
       await waitLight(p, 'green')
     }
-    await p.keyboard.press(key)
+    if (!approached) await p.keyboard.press(key)
     await idle(p)
     if (move.stop === 'pickup') {
       await expect(p.locator('#app')).toHaveAttribute('data-room', level.room!)
@@ -343,9 +348,10 @@ async function skate(p: Page, level: Level) {
     }
     // A visit is nested inside this board. Continue the exterior solution
     // from the very same stop, even if the entrance is on the final slide.
-    if (level.interior && startsVisit(level, state, move.state)) {
+    const room = visitFor(level, state, move.state)
+    if (room) {
       if (level.id === 65) await reloadStop(p)
-      await skate(p, level.interior)
+      await skate(p, room)
       if (!move.state.won) await expect(p.locator('#app')).toHaveAttribute('data-room', '')
     }
     state = move.state
@@ -382,6 +388,7 @@ test('complete Act I with optimal records and reach the bus', { tag: '@campaign'
   await p.keyboard.press('Escape')
   await action(p, 'start').click()
   for (const level of levels.slice(0, villageLength)) await finishTrip(p, level)
+  await tips(p, lessonFor(levels[villageLength])!.length)
   await screen(p, 'play')
   await expect(p.locator('.mission')).toContainText('1/2')
 })
@@ -440,7 +447,7 @@ test('enter, collect, reload, find the front door and finish the school run', as
   await finishTrip(p, levels[64])
 })
 
-test('collect the library objective after two bus rides', async ({ page: p }) => {
+test('collect the library objective after the bus ride', async ({ page: p }) => {
   await resumeAt(p, 150)
   await finishTrip(p, levels[149])
 })

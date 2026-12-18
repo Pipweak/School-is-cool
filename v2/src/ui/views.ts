@@ -1,5 +1,6 @@
 import { bells, chapter, totalMoves, type Command, type Level, type Model, type Settings } from '../contracts'
 import { objectives } from './objectives'
+import { tidePhase } from '../core'
 import { bell, icon, logo, type Icon } from './art'
 import { copy, type Key } from './text'
 import { chapterOf, chapters, villageLength } from '../levels/chapters'
@@ -126,7 +127,20 @@ export function hud(model: Model) {
     hint && hintDir
       ? `${icon(hintDir)} ${t(hint === 1 ? 'hintDir' : hint === 2 ? 'hintStop' : 'hintDemo')} · ${t(hintDir)}`
       : t('undoHint')
-  const hintText = model.warning ? t(model.warning) : hint ? clue : task || cue
+  let notice = ''
+  if (model.warning) {
+    const exits = model.exits
+      ?.map((dir) => `<span class="exit">${icon(dir)} ${t(dir)}</span>`)
+      .join(` ${t('or')} `)
+    notice = `<span class="feedback">${t(model.warning)}${exits ? ' ' + t('tryExit') + ' ' + exits : ''}</span>`
+  }
+  let tide = ''
+  if (level.rows.some((row) => row.includes('z'))) {
+    const phase = tidePhase(state.bits)
+    const left = 3 - (phase % 3)
+    tide = `<span class="tide-count">${t(phase < 3 ? 'tideCloses' : 'tideOpens')} ${left} ${t(left === 1 ? 'turn' : 'turns')}</span>`
+  }
+  const hintText = hint ? clue : notice + (task || cue) + tide
   return `<div class="stats">
     <div class="location">
       <small>${trip && level.biome ? t(level.biome) : t('chapter') + ' ' + number} · ${t('level')} ${level.id}</small>
@@ -147,7 +161,7 @@ export function hud(model: Model) {
     }
   </div>
   <div class="controls">
-    <div class="hintbox ${hint || model.warning ? 'clue' : task ? 'mission' : ''}" role="status">${hintText}</div>
+    <div class="hintbox ${hint ? 'clue' : task || tide || notice ? 'mission' : ''}" role="status">${hintText}</div>
     <div class="tools">
       ${button('undo', t('undo'), 'undo', 'tool', 'U', model.legMoves === 0)}
       ${button('restart', t('restart'), 'restart', 'tool', 'R')}
