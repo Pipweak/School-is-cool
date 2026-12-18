@@ -332,10 +332,12 @@ async function skate(p: Page, level: Level) {
     await idle(p)
     if (move.stop === 'pickup') {
       await expect(p.locator('#app')).toHaveAttribute('data-room', level.room!)
-      await expect(p.locator('.mission .collected')).toHaveCount(1)
+      // Completed bus legs also have collected badges, nested in the waypoint rail.
+      const collectedGoal = p.locator('.mission > .token.collected')
+      await expect(collectedGoal).toHaveCount(1)
       if (level.id === 65 || level.id === 174) {
         await reloadStop(p)
-        await expect(p.locator('.mission .collected')).toHaveCount(1)
+        await expect(collectedGoal).toHaveCount(1)
         await shot(p, 'open-door-' + level.id)
       }
     }
