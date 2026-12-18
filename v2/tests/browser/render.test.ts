@@ -4,7 +4,7 @@ import { fresh } from '../../src/app/save'
 import { createUI } from '../../src/ui'
 import { soundtrack } from '../../src/audio'
 import { levels } from '../../src/levels'
-import { lessons } from '../../src/app/lessons'
+import { lessonFor } from '../../src/app/lessons'
 import { presentation } from '../../src/game/presentation'
 import { solve } from '../../src/core'
 import type { Dispatch } from '../../src/contracts'
@@ -44,7 +44,7 @@ test('animate every board on a real canvas and render the matching menus', async
     levels,
     save,
     {
-      now: () => performance.now(),
+      now: () => 0,
       sound: audio.sound,
       music: audio.update,
       render: ui.render,
@@ -98,10 +98,12 @@ test('animate every board on a real canvas and render the matching menus', async
   act('pause')
   act('back')
   for (const level of levels) {
-    if (level.id > 1) lessons[level.id]?.forEach(() => act('advance'))
     expect(app.model.level.id).toBe(level.id)
     stage.update(0, 4050)
-    for (const dir of [...solve(level)!, ...(level.next ? solve(level.next)! : [])]) {
+    for (let n = 0; n < 130 && app.model.screen !== 'result'; n++) {
+      if (app.model.screen === 'route') act('toForest')
+      if (app.model.screen === 'tutorial') lessonFor(app.model.level)!.forEach(() => act('advance'))
+      const dir = solve(app.model.level, app.model.state)![0]
       if (level.id % 4 === 0) {
         for (let count = 1; count <= 3; count++) {
           act('hint')
@@ -119,17 +121,17 @@ test('animate every board on a real canvas and render the matching menus', async
     act('next')
     if (level.id === 29) dispatch({ settings: { reduced: true } })
   }
-  expect(root.textContent).toContain('450 / 450')
+  expect(root.textContent).toContain('540 / 540')
   expect(paint.mock.calls.length).toBeGreaterThan(1000)
   expect(context.getImageData(40, 40, 1, 1).data[3]).toBe(255)
   act('home')
   act('continue')
-  click('[data-level="150"]')
-  expect(app.model.level.id).toBe(150)
+  click('[data-level="180"]')
+  expect(app.model.level.id).toBe(180)
   act('pause')
   audio.hide()
   root.remove()
-}, 30000)
+}, 90000)
 
 test('boot Phaser and route keyboard and visibility events', async () => {
   const root = document.createElement('div')

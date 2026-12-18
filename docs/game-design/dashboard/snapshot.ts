@@ -3,7 +3,7 @@
 import { writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { levels } from '../../../v2/src/levels/index'
+import { levels } from '../../../v2/src/levels/classic'
 import { initial, simulateMove } from '../../../v2/src/core/index'
 import { auditCampaign } from '../../../v2/tools/campaign'
 const kinds: Record<string, string> = {}

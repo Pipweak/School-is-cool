@@ -132,3 +132,34 @@ export function fox(ctx: Context, x: number, y: number) {
     y - 12,
   )
 }
+
+// Breaks in the river ice reveal the water around these fixed banks.
+// The dark front face keeps the silhouette distinct from floating ice.
+export function riverbank(ctx: Context, x: number, y: number, variant: number) {
+  const { r, box } = painter(ctx)
+  box(p.forest, x - 11, y - 8, 23, 19, 5)
+  box(p.indigo, x - 10, y - 7, 21, 17, 4)
+  r(p.deep, x - 9, y + 5, 18, 4)
+  r(p.aqua, x - 6, y + 9, 5)
+  r(p.foam, x + 2, y + 6, 7)
+  box(p.night, x - 10, y - 7, 19, 15, 4)
+  box(p.slate, x - 9, y - 6, 17, 13, 3)
+  r(p.steel, x - 8, y + 1, 7, 4)
+  r(p.indigo, x - 1, y + 1, 8, 2)
+  r(p.frost, x - 7, y + 5, 4)
+  box(p.frost, x - 9, y - 8, 17, 11, 3)
+  box(p.snow, x - 8, y - 9, 14, 9, 3)
+  r(p.shade, x - 7, y - 3, 13, 3)
+  r(p.pearl, x - 4, y - 7, 10, 3)
+  r(p.shade, x - 6, y - 2, 3, 5)
+  r(p.snow, x - 5, y - 2, 1, 4)
+  const dx = variant % 2 ? -6 : 4
+  for (let i = 0; i < 3; i++) {
+    const h = 4 + ((variant + i * 3) % 5)
+    const left = x + dx + 2 * i
+    r(p.oak, left, y - h, 1, h)
+    r(p.sienna, left - 1, y - h - 3, 2, 4)
+    r(p.cedar, left - 1, y - h - 3, 1, 2)
+  }
+  r(p.snow, x + dx - 1, y - 1, 6)
+}

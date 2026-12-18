@@ -4,11 +4,13 @@
 
 ## Premier parcours
 
+Pour inspecter les grilles du jeu, lancer `npm start` et ouvrir [l’atlas local](http://127.0.0.1:4173/atlas.html?level=65). Les curseurs du dashboard restent des simulations.
+
 1. **Progression → Scénario B** s’ouvre au niveau 46. Comparer B à A, puis examiner les niveaux 86 et 126. **Alerte suivante** mène à la respiration du 166 avec les réglages initiaux. Sélectionner un biome pour suivre ses retours. Un vide indique son absence. Les totaux du haut restent ceux de la campagne.
 2. **Voir la rupture 76 → 77** ouvre le niveau 77 de la référence jouable. Revenir au 76, puis comparer les deux étapes du 77. Sur la courbe filtrée par lieu, deux grilles du même biome donnent un défi moyen. Déplacer le curseur sous chaque grille pour suivre une solution optimale. Cliquer sur un obstacle affiche le résultat du retrait calculé à l’avance. Les coordonnées commencent à 1.
 3. **Calendrier** montre les quatre biomes côte à côte. Filtrer une règle ou les alertes. Dans A ou B, déplacer une introduction ou une visite. Un café placé en ville au 98 sera signalé tant que la ville commence au 126.
-4. **Interactions** affiche les notes de conception. Cliquer sur une paire pour voir son intérêt et ses occurrences prévues. En mode Actuel, la matrice se rapporte à A.
-5. **Réglages** ajuste le transfert des acquis, la fréquence des longues journées, les poids et les seuils. Actuel utilise les poids de A. Le repère 76 → 77 dans B permet d’essayer d’autres poids. Les cibles simulées ont leur [propre calcul](03-DIFFICULTE.md).
+4. **Interactions** affiche les notes de conception. Cliquer sur une paire pour voir son intérêt et ses occurrences prévues. En mode Archive, la matrice se rapporte à A.
+5. **Réglages** ajuste le transfert des acquis, la fréquence des longues journées, les poids et les seuils. L’archive utilise les poids de A. Le repère 76 → 77 dans B permet d’essayer d’autres poids. Les cibles simulées ont leur [propre calcul](03-DIFFICULTE.md).
 6. Dans une journée simulée, **Ajuster cette grille** permet d’imposer une cible et des règles. Les modifications sont associées au numéro et au biome. Si ce biome disparaît ce jour-là, elles restent en mémoire pour son éventuel retour.
 
 ## Deux hypothèses de départ

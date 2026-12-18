@@ -24,7 +24,7 @@ The owner authorized Phase 2 on 2026-12-15. See [the production report](VALIDATI
 
 **[Ouvrir le dashboard local](game-design/dashboard/index.html)** · Depuis le dépôt téléchargé, ouvrir ce fichier dans un navigateur. Sur GitHub, le lien affiche le fichier source.
 
-Commencer par le [registre des décisions](game-design/06-DECISIONS.md). La cible de 180 niveaux concerne la refonte. Les tableaux sont des simulations. La campagne jouable de cette branche conserve ses 150 niveaux.
+La [campagne B jouable](CAMPAGNE-B.md) comprend 180 niveaux. Avec `npm start`, ouvrir [l’atlas du jeu](http://127.0.0.1:4173/atlas.html?level=65) pour voir les tracés réels. Le dashboard conserve les simulations A et B et la référence historique à 150 niveaux.
 
 - [01 · Le chemin de Mika](game-design/01-VISION.md)
 - [02 · Catalogue après audit](game-design/02-MECANIQUES.md)
@@ -39,7 +39,7 @@ Commencer par le [registre des décisions](game-design/06-DECISIONS.md). La cibl
 
 | Document | Purpose |
 | --- | --- |
-| [CAMPAGNE.md](CAMPAGNE.md) | Actes I et II jouables, difficulté, biomes, lecture des grilles et projet de troisième acte. |
+| [CAMPAGNE.md](CAMPAGNE.md) | Archive de la campagne à 150 niveaux, avant la refonte B. |
 | [DISCOVERY.md](DISCOVERY.md) | Repository findings, strengths, defects and V2 opportunities. |
 | [GAME_DESIGN.md](GAME_DESIGN.md) | Product vision, player experience, rules, progression and release scope. |
 | [ART_AUDIO_DIRECTION.md](ART_AUDIO_DIRECTION.md) | Visual identity, mascot, asset pipeline, animation and audio direction. |

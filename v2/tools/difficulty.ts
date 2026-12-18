@@ -1,5 +1,5 @@
 import type { Level } from '../src/contracts'
-import { villageLength } from '../src/levels/chapters'
+import { villageLength } from '../src/levels/classicChapters'
 import { auditLevel } from './audit-levels'
 
 // Designer-facing points only. A second copy of a tile never counts as a

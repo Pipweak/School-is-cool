@@ -2,7 +2,6 @@ import { createUI } from './ui'
 import { load, tabWriter } from './app/save'
 import { session } from './app/session'
 import { levels } from './levels'
-import { validate } from './core'
 import { soundtrack } from './audio'
 import type { Command, Dispatch, Model } from './contracts'
 
@@ -15,10 +14,7 @@ const overlay = root.querySelector('.overlay')!
 overlay.innerHTML = '<p class="loading">School is Cool</p>'
 
 async function boot() {
-  for (const level of levels) {
-    validate(level)
-    if (level.next) validate(level.next)
-  }
+  // Exhaustive validation runs at build time. Gameplay checks hints and dead ends on demand.
   const { createScene } = await import('./game')
   const view = await createScene(ui.host)
   const { save, unavailable, corrupt } = load(levels)

@@ -1,6 +1,6 @@
 # 06 · Registre des décisions
 
-**17 décembre 2026 · Bilan des audits de conception.** En cas de divergence avec un tableau de simulation, ce registre fait foi pour la conception. La [documentation du jeu actuel](../CAMPAGNE.md) décrit la révision 85c8148.
+**17 décembre 2026 · Bilan des audits de conception.** En cas de divergence avec un tableau de simulation, ce registre fait foi pour la conception. Voir [la campagne B jouable](../CAMPAGNE-B.md) et [la référence historique](../CAMPAGNE.md).
 
 ## Validé par le créateur
 
@@ -16,7 +16,7 @@
 | Voyage | Un biome par grille principale. Chaque transition principale change de biome et possède une raison géographique. |
 | Bâtiments | Alterner objectifs simples et intérieurs jouables. Réserver la mini-grille aux visites pertinentes. |
 | Interactions | Accepter les clés transportées, les commandes distantes, le choix entre destinations et les sorties alternatives de bâtiments. |
-| Retours | Aucun retour à une grille principale antérieure. Une visite intérieure ramène à la grille principale en cours. |
+| Retours | Après la mission, regagner la porte d’entrée pour reprendre la grille principale en cours. Au 174, rejoindre la porte latérale. À l’école, la classe termine la journée. Aucun retour à une grille principale antérieure. |
 | Jumeaux en ville | Une commande pour les deux. Le premier arrivé reste à l’école, le second termine seul. La journée se termine à la seconde arrivée. Exclure pour l’instant toute circulation en temps réel dans ces grilles, y compris sa déviation. |
 | Commandes | Le swipe est le seul déplacement tactile. Conserver le clavier sur ordinateur. |
 | Production | Gratuit, français et anglais. Tests automatisés silencieux. Concevoir et valider avant d’engager la refonte du jeu. |
@@ -36,7 +36,7 @@
 | Reporté | Montagne, tremplins à élan variable, dénivelés, glace fragile, avalanches et boules de neige. |
 | Reporté | Bus pilotable dans un tunnel obscur. Phares, éclairage progressif par lampadaires et générateurs. Préserver l’idée de vraie obscurité. Tester la difficulté et la rupture de contrôle avant toute réintégration. |
 | Écarté | Retour libre entre grilles, flèches tactiles, tutoriel pour un simple changement d’apparence et passage automatique à deux grilles pour tout le reste du jeu. |
-| Remplacé | L’ancien objectif de 224 niveaux cède la place à 180. Les 224 **grilles jouables** actuelles correspondent à 150 niveaux. |
+| Remplacé | L’ancien objectif de 224 niveaux cède la place à 180. L’archive à 150 niveaux comptait 224 grilles. |
 
 ## Suite proposée
 

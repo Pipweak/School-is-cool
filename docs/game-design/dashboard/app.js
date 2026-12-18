@@ -9,7 +9,7 @@ const titles = {
   calendar: 'Calendrier des découvertes',
   settings: 'Réglages du modèle',
 }
-const labels = { live: 'Actuel', A: 'Scénario A', B: 'Scénario B' }
+const labels = { live: 'Archive', A: 'Scénario A', B: 'Scénario B' }
 const storage = 'sic-studio-1'
 const limits = {
   carry: [0, 100],
@@ -132,8 +132,8 @@ function render() {
     page === 'matrix'
       ? 'Hypothèses de conception pour les 4 biomes. Les associations restent à tester sur des grilles.'
       : live
-        ? '150 niveaux jouables · Référence 85c8148. Glissades mesurées par le solveur, indices estimés avec les poids A.'
-        : '180 journées simulées · Objectifs de conception modifiables. Les futures grilles restent à créer et à résoudre.'
+        ? 'Archive de 150 niveaux · Référence 85c8148. Glissades mesurées par le solveur, indices estimés avec les poids A.'
+        : '180 journées simulées · Les réglages modifient la projection. L’atlas local montre les tracés du jeu.'
   $('#status').textContent = persist
     ? 'Données locales · Export JSON conseillé pour conserver tes variantes.'
     : 'Stockage indisponible ou invalide · Exporte tes scénarios avant de fermer.'
@@ -288,11 +288,11 @@ function focusLevel() {
       names[r.lesson].toLowerCase() +
       ' · La baisse de découverte s’applique uniquement à la nouvelle grille.'
     : r.events.includes('choice')
-      ? 'Deux destinations envisagées · la branche Forêt est illustrée, la branche Rivière reste à résoudre.'
+      ? 'Deux destinations · la projection suit le bus vers la forêt. L’atlas montre les deux branches.'
       : r.events.some((k) => ['key', 'remote'].includes(k))
         ? 'Dépendance entre grilles · optimum du trajet à vérifier.'
         : r.events.includes('exit')
-          ? 'Sortie alternative à vérifier dans le village.'
+          ? 'La porte latérale de la boulangerie donne sur une autre rue du village.'
           : ''
   $('#detail').innerHTML =
     `<div class="line"><h2>${r.title}</h2><div>${chip((live ? 'Défi ' : 'Cible ') + r.difficulty + '/100')}${chip((live ? 'Richesse ' : 'Potentiel ') + r.richness + '/100')}${chip(r.moves + ' glissades')}</div></div>
@@ -310,7 +310,7 @@ function focusLevel() {
    .join('')}</div>` +
     (live
       ? ''
-      : `<small>Plan indicatif. Un autre réglage peut modifier les étapes proposées. Les modifications manuelles sont liées au niveau et au biome.</small>`)
+      : `<small>Plan indicatif. Les modifications manuelles sont liées au niveau et au biome. <a href="http://127.0.0.1:4173/atlas.html?level=${r.id}" target="_blank" rel="noopener">Voir le niveau ${r.id} dans l’atlas local</a> (npm start).</small>`)
 }
 const symbols = {
   '#': '■',

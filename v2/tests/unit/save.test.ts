@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaults, fresh, load, write, tabWriter, type Save } from '../../src/app/save'
 import { totalMoves, type Level } from '../../src/contracts'
-import { levels as campaign } from '../../src/levels'
+import { levels as campaign } from '../../src/levels/classic'
 import { solve } from '../../src/core'
 
 const levels: Level[] = [

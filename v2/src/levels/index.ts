@@ -1,10 +1,55 @@
-import { chapters } from './chapters'
+import type { Biome, Level, Room } from '../contracts'
+import { BITS } from '../core'
+import boards from './boards-b.json' with { type: 'json' }
+import plan from './itinerary.json' with { type: 'json' }
+import rooms from './rooms.json' with { type: 'json' }
+import fork from './fork.json' with { type: 'json' }
+import { buildings, titleOf } from './names'
 
-import type { Level } from '../contracts'
-
-export const levels: Level[] = chapters.flatMap((part) =>
-  part.boards.map(({ next, ...board }, index) => {
-    const id = part.start + index
-    return { ...board, id, next: next && { ...next, id } }
-  }),
-)
+// Each key identifies a whole trip, including visits, branch and rules. A changed
+// layout retires the old record while preserving the player's unlock frontier.
+function keyFor(id: number, data: unknown) {
+  let hash = 2166136261
+  for (const ch of JSON.stringify(data)) hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619)
+  return 'morning-' + id + '-' + (hash >>> 0).toString(36)
+}
+export const levels: Level[] = plan.map((trip, i) => {
+  const id = i + 1
+  const title = titleOf(id)
+  const interior = rooms.find((r) => r.id === id)
+  const key =
+    id <= 5 ? 'classic-' + id : keyFor(id, [trip, boards[i], interior, id === 162 ? fork : undefined])
+  let next: Level | undefined
+  for (let j = trip.length - 1; j >= 0; j--) {
+    const leg = trip[j]
+    const biome = leg.biome as Biome
+    const visit = ('room' in leg ? leg.room : undefined) as Room | undefined
+    const level: Level = {
+      ...boards[i][j],
+      id,
+      key: j ? key + '-' + j : key,
+      title,
+      biome,
+      stage: j + 1,
+      next,
+      target: leg.moves,
+      ordered: id === 110 && biome === 'village',
+      startBits: id === 146 && biome === 'river' ? BITS.water : 0,
+    }
+    if (visit && interior) {
+      level.visit = visit
+      level.interior = {
+        ...interior,
+        key: level.key + '-inside',
+        title: buildings[visit],
+        biome,
+        stage: j + 1,
+        room: visit,
+      }
+    }
+    if (id === 162 && !j)
+      level.alternate = { ...fork[0], id, title, biome: 'river', stage: 2, key: key + '-river' }
+    next = level
+  }
+  return next!
+})

@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { auditLevel } from '../../tools/audit-levels'
 import { auditCampaign, checkStrategy } from '../../tools/campaign'
 import { checkProgression, signature } from '../../tools/difficulty'
-import { levels } from '../../src/levels'
+import { levels } from '../../src/levels/classic'
 import { initial, simulateMove, solve } from '../../src/core'
-import { villageLength } from '../../src/levels/chapters'
+import { villageLength } from '../../src/levels/classicChapters'
 import { totalMoves } from '../../src/contracts'
 
 const audit = (...rows: string[]) =>

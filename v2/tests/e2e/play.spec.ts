@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { levels } from '../../src/levels'
-import { lessons } from '../../src/app/lessons'
-import { solve } from '../../src/core'
+import { lessonFor } from '../../src/app/lessons'
+import { startsVisit } from '../../src/app/save'
+import { initial, simulateMove, solve } from '../../src/core'
 import { totalMoves, type Level } from '../../src/contracts'
 import { chapters, villageLength } from '../../src/levels/chapters'
 
@@ -234,23 +235,20 @@ test('first six boards, pause, settings, hints and save', async ({ page: p }) =>
   await screen(p, 'result')
   for (const level of levels.slice(2, 6)) {
     await action(p, 'next').click()
-    for (const d of solve(level)!) {
-      await p.keyboard.press('Arrow' + d[0].toUpperCase() + d.slice(1))
-      await expect(p.locator('#app')).toHaveAttribute('data-busy', 'false')
-    }
+    await skate(p, level)
     await screen(p, 'result')
   }
   await action(p, 'map').click()
   await shot(p, 'map')
   await expect(p.locator('[data-level="7"]')).toBeEnabled()
   await expect(p.locator('[data-level="8"]')).toBeDisabled()
-  for (const [part, count] of [16, 18, 20, 22, 16, 18, 20, 20].entries()) {
+  for (const [part, count] of [15, 15, 15, 20, 20, 16, 24, 20, 20, 15].entries()) {
     if (part) await p.locator(`[data-chapter="${part + 1}"]`).click()
     await expect(p.locator('.stage')).toHaveCount(count)
     await expect(p.locator('.chapter-total')).toContainText('/ ' + count * 3)
   }
-  await expect(p.locator('[data-chapter="9"]')).toBeDisabled()
-  await expect(p.locator('[data-level="150"]')).toBeDisabled()
+  await expect(p.locator('[data-chapter="11"]')).toBeDisabled()
+  await expect(p.locator('[data-level="180"]')).toBeDisabled()
 })
 
 test('school bell after resume leaves the board playable', async ({ page: p }) => {
@@ -281,28 +279,92 @@ test('school bell after resume leaves the board playable', async ({ page: p }) =
   await expect(p.locator('.new-time')).toBeVisible()
 })
 
+async function idle(p: Page) {
+  const ready = await p.waitForFunction(() => document.getElementById('app')?.dataset.busy === 'false')
+  await ready.dispose()
+}
+
+async function reloadStop(p: Page) {
+  const moves = await p.locator('[data-moves]').getAttribute('data-moves')
+  await p.reload()
+  await action(p, 'continue').click()
+  await screen(p, 'play')
+  await expect(p.locator('[data-moves]')).toHaveAttribute('data-moves', moves!)
+}
+
+async function waitLight(p: Page, phase: 'red' | 'green') {
+  const signal = await p.waitForFunction(
+    (light) => document.getElementById('app')?.dataset.light === light,
+    phase,
+    { timeout: 15000 },
+  )
+  await signal.dispose()
+}
+
 async function skate(p: Page, level: Level) {
-  for (const d of solve(level)!) {
-    await p.keyboard.press('Arrow' + d[0].toUpperCase() + d.slice(1))
-    const ready = await p.waitForFunction(() => document.getElementById('app')?.dataset.busy === 'false')
-    await ready.dispose()
+  const lesson = lessonFor(level)
+  if (lesson) await tips(p, lesson.length)
+  await screen(p, 'play')
+  await expect(p.locator('#app')).toHaveAttribute('data-biome', level.biome!)
+  await expect(p.locator('#app')).toHaveAttribute('data-room', level.room ?? '')
+  await expect(p.locator('canvas')).toBeVisible()
+  if (lesson || (level.room && [65, 98, 134, 150, 166].includes(level.id))) {
+    await shot(p, 'stage' + level.id + '-' + (level.room ?? level.biome))
   }
+  let state = initial(level)
+  let checkedRed = false
+  for (const dir of solve(level)!) {
+    const move = simulateMove(level, state, dir)
+    const key = 'Arrow' + dir[0].toUpperCase() + dir.slice(1)
+    if (move.path.some((s) => s.tile === 'L')) {
+      if (level.id === 137 && !checkedRed) {
+        // Observe a full phase change so this input lands at the start of red.
+        await waitLight(p, 'green')
+        await waitLight(p, 'red')
+        const count = await p.locator('[data-moves]').getAttribute('data-moves')
+        await p.keyboard.press(key)
+        await expect(p.locator('[data-moves]')).toHaveAttribute('data-moves', count!)
+        checkedRed = true
+      }
+      await waitLight(p, 'green')
+    }
+    await p.keyboard.press(key)
+    await idle(p)
+    if (move.stop === 'pickup') {
+      await expect(p.locator('#app')).toHaveAttribute('data-room', level.room!)
+      await expect(p.locator('.mission .collected')).toHaveCount(1)
+      if (level.id === 65 || level.id === 174) {
+        await reloadStop(p)
+        await expect(p.locator('.mission .collected')).toHaveCount(1)
+        await shot(p, 'open-door-' + level.id)
+      }
+    }
+    // A visit is nested inside this board. Continue the exterior solution
+    // from the very same stop, even if the entrance is on the final slide.
+    if (level.interior && startsVisit(level, state, move.state)) {
+      if (level.id === 65) await reloadStop(p)
+      await skate(p, level.interior)
+      if (!move.state.won) await expect(p.locator('#app')).toHaveAttribute('data-room', '')
+    }
+    state = move.state
+  }
+  if (level.id === 137 && level.biome === 'city') expect(checkedRed).toBe(true)
 }
 
 async function finishTrip(p: Page, level: Level) {
-  if (level.id > 1 && lessons[level.id]) await tips(p, lessons[level.id]!.length)
-  await screen(p, 'play')
-  await expect(p.locator('canvas')).toBeVisible()
-  if (lessons[level.id] || [3, 76, 150].includes(level.id)) {
-    await p.waitForTimeout(150)
-    await shot(p, 'stage' + level.id)
-  }
-  await skate(p, level)
-  if (level.next) {
-    await expect(p.locator('.mission')).toContainText('2/2')
-    await skate(p, level.next)
+  const route: Level[] = []
+  for (let leg: Level | undefined = level; leg; leg = leg.next) route.push(leg)
+  for (const leg of route) {
+    if (route.length > 1) await expect(p.locator('.mission')).toContainText(leg.stage + '/' + route.length)
+    await skate(p, leg)
+    if (leg.alternate) {
+      await screen(p, 'route')
+      await action(p, 'toForest').click()
+      await idle(p)
+    }
   }
   await screen(p, 'result')
+  await expect(p.locator('[data-moves]')).toHaveAttribute('data-moves', String(totalMoves(level)))
   await expect(p.locator('.paper .medal')).toHaveAttribute('aria-label', /3\/3/)
   await action(p, 'next').click()
 }
@@ -317,9 +379,8 @@ test('complete Act I with optimal records and reach the bus', async ({ page: p }
   await p.locator('[data-setting=reduced]').click()
   await p.keyboard.press('Escape')
   await action(p, 'start').click()
-  await tips(p, 3)
   for (const level of levels.slice(0, villageLength)) await finishTrip(p, level)
-  await screen(p, 'tutorial')
+  await screen(p, 'play')
   await expect(p.locator('.mission')).toContainText('1/2')
 })
 
@@ -347,33 +408,73 @@ async function resumeAt(p: Page, id: number, reduced = true) {
   await action(p, 'continue').click()
 }
 
-for (const chapter of chapters.filter((c) => c.act === 2)) {
-  test('Act II · ' + chapter.key + ' with optimal records', async ({ page: p }) => {
+for (const chapter of chapters.filter((c) => c.act > 1)) {
+  test('Act ' + chapter.act + ' · ' + chapter.key + ' with optimal records', async ({ page: p }) => {
     test.setTimeout(480000)
     await resumeAt(p, chapter.start)
     for (const level of levels.slice(chapter.start - 1, chapter.end)) await finishTrip(p, level)
     if (chapter.end !== levels.length) {
-      await screen(p, 'tutorial')
+      await screen(p, lessonFor(levels[chapter.end]) ? 'tutorial' : 'play')
       return
     }
     await screen(p, 'ending')
-    await expect(p.locator('.end-title')).toContainText('450 / 450')
+    await expect(p.locator('.end-title')).toContainText('540 / 540')
     await shot(p, 'ending')
     await action(p, 'home').click()
     await p.reload()
     await action(p, 'continue').click()
     await screen(p, 'map')
-    await p.locator('[data-level="150"]').click()
+    await p.locator('[data-level="180"]').click()
     await screen(p, 'play')
   })
 }
+
+test('enter, collect, reload, find the front door and finish the school run', async ({ page: p }) => {
+  await resumeAt(p, 65, false)
+  await finishTrip(p, levels[64])
+})
+
+test('the route never overlaps the clock, controls or playfield', async ({ page: p }) => {
+  await resumeAt(p, 166)
+  for (const [width, height] of [
+    [1366, 768],
+    [1080, 600],
+    [1920, 1080],
+    [390, 844],
+    [320, 568],
+  ]) {
+    await p.setViewportSize({ width, height })
+    await screen(p, 'play')
+    const rail = p.locator('.waypoints')
+    if (width < 1080) {
+      await expect(rail).toBeHidden()
+      await expect(p.locator('.mission')).toContainText('1/4')
+      continue
+    }
+    await expect(rail).toBeVisible()
+    const rect = (await rail.boundingBox())!
+    expect(rect.y + rect.height).toBeLessThanOrEqual(height)
+    expect(rect.x + rect.width).toBeLessThanOrEqual(width)
+    for (const area of ['.stats', '.tools', '.mission', 'canvas']) {
+      const b = (await p.locator(area).boundingBox())!
+      expect(
+        rect.y >= b.y + b.height ||
+          rect.x >= b.x + b.width ||
+          rect.y + rect.height <= b.y ||
+          rect.x + rect.width <= b.x,
+        area,
+      ).toBe(true)
+    }
+    if (width === 1366) await shot(p, 'compact-route')
+  }
+})
 
 test('bus transition, checkpoint and both restart actions', async ({ page: p }) => {
   const bus = levels[villageLength]
   await resumeAt(p, bus.id, false)
   await expect(p.locator('.pad')).toHaveCount(0)
-  await tips(p, lessons[bus.id]!.length)
   await skate(p, bus)
+  await tips(p, lessonFor(bus.next!)!.length)
   await expect(p.locator('canvas')).toHaveCount(1)
   await expect(p.locator('.mission')).toContainText('2/2')
   await p.reload()
@@ -389,10 +490,26 @@ test('bus transition, checkpoint and both restart actions', async ({ page: p }) 
   await expect(p.locator('[data-moves]')).toHaveText('0')
 })
 
+test('the second bus line stays on the river after reloading', async ({ page: p }) => {
+  const trip = levels[161]
+  await resumeAt(p, trip.id)
+  await skate(p, trip)
+  await screen(p, 'route')
+  await action(p, 'toRiver').click()
+  await idle(p)
+  await reloadStop(p)
+  await skate(p, trip.alternate!)
+  await screen(p, 'result')
+  await expect(p.locator('[data-moves]')).toHaveAttribute(
+    'data-moves',
+    String(trip.optimal + trip.alternate!.optimal),
+  )
+})
+
 test('swipe-only controls keep the playfield full-sized on a phone', async ({ page: p }) => {
   await p.setViewportSize({ width: 320, height: 568 })
   await resumeAt(p, 126)
-  await tips(p, lessons[126]!.length)
+  await screen(p, 'play')
   const width = () => p.locator('canvas').evaluate((el) => el.clientWidth)
   await expect.poll(width).toBeGreaterThanOrEqual(306)
   await expect(

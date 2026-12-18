@@ -1,8 +1,8 @@
 import type { Action, Dir, Level, Model, Move, SceneView, Screen, Settings, Step, State } from '../contracts'
 import { initial, pickupBit, simulateMove, solve } from '../core'
-import { classTime } from '../contracts'
-import { lessons } from './lessons'
-import { fresh, defaults, replayTrip, type Save } from './save'
+import { classTime, trafficLight } from '../contracts'
+import { lessonFor } from './lessons'
+import { fresh, defaults, replayTrip, startsVisit, type Save } from './save'
 
 export interface Ports {
   view: SceneView
@@ -42,6 +42,11 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
   }
   let history: State[] = []
   let pending: Dir | undefined
+  let checkpoint = 0
+  let boarding: Dir | undefined
+  function needsTip() {
+    return !history.length && !run.seen?.includes(model.level.id) && !!lessonFor(model.level)
+  }
   let revision = 0
   let since = ports.now()
   let rang = false
@@ -62,6 +67,11 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     const now = ports.now()
     model.elapsed += Math.max(0, now - since)
     since = now
+    if (model.warning === 'redLight' && trafficLight(model.elapsed) !== 'red') {
+      model.warning = undefined
+      draw()
+    }
+    view.clock?.(model.elapsed)
     run.elapsed = Math.floor(model.elapsed)
     if (!rang && model.elapsed >= classTime(model.journey)) {
       rang = true
@@ -85,12 +95,14 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
   function sync() {
     revision++
     pending = undefined
+    model.warning = undefined
     model.hint = 0
     model.hintDir = undefined
     model.busy = false
     model.transferring = false
     model.moves = run.route.length
     model.legMoves = history.length
+    view.clock?.(model.elapsed)
     view.show(model.level, model.state, run.settings)
     save()
   }
@@ -104,8 +116,13 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     run.elapsed = model.elapsed
     rang = model.elapsed >= classTime(model.journey)
     model.faster = false
-    if (!resume) run.route = []
-    const replay = replayTrip(model.journey, run.route)!
+    boarding = undefined
+    if (!resume) {
+      run.route = []
+      delete run.branch
+    }
+    const replay = replayTrip(model.journey, run.route, run.branch)!
+    checkpoint = replay.checkpoint
     model.level = replay.level
     model.state = replay.state
     history = replay.history
@@ -114,7 +131,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     model.lesson = 0
     model.lessonsReset = false
     sync()
-    navigate(lessons[id] && !run.seen.includes(id) && !run.route.length ? 'tutorial' : 'play')
+    navigate(needsTip() ? 'tutorial' : 'play')
   }
   function won() {
     const {
@@ -130,6 +147,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     run.times[id] = Math.min(run.times[id] ?? Infinity, ms)
     run.id = Math.min(levels.length, id + 1)
     run.route = []
+    delete run.branch
     model.unlocked = Math.max(model.unlocked, run.id)
     pending = undefined
     save()
@@ -137,35 +155,54 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     navigate('result')
     sound('win')
   }
-  function boardBus(next: Level, dir: Dir) {
+  // Replay only at a boundary. Entering an interior and resuming the frozen
+  // outdoor stop use exactly the same transition as reloading a saved trip.
+  function transfer(dir: Dir) {
     tick()
+    const next = replayTrip(model.journey, [...run.route, dir], run.branch, true)
+    if (!next) {
+      enter(model.journey.id, true)
+      return
+    }
+    if (next.finished) {
+      won()
+      return
+    }
+    const visiting = !!(model.level.room || next.level.room)
     run.route.push(dir)
     pending = undefined
-    history = []
+    history = next.history
+    checkpoint = next.checkpoint
     model.legMoves = 0
-    model.level = next
-    model.state = initial(next)
+    model.lesson = 0
+    model.level = next.level
+    model.state = next.state
     model.transferring = model.busy = true
     save()
-    sound('bus')
+    sound(visiting ? 'pickup' : 'bus')
     draw()
     const token = ++revision
     const ready = () => {
       if (token !== revision) return
       model.transferring = model.busy = false
       since = ports.now()
+      if (needsTip()) {
+        if (model.screen === 'pause') stack[stack.length - 1] = 'tutorial'
+        else navigate('tutorial')
+      }
       draw()
     }
-    if (view.transfer && !run.settings.reduced) view.transfer(next, model.state, run.settings, ready)
+    view.clock?.(model.elapsed)
+    if (view.transfer && !run.settings.reduced) view.transfer(model.level, model.state, run.settings, ready)
     else {
-      view.show(next, model.state, run.settings)
+      view.show(model.level, model.state, run.settings)
       ready()
     }
   }
   function step(s: Step) {
-    if ('abpr'.includes(s.tile)) sound('switch')
+    if ('abpr|dq'.includes(s.tile)) sound('switch')
     if (s.teleport) sound('tunnel')
-    if ('^v<>'.includes(s.tile)) sound('wind')
+    if ('^v<>/%h'.includes(s.tile)) sound('wind')
   }
   function present(move: Move, dir: Dir) {
     tick()
@@ -179,7 +216,9 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     model.hintDir = undefined
     // A winning slide is provisional until the animation completes. The
     // resumable route must always end on a playable square, even in memory.
-    if (!move.state.won) {
+    const entering = startsVisit(model.level, history.at(-1)!, move.state)
+    const boundary = move.state.won || entering
+    if (!boundary) {
       run.route.push(dir)
       save()
     }
@@ -199,8 +238,12 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
       () => {
         if (token !== revision) return
         model.busy = false
-        if (move.state.won) {
-          if (model.level.next) boardBus(model.level.next, dir)
+        if (boundary) {
+          if (model.level.alternate) {
+            tick()
+            boarding = dir
+            navigate('route')
+          } else if (model.level.next || entering || model.level.room) transfer(dir)
           else won()
           return
         }
@@ -217,14 +260,30 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     const move = simulateMove(model.level, model.state, dir)
     if (model.busy) {
       if (move.accepted) pending = dir
-    } else if (move.accepted) present(move, dir)
-    else {
+    } else if (move.accepted) {
+      if (move.path.some((s) => s.tile === 'L')) {
+        tick()
+        if (trafficLight(model.elapsed) === 'red') return warn(dir, 'redLight')
+      }
+      // Some irreversible pushes or tides can strand the skater. Only reject
+      // moves that leave no possible continuation, never a recoverable detour.
+      if (model.level.stage && !move.state.won && !solve(model.level, move.state)) return warn(dir, 'deadEnd')
+      model.warning = undefined
+      present(move, dir)
+    } else {
       view.bump(dir)
       sound('blocked')
     }
   }
+  function warn(dir: Dir, warning: Model['warning']) {
+    model.warning = warning
+    view.bump(dir)
+    sound('blocked')
+    draw()
+  }
   function hint() {
     if (model.busy) return
+    model.warning = undefined
     const dir = solve(model.level, model.state)?.[0]
     model.hint = Math.min(3, model.hint + 1)
     model.hintDir = dir
@@ -240,10 +299,20 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
   function dispatch(action: Action) {
     const { screen } = model
     if (model.transferring && screen === 'play' && action !== 'pause' && action !== 'back') return
+    if (screen === 'route') {
+      if (boarding && (action === 'toForest' || action === 'toRiver')) {
+        run.branch = action === 'toRiver' ? 'river' : 'forest'
+        const dir = boarding
+        boarding = undefined
+        navigate('play')
+        transfer(dir)
+      }
+      return
+    }
     if (screen === 'tutorial') {
       if (action !== 'advance' && action !== 'back') return
       sound('tap')
-      if (action === 'advance' && model.lesson + 1 < lessons[model.level.id]!.length) {
+      if (action === 'advance' && model.lesson + 1 < lessonFor(model.level)!.length) {
         model.lesson++
         draw()
       } else {
@@ -280,9 +349,8 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
         enter(1)
         break
       case 'restart':
-        if ((screen === 'pause' || screen === 'play') && model.level !== model.journey) {
-          // The last move is provisional while the arrival animation runs.
-          run.route.splice(run.route.length - history.length + Number(model.state.won))
+        if ((screen === 'pause' || screen === 'play') && checkpoint > 0) {
+          run.route.splice(checkpoint)
           enter(model.level.id, true)
           break
         }
@@ -293,7 +361,8 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
         break
       case 'undo': {
         if (screen !== 'play' || !history.length) break
-        if (!model.state.won) run.route.pop()
+        if (!model.state.won && !(model.busy && startsVisit(model.level, history.at(-1)!, model.state)))
+          run.route.pop()
         model.state = history.pop()!
         sync()
         draw()
@@ -337,6 +406,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
         if (action !== 'recover') {
           const settings = action === 'discard' ? defaults() : run.settings
           Object.assign(run, fresh(), { settings })
+          delete run.branch
           delete run.elapsed
           delete run.seen
           delete run.legacyRecords

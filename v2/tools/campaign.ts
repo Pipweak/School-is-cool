@@ -1,6 +1,6 @@
 import type { Level } from '../src/contracts'
-import { lessons } from '../src/app/lessons'
-import { campaignLength, chapterOf, chapters, villageLength } from '../src/levels/chapters'
+import { lessons } from '../src/app/classicLessons'
+import { campaignLength, chapterOf, chapters, villageLength } from '../src/levels/classicChapters'
 import { validate } from '../src/core'
 import type { auditLevel } from './audit-levels'
 import { checkProgression, profileCampaign, signature } from './difficulty'

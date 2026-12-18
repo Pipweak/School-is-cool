@@ -1,4 +1,4 @@
-import { lessons } from '../app/lessons'
+import { lessonFor } from '../app/lessons'
 import { rim, tile } from '../art/pixels'
 import type { Model } from '../contracts'
 import { copy } from './text'
@@ -6,7 +6,7 @@ import { copy } from './text'
 // Anchor the pointer to the actual canvas, including the decorative border.
 // Phaser can snap to an integer zoom, so the board container alone is imprecise.
 export function showTutorial(overlay: HTMLElement, host: HTMLElement, model: Model) {
-  const steps = lessons[model.level.id]!
+  const steps = lessonFor(model.level)!
   const step = steps[model.lesson]
   const { local } = copy(model.settings.lang)
   overlay.innerHTML = `<div class="spot" aria-hidden="true"></div>

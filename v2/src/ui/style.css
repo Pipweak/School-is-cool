@@ -95,6 +95,12 @@ body {
 .school.in-game[data-district='bakery'][data-biome='village']::after {
   background: linear-gradient(#a23c612b, #43215773);
 }
+.school.in-game[data-room]:not([data-room='']) .snowfall {
+  display: none;
+}
+.school.in-game[data-room='bakery'][data-biome]::after {
+  background: radial-gradient(ellipse at 42% 45%, #ffba7d47, #68334e94);
+}
 .school button,
 .school input,
 .school a {
@@ -1374,5 +1380,104 @@ body {
   }
   .map-head h3 {
     font-size: 1em;
+  }
+}
+.mission .token {
+  display: inline-grid;
+  place-items: center;
+  position: relative;
+  background: #b1c4df;
+  border: 2px solid #738cbd;
+  border-radius: 50%;
+  width: 1.85em;
+  height: 1.85em;
+  flex: none;
+}
+.token img {
+  image-rendering: pixelated;
+  width: 1.52em;
+  height: 1.52em;
+  opacity: 0.78;
+}
+.token.collected {
+  border-color: #6cffca;
+  background: #bafbdd;
+  box-shadow: 0 0 8px #63ffb477;
+}
+.token.collected img {
+  opacity: 1;
+}
+.token .check {
+  position: absolute;
+  right: -5px;
+  bottom: -2px;
+  background: #216656;
+  border-radius: 5px;
+  padding: 1px;
+  color: #fff;
+}
+.waypoints {
+  display: none;
+}
+@media (min-aspect-ratio: 3/2) and (min-width: 1080px) and (min-height: 600px) {
+  .mission .waypoints {
+    position: absolute;
+    top: 50%;
+    left: calc(50% + 45dvh);
+    transform: translateY(-50%);
+    display: grid;
+    gap: 10px;
+    justify-items: start;
+    pointer-events: none;
+  }
+  .waypoint {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: #1b284cdd;
+    color: #d4e3fa;
+    border: 2px solid #92b4d8;
+    padding: 6px 12px 6px 7px;
+    border-radius: 24px;
+    box-shadow: 0 4px 0 #19284d70;
+  }
+  .waypoint.here {
+    background: #ffedaa;
+    color: #1d2c52;
+    border-color: #ad592a;
+  }
+  .waypoint.past {
+    color: #88efca;
+  }
+}
+/* The shorter desktop layout already uses the right column for the HUD.
+   Anchor the route below its buttons, outside the grid's sizing tracks. */
+@media (min-aspect-ratio: 3/2) and (min-width: 1080px) and (min-height: 600px) and (max-height: 850px) {
+  .controls {
+    position: relative;
+  }
+  .mission .waypoints {
+    top: calc(100% + 16px);
+    left: 0;
+    right: 0;
+    transform: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .waypoint {
+    flex: 0 1 44%;
+    padding: 4px 10px;
+  }
+}
+@media (max-width: 480px), (max-height: 540px) {
+  .mission .goal-name:not(:only-child) {
+    max-width: 7em;
+  }
+  .mission:has(.twins) .goal-name,
+  .mission:has(.token:nth-of-type(3)) .goal-name {
+    display: none;
   }
 }

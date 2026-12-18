@@ -1,5 +1,5 @@
 import { bells, chapter, totalMoves, type Command, type Level, type Model, type Settings } from '../contracts'
-import { requiredItems, pickupBit } from '../core'
+import { objectives } from './objectives'
 import { bell, icon, logo, type Icon } from './art'
 import { copy, type Key } from './text'
 import { chapterOf, chapters, villageLength } from '../levels/chapters'
@@ -84,7 +84,7 @@ function map(model: Model, levels: readonly Level[], page: number) {
     `<button class="btn compact" data-chapter="${page + delta}" aria-label="${t(delta === 1 ? 'nextChapter' : 'previousChapter')}" ${page + delta < 1 || page + delta > chapters.length ? 'disabled' : ''}>${icon(side)}</button>`
   return `<div class="map-head">
     ${nav(-1, 'back')}
-    <div><small>${t(chapters[page - 1].act === 1 ? 'firstAct' : 'secondAct')} · ${t('chapter')}&nbsp;${page}</small><h3>${t(chapters[page - 1].title)}</h3></div>
+    <div><small>${t('act') + ' ' + ['I', 'II', 'III', 'IV', 'V'][chapters[page - 1].act - 1]} · ${t('chapter')}&nbsp;${page}</small><h3>${t(chapters[page - 1].title)}</h3></div>
     ${nav(1, 'next')}
     </div>
     <div class="map-grid">
@@ -119,25 +119,14 @@ export function hud(model: Model) {
   const { t, local } = copy(settings.lang)
   const number = chapter(level.id)
   const trip = !!model.journey.next
-  const stop = level.next ? 'bus' : 'school'
-  const items = requiredItems(level)
-  const errands = (['coffee', 'croissant', 'grandma'] as const).flatMap((name, index) => {
-    const bit = pickupBit('ckm'[index])
-    if (!(items & bit)) return []
-    const done = !!(state.bits & bit)
-    return [`<span class="errand${done ? ' collected' : ''}">${done ? '✓ ' : ''}${t(name)}</span>`]
-  })
-  const task = trip
-    ? `<span class="leg" aria-label="${t('leg')} ${level.next ? 1 : 2}/2">${level.next ? 1 : 2}/2</span>
-    ${model.transferring ? t('ride') : errands.join(level.ordered ? ' → ' : ' + ') + (errands.length ? ' → ' : '') + icon(stop === 'bus' ? 'bus' : 'home') + t(stop)}`
-    : ''
+  const task = objectives(model)
   const record = best[level.id]
   const cue = level.cue ? local(level.cue) : ''
   const clue =
     hint && hintDir
       ? `${icon(hintDir)} ${t(hint === 1 ? 'hintDir' : hint === 2 ? 'hintStop' : 'hintDemo')} · ${t(hintDir)}`
       : t('undoHint')
-  const hintText = hint ? clue : task || cue
+  const hintText = model.warning ? t(model.warning) : hint ? clue : task || cue
   return `<div class="stats">
     <div class="location">
       <small>${trip && level.biome ? t(level.biome) : t('chapter') + ' ' + number} · ${t('level')} ${level.id}</small>
@@ -158,7 +147,7 @@ export function hud(model: Model) {
     }
   </div>
   <div class="controls">
-    <div class="hintbox ${hint ? 'clue' : trip ? 'mission' : ''}" role="status">${hintText}</div>
+    <div class="hintbox ${hint || model.warning ? 'clue' : task ? 'mission' : ''}" role="status">${hintText}</div>
     <div class="tools">
       ${button('undo', t('undo'), 'undo', 'tool', 'U', model.legMoves === 0)}
       ${button('restart', t('restart'), 'restart', 'tool', 'R')}
@@ -211,6 +200,15 @@ export function menu(
           ${model.storageError ? `<p class="save-warning" role="status">${t('storageError')}</p>` : ''}
         </div>`
     }
+    case 'route':
+      return panel(
+        t('whichBus'),
+        '<p>' +
+          t('chooseBus') +
+          '</p>' +
+          stack(button('toForest', t('forest'), 'bus', 'gold') + button('toRiver', t('river'), 'bus')),
+        false,
+      )
     case 'settings':
       return confirmDefaults ? confirm(true) : panel(t('settings'), settings(model, activeTab))
     case 'credits':
@@ -264,7 +262,7 @@ export function menu(
                 ? 'perfect'
                 : 'winner',
         ),
-        `<p>${t('level')} ${level.id} · ${local(level.title)}</p>
+        `<p>${t('level')} ${level.id} · ${local(model.journey.title)}</p>
          ${medal(earned, t('bells'))}
          <div class="tally">
            <div>${t(moves === 1 ? 'move' : 'moves')}<strong>${moves}</strong></div>

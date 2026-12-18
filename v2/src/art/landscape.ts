@@ -2,9 +2,20 @@ import type { Biome, Level } from '../contracts'
 import { chapterOf } from '../levels/chapters'
 import { dice, ink as p, painter, rim, surface, tile } from './pixels'
 import { blocker, goal, mechanism, snow, wind } from './tiles'
-import { bus, lock, oneWay, transit, tunnel, water } from './transit'
-import { awning, boulevard, fox, mill, townhouse } from './landmarks'
-import { pickupBit, requiredItems } from '../core'
+import { bus, lock, oneWay, transit, tunnel, water, detour } from './transit'
+import {
+  interior,
+  insideGoal,
+  storefront,
+  furniture,
+  sideDoor,
+  mission,
+  roomDoor,
+  visitedGoal,
+} from './interiors'
+import { terrain, raft, basin, tide } from './terrain'
+import { awning, boulevard, riverbank, mill, townhouse } from './landmarks'
+import { BITS, pickupBit, requiredItems, roomExit } from '../core'
 
 type District = ReturnType<typeof chapterOf>['district'] | Biome
 const icePalette: Partial<Record<District, [string, string, string]>> = {
@@ -238,8 +249,7 @@ function frame(ctx: CanvasRenderingContext2D, size: number, district: District, 
   }
   pine(ctx, 10, size - 7)
   pine(ctx, size - 11, size - 7)
-  if (woods) fox(ctx, mid, size - 5)
-  else if (district === 'snowfall' || district === 'river') lamp(ctx, mid - 1, size - 4)
+  if (woods || district === 'snowfall' || district === 'river') lamp(ctx, mid - 1, size - 4)
   else snowman(ctx, mid, size - 4)
 }
 
@@ -282,40 +292,72 @@ export function board(level: Level) {
   const size = level.rows.length * tile + 2 * rim
   const district = level.biome ?? chapterOf(level.id).district
   const ctx = surface(size)
-  frame(ctx, size, district, level.id, level.rows.length)
+  const door = roomExit(level)
+  let threshold = { x: 0, y: 0 }
+  if (level.room)
+    interior(
+      ctx,
+      level.room,
+      level.rows.length,
+      rim + tile * ((level.rows.join('').indexOf('S') % level.rows.length) + 0.5),
+    )
+  else frame(ctx, size, district, level.id, level.rows.length)
   const mechanics: { x: number; y: number; symbol: string }[] = []
+  const crossings: { x: number; y: number }[] = []
   const cars: { x: number; y: number; col: number; row: number }[] = []
   const required = requiredItems(level)
   const order = level.ordered ? [...'ckm'].filter((key) => required & pickupBit(key)) : []
   let school = { x: 0, y: 0 }
+  const ovens: { x: number; y: number }[] = []
+  let fixture = 0
   level.rows.forEach((row, j) =>
     [...row].forEach((symbol, i) => {
       const x = rim + i * tile + tile / 2,
         y = rim + j * tile + tile / 2
       if (symbol === '#') {
+        if (level.room === 'bakery' && fixture % 5 === 0) ovens.push({ x, y })
         const variant = (i * 3 + j + level.id) % 4
-        if (district === 'city') townhouse(ctx, x, y, variant)
+        if (level.room) furniture(ctx, x, y, level.room, fixture++)
+        else if (district === 'city') townhouse(ctx, x, y, variant)
+        else if (district === 'river') riverbank(ctx, x, y, variant)
         else if (level.id === 3 || district === 'snowfall' || district === 'forest' || variant === 1) {
           painter(ctx).box(p.water, x - 10, y + 3, 21, 8, 4)
-          pine(ctx, x, y + 9)
+          pine(ctx, x, y + 9, variant === 2)
+          if (district === 'forest' && variant === 3) {
+            const { r } = painter(ctx)
+            for (const dx of [-5, 3]) {
+              r(p.wine, x + dx, y + 3, 3, 3)
+              r(p.coral, x + dx, y + 3, 2, 2)
+              r(p.redLight, x + dx, y + 3)
+            }
+          }
         } else blocker(ctx, x, y, variant)
       }
       if (symbol === 'G') {
-        if (level.next) bus(ctx, x, y)
+        if (door) mechanics.push({ x, y, symbol })
+        else if (level.room) insideGoal(ctx, x, y, level.room)
+        else if (level.next) bus(ctx, x, y)
         else goal(ctx, x, y)
         school = { x, y }
       }
       if (symbol === '*') snow(ctx, x, y)
       if ('^>v<'.includes(symbol)) wind(ctx, x, y, symbol)
-      if ('~PR'.includes(symbol)) water(ctx, x, y, level, i, j)
+      if ('~PRFzQV'.includes(symbol)) water(ctx, x, y, level, i, j)
       if ('1234'.includes(symbol)) oneWay(ctx, x, y, symbol)
       if (symbol === 'o') tunnel(ctx, x, y)
       if (symbol === 'C') cars.push({ x, y, col: i, row: j })
-      if ('aAbBpPrRckmtu'.includes(symbol)) mechanics.push({ x, y, symbol })
+      if (symbol === 'L') crossings.push({ x, y })
+      if (symbol === door) {
+        threshold = { x, y }
+        mechanics.push({ x, y, symbol })
+      } else if (symbol === 'E') sideDoor(ctx, x, y)
+      if ('/%hwK'.includes(symbol)) terrain(ctx, x, y, symbol, 0)
+      if ('aAbBpPrRckmtu!=D|FzqQVdHJ'.includes(symbol)) mechanics.push({ x, y, symbol })
     }),
   )
   // Repaint the stateful sprites only when a plate fires, a pickup is
   // collected or the traffic changes. The car animation is composited last.
+  const dock = mechanics.find((a) => a.symbol === 'F')
   const dynamic = mechanics.length ? surface(size) : undefined
   let lastBits: number | undefined
   function background(bits: number) {
@@ -323,14 +365,35 @@ export function board(level: Level) {
     if (lastBits !== bits) {
       dynamic.clearRect(0, 0, size, size)
       dynamic.drawImage(ctx.canvas, 0, 0)
-      for (const { x, y, symbol } of mechanics) {
-        if ('aAbB'.includes(symbol)) mechanism(dynamic, x, y, symbol, bits)
-        else transit(dynamic, x, y, symbol, bits, order.indexOf(symbol))
+      for (const point of mechanics) {
+        const { x, y, symbol } = point
+        if (symbol === door) roomDoor(dynamic, x, y, !!(bits & BITS.visit), symbol === 'E')
+        else if (symbol === 'G' && level.room) {
+          if (bits & BITS.visit) visitedGoal(dynamic, x, y, level.room)
+          else insideGoal(dynamic, x, y, level.room)
+        } else if ('aAbB'.includes(symbol)) mechanism(dynamic, x, y, symbol, bits)
+        else if ('!=D|'.includes(symbol)) terrain(dynamic, x, y, symbol, bits)
+        else if ('dHJ'.includes(symbol)) detour(dynamic, x, y, symbol, bits)
+        else if ('qQV'.includes(symbol)) basin(dynamic, x, y, symbol, bits)
+        else if (symbol === 'z') tide(dynamic, x, y, bits)
+        else if (symbol === 'F') raft(dynamic, x, y, (dock === point) !== !!(bits & BITS.raft))
+        else if (symbol === 'k' && level.visit) {
+          if (!(bits & pickupBit('k'))) {
+            if (level.visit === 'school') mission(dynamic, x, y, 30)
+            else storefront(dynamic, x, y, level.visit)
+          } else {
+            const { box, sprite } = painter(dynamic)
+            box(p.forest, x - 5, y - 5, 11, 11, 3)
+            sprite(['......ww', '.....ww.', 'ww..ww..', '.wwww...', '..ww....'], { w: p.jade }, x - 4, y - 2)
+          }
+        } else if (symbol === 'c' && [30, 114, 146].includes(level.id)) {
+          if (!(bits & pickupBit('c'))) mission(dynamic, x, y, level.id)
+        } else transit(dynamic, x, y, symbol, bits, order.indexOf(symbol))
       }
       if ((required & bits) !== required) lock(dynamic, school.x, school.y)
       lastBits = bits
     }
     return dynamic.canvas
   }
-  return { size, background, school, cars }
+  return { size, background, school, cars, crossings, ovens, threshold }
 }

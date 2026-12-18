@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#192d4b" />
+    <title>Atlas des niveaux · School is Cool</title>
+    <link rel="icon" href="./bell.svg" />
+    <style>
+      :root {
+        font-family: Nunito, system-ui, sans-serif;
+        color: #1b304f;
+        background: #f1f6fb;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        --muted: #506983;
+        --rule: #d7e2ee;
+        --gold: #ffdb70;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      header {
+        background: #192d4b;
+        color: white;
+        border-bottom: 3px solid #aacbe8;
+      }
+      .wrap {
+        width: min(1320px, 94%);
+        margin: auto;
+      }
+      .line {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      header .line {
+        min-height: 70px;
+        padding-block: 12px;
+      }
+      header strong,
+      form {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      header strong {
+        font-size: 1.18rem;
+        font-weight: 900;
+      }
+      header strong span {
+        color: #afc8e4;
+        font-size: 0.94rem;
+        padding-left: 12px;
+        border-left: 1px solid #506983;
+        margin-left: 6px;
+      }
+      button,
+      input,
+      select {
+        color: inherit;
+        font: inherit;
+        min-width: 0;
+        border: 1px solid var(--rule);
+        border-radius: 9px;
+        background: white;
+        min-height: 40px;
+      }
+      button,
+      select,
+      [type='range'] {
+        cursor: pointer;
+      }
+      button {
+        min-width: 42px;
+        font: 800 1.25rem system-ui;
+      }
+      button:disabled {
+        opacity: 0.36;
+        cursor: default;
+      }
+      button:enabled:hover {
+        background: #fff1b7;
+        color: #152742;
+      }
+      :focus-visible {
+        outline: 3px solid #147ef0;
+        outline-offset: 3px;
+      }
+      form {
+        color: #1b304f;
+      }
+      form label {
+        color: #d4e2f2;
+        font-size: 0.9rem;
+      }
+      form button {
+        background: var(--gold);
+        border: 0;
+      }
+      #level {
+        width: 70px;
+        text-align: center;
+      }
+      select {
+        width: min(35vw, 335px);
+        padding-inline: 10px;
+      }
+      .summary {
+        padding-block: 25px 20px;
+      }
+      .eyebrow {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--muted);
+      }
+      h1 {
+        font-size: clamp(1.55rem, 3.4vw, 2.2rem);
+        line-height: 1.16;
+        margin-top: 5px;
+      }
+      h1,
+      h2,
+      .eyebrow {
+        font-weight: 900;
+      }
+      #total {
+        color: #264b83;
+        font-size: 0.96rem;
+      }
+      #boards {
+        display: grid;
+        gap: 18px;
+        grid-template-columns: repeat(auto-fit, minmax(min(358px, 100%), 1fr));
+        align-items: start;
+        margin: auto;
+      }
+      #boards[data-count='1'] {
+        max-width: 590px;
+      }
+      #boards[data-count='2'] {
+        max-width: 1090px;
+      }
+      @media (min-width: 1260px) {
+        #boards[data-count='4'] {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+      }
+      article {
+        --ink: #295db9;
+        --tint: #e5f1ff;
+        min-width: 0;
+        border-radius: 18px;
+        border: 1px solid var(--rule);
+        box-shadow: 0 3px 10px #1939580c;
+        background: white;
+        overflow: hidden;
+      }
+      .forest {
+        --ink: #07695d;
+        --tint: #dbf4eb;
+      }
+      .river {
+        --ink: #106882;
+        --tint: #dbf3fa;
+      }
+      .city {
+        --ink: #73459d;
+        --tint: #f1e8ff;
+      }
+      .inside {
+        --ink: #954820;
+        --tint: #fff0da;
+      }
+      .head,
+      .replay {
+        padding: 15px 18px;
+      }
+      .head .eyebrow {
+        color: var(--ink);
+      }
+      .size {
+        background: var(--tint);
+        color: var(--ink);
+        padding: 5px 10px;
+        border-radius: 8px;
+        white-space: nowrap;
+      }
+      h2 {
+        font-size: 1.26rem;
+        margin-top: 2px;
+      }
+      .scene {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        place-items: center;
+        padding: 12px;
+        background-color: var(--tint);
+        background-image: radial-gradient(circle, #fff9 1px, transparent 1.2px);
+        background-size: 16px 16px;
+      }
+      canvas {
+        width: min(100%, max(300px, 51dvh));
+        aspect-ratio: 1;
+        image-rendering: pixelated;
+      }
+      .replay {
+        display: grid;
+        gap: 10px;
+      }
+      .replay .line {
+        gap: 8px;
+      }
+      .step {
+        color: var(--ink);
+        font-weight: 900;
+      }
+      .direction {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      [type='range'] {
+        margin: 0;
+        flex: 1;
+        width: 100%;
+        border: none;
+        accent-color: var(--ink);
+      }
+      .path {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
+      .path strong {
+        flex-basis: 100%;
+        color: var(--ink);
+        font-size: 0.85rem;
+        font-weight: 900;
+      }
+      .path span {
+        text-align: center;
+        background: #ecf2f9;
+        color: #455d79;
+        width: 25px;
+        border-radius: 5px;
+        font: bold 1rem/26px system-ui;
+      }
+      .path .done {
+        background: var(--ink);
+        color: white;
+      }
+      .path .next {
+        background: var(--gold);
+        color: #172446;
+      }
+      .note {
+        color: var(--muted);
+        font-size: 0.9rem;
+        padding-top: 10px;
+        border-top: 1px solid var(--rule);
+      }
+      footer {
+        color: var(--muted);
+        font-size: 0.9rem;
+        padding: 20px 0 30px;
+        text-align: center;
+      }
+      @media (max-width: 880px) {
+        header .line {
+          flex-direction: column;
+        }
+        form {
+          width: 100%;
+          gap: 6px;
+        }
+        select {
+          flex: 1;
+          width: 0;
+        }
+        .summary {
+          align-items: start;
+          flex-direction: column;
+          gap: 8px;
+          padding-block: 18px;
+        }
+      }
+      @media (max-width: 520px) {
+        form label {
+          display: none;
+        }
+        #level {
+          width: 54px;
+        }
+        .head,
+        .replay {
+          padding: 12px;
+        }
+        header strong {
+          font-size: 1rem;
+        }
+        header strong span {
+          font-size: 0.8rem;
+          padding-left: 7px;
+        }
+        button {
+          min-width: 40px;
+          min-height: 44px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap line">
+        <strong
+          ><img src="./bell.svg" width="29" height="29" alt="" />School is Cool
+          <span>Atlas des niveaux</span></strong
+        >
+        <form>
+          <label for="level">Niveau</label>
+          <button type="button" id="prev" aria-label="Niveau précédent">‹</button>
+          <input
+            id="level"
+            aria-label="Numéro du niveau"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            required
+          />
+          <button type="button" id="next" aria-label="Niveau suivant">›</button>
+          <select id="jump" aria-label="Choisir un niveau par chapitre"></select>
+        </form>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="summary line" aria-live="polite">
+        <div>
+          <p id="chapter" class="eyebrow"></p>
+          <h1></h1>
+        </div>
+        <p id="total"></p>
+      </div>
+      <div id="boards"></div>
+      <footer>Explore chaque grille avec son curseur. La flèche jaune indique la prochaine glissade.</footer>
+    </main>
+    <template id="panel">
+      <article>
+        <div class="head line">
+          <div>
+            <p class="eyebrow"></p>
+            <h2></h2>
+          </div>
+          <span class="size"></span>
+        </div>
+        <div class="scene"><canvas></canvas></div>
+        <div class="replay">
+          <div class="line" aria-live="polite">
+            <span class="step"></span>
+            <span class="direction"></span>
+          </div>
+          <div class="line">
+            <button class="back" aria-label="Glissade précédente">‹</button>
+            <input type="range" min="0" value="0" step="1" />
+            <button class="forward" aria-label="Glissade suivante">›</button>
+          </div>
+          <div class="path" aria-hidden="true"></div>
+          <p class="note"></p>
+        </div>
+      </article>
+    </template>
+    <script type="module" src="./tools/atlas.ts"></script>
+  </body>
+</html>

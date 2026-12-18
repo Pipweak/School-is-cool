@@ -1,8 +1,11 @@
 import type { Dir, Level, Move, Pos, SceneView, Settings, State, Step } from '../contracts'
 import { board } from '../art/landscape'
+import { hearth } from '../art/bakery'
 import { mikaAtlas } from '../art/mika'
-import { car } from '../art/transit'
-import { carAt, pickupBit } from '../core'
+import { car, crossing } from '../art/transit'
+import { fox } from '../art/landmarks'
+import { crate, floe } from '../art/terrain'
+import { BITS, carAt, pickupBit } from '../core'
 import { ink as p, painter, rim, tile } from '../art/pixels'
 
 const px = (tileCoord: number) => rim + (tileCoord + 0.5) * tile
@@ -10,7 +13,7 @@ const sign = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
 const face = (start: Pos, end: Pos): Dir =>
   end.x > start.x ? 'right' : end.x < start.x ? 'left' : end.y < start.y ? 'up' : 'down'
 
-function interpolate(start: Pos, move: Move, distance: number) {
+function interpolate(start: Pos, move: Pick<Move, 'path'>, distance: number) {
   const i = Math.min(Math.floor(distance), move.path.length - 1)
   const a = i === 0 ? start : move.path[i - 1]
   const b = move.path[i]
@@ -44,6 +47,8 @@ export function presentation(
 ): Display {
   const { r, box, sprite } = painter(ctx)
   const mika = mikaAtlas()
+  let partner: ReturnType<typeof mikaAtlas> | undefined
+  let trafficMs = 0
   let level: Level
   let rink: ReturnType<typeof board>
   let player: State
@@ -70,12 +75,13 @@ export function presentation(
     while (run.passed < Math.floor(progress)) {
       const before = run.passed ? run.move.path[run.passed - 1].bits : run.from.bits
       const step = run.move.path[run.passed++]
-      if (effects() && (before ^ step.bits) & pickupBit(step.tile)) pickups.push({ step, start: clock })
+      if (effects() && (before ^ step.bits) & (pickupBit(step.tile) | BITS.visit))
+        pickups.push({ step, start: clock })
       run.onStep(step)
       if (motion !== run) return
     }
     if (progress >= run.move.path.length) {
-      dir = interpolate(run.from, run.move, progress).dir
+      if (!run.move.twinPath) dir = interpolate(run.from, run.move, progress).dir
       player = run.move.state
       carStart = clock
       motion = undefined
@@ -111,7 +117,7 @@ export function presentation(
       const x = px(step.x)
       const y = px(step.y) - 6 - 18 * t
       ctx.globalAlpha = Math.min(1, (1 - t) * 3)
-      if (step.tile === 'm') {
+      if (step.tile === 'm' || level.room === 'grandma') {
         sprite(
           ['.rr..rr.', 'rwwrrccr', 'rwcccccr', 'rccccccr', '.rccccr.', '..rccr..', '...rr...'],
           { r: p.wine, w: p.pink, c: p.coral },
@@ -127,21 +133,23 @@ export function presentation(
     }
     ctx.globalAlpha = 1
   }
-  function drawAir() {
-    const { size, school } = rink
-    for (let i = 0; i < Math.ceil(size / 7); i++) {
-      const d = clock * (0.008 + (i % 4) * 0.004)
-      const x = (i * 83 + d * 0.36 + Math.sin(d * 0.11 + i) * 4 + size) % size
-      const y = (i * 31 + d) % size
-      if (Math.abs(x - px(player.x)) < 10 && Math.abs(y - px(player.y)) < 10) continue
-      r(p.snow, x, y, 1 + (i % 7 === 0 ? 1 : 0))
-      if (i % 7 === 0) r(p.pearl, x + 1, y + 1)
-    }
+  function drawAir(bits: number) {
+    const { size } = rink
+    const school = bits & BITS.visit ? rink.threshold : rink.school
+    if (!level.room)
+      for (let i = 0; i < Math.ceil(size / 7); i++) {
+        const d = clock * (0.008 + (i % 4) * 0.004)
+        const x = (i * 83 + d * 0.36 + Math.sin(d * 0.11 + i) * 4 + size) % size
+        const y = (i * 31 + d) % size
+        if (Math.abs(x - px(player.x)) < 10 && Math.abs(y - px(player.y)) < 10) continue
+        r(p.snow, x, y, 1 + (i % 7 === 0 ? 1 : 0))
+        if (i % 7 === 0) r(p.pearl, x + 1, y + 1)
+      }
     for (let i = 0; i < 4; i++) {
       sparkle(school.x + (i % 2 === 0 ? -10 : 9), school.y + (i < 2 ? -11 : 7), clock / 380 + i * 2)
     }
     // Pennant on the school roof.
-    if (level.next) return
+    if (level.next || level.room) return
     r(p.brick, school.x + 5, school.y - 11, 3)
     r(p.coral, school.x + 6, school.y - (Math.floor(clock / 320) % 2 ? 10 : 12), 2)
   }
@@ -157,8 +165,15 @@ export function presentation(
     }
     ctx.globalAlpha = 1
   }
-  function drawHint(x: number, y: number) {
+  function drawHint(start: Pos, twin: boolean) {
     if (!hint) return
+    const x = px(start.x),
+      y = px(start.y)
+    const path = twin ? hint.move.twinPath! : hint.move.path
+    // The stationary twin is being used as an anchor. Only show the
+    // movement arrow over the skater that can actually take this hint.
+    if (hint.move.twinPath && path.every((s) => s.x === start.x && s.y === start.y)) return
+    const accent = twin ? p.violet : p.sun
     const [dx, dy] = sign[hint.dir]
     const pulse = settings.reduced ? 0 : Math.round(Math.sin(elapsed / 160))
     const cx = x + dx * (17 + pulse),
@@ -169,12 +184,12 @@ export function presentation(
     for (const size of [5, 3]) {
       for (let i = -size; i <= size; i++) {
         const shift = Math.abs(i)
-        r(size === 5 ? p.wine : p.sun, 1 - shift, i, size)
+        r(size === 5 ? p.wine : accent, 1 - shift, i, size)
       }
     }
     ctx.restore()
     if (hint.strength < 2) return
-    const end = hint.move.state
+    const end = path[path.length - 1]
     for (const sx of [-1, 1])
       for (const sy of [-1, 1]) {
         const cornerX = px(end.x) + sx * 10,
@@ -183,15 +198,16 @@ export function presentation(
           markY = cornerY - (sy > 0 ? 4 : 0)
         r(p.wine, markX - 1, cornerY - 1, 7, 4)
         r(p.wine, cornerX - 1, markY - 1, 4, 7)
-        r(p.sun, markX, cornerY, 5, 2)
-        r(p.sun, cornerX, markY, 2, 5)
+        r(accent, markX, cornerY, 5, 2)
+        r(accent, cornerX, markY, 2, 5)
       }
     if (hint.strength < 3) return
     const duration = hint.move.path.length * 125 + 250
     const t = settings.reduced ? 1 : Math.min(1, (elapsed % (duration + 600)) / duration)
-    const ghost = interpolate(player, hint.move, t * hint.move.path.length)
+    const ghost = interpolate(start, { path }, t * path.length)
     ctx.globalAlpha = 0.48 * ghost.alpha
-    mika(ctx, ghost.x, ghost.y, ghost.dir, 'slide', Math.floor(elapsed / 95))
+    const draw = twin ? partner! : mika
+    draw(ctx, ghost.x, ghost.y, ghost.dir, 'slide', Math.floor(elapsed / 95))
     ctx.globalAlpha = 1
   }
   function spray(x: number, y: number, c: typeof p.snow | typeof p.gold) {
@@ -205,51 +221,123 @@ export function presentation(
       r(i % 2 ? c : p.snow, x + dx * t, y + 6 - dy * t * (1 - t) * 3.2, i % 3 === 0 ? 2 : 1, 2)
     }
   }
+  function position(id: number) {
+    const width = level.rows[0].length
+    return { x: id % width, y: Math.floor(id / width) }
+  }
+  function movingProps(bits: number, d: number) {
+    const target = motion?.move.state
+    if (player.crate !== undefined) {
+      const old = position(player.crate)
+      const next = position(target?.crate ?? player.crate)
+      // A shove starts at impact, not when Mika starts moving.
+      const t = motion && effects() ? Math.max(0, d - motion.move.path.length + 1) ** 2 : 0
+      crate(ctx, px(old.x + (next.x - old.x) * t), px(old.y + (next.y - old.y) * t), !!(bits & BITS.plate))
+    }
+    if (player.ice !== undefined) {
+      const pos = position(player.ice)
+      const canDrift = '.S'.includes(level.rows[pos.y][pos.x + 1] ?? '#')
+      const t = target?.ice === player.ice + 1 && effects() ? Math.min(1, d) : 0
+      floe(ctx, px(pos.x + t), px(pos.y), canDrift)
+    }
+    if (player.fox !== undefined) {
+      const pos = position(player.fox)
+      const t = motion && effects() ? d / motion.move.path.length : 0
+      // The fox takes over the previous stop. Swap with a short dip
+      // rather than drawing a straight leap through solid trees.
+      const at = t < 0.5 ? pos : player
+      const x = px(at.x),
+        y = px(at.y)
+      ctx.globalAlpha = Math.abs(1 - 2 * t)
+      box(p.pine, x - 10, y + 3, 21, 6, 3)
+      fox(ctx, x, y + 5 - Math.round(Math.abs(Math.sin(t * Math.PI * 2)) * 4))
+      ctx.globalAlpha = 1
+    }
+  }
+  function skater(start: Pos, twin: boolean, d: number) {
+    const draw = twin ? partner! : mika
+    const path = twin ? motion?.move.twinPath : motion?.move.path
+    const location = path ? interpolate(start, { path }, d) : undefined
+    const waiting = player.twin !== undefined && level.rows[start.y][start.x] === 'G' && !player.won
+    if (waiting) return
+    const { x, y, alpha } = location ?? { x: px(start.x), y: px(start.y), alpha: 1 }
+    if (motion && location && path && !motion.move.twinPath && effects()) drawTrail(motion, d)
+    ctx.globalAlpha = 0.76 * alpha
+    box(level.room ? '#ad7977' : p.deep, x - 8, y + 5, 17, 6, 3)
+    ctx.globalAlpha = alpha
+    if (motion && location && path) {
+      const i = Math.min(path.length - 1, Math.floor(d))
+      const prev = path[i - 1] ?? start
+      const still = prev.x === path[i].x && prev.y === path[i].y
+      if (!still && !twin) dir = location.dir
+      if (still) draw(ctx, x, y, dir, 'idle', 0)
+      else if (elapsed < motion.delay) draw(ctx, x, y, dir, 'lean', Math.floor(elapsed / 20))
+      else if (path.length > 5 && d > 3 && d < 5 && effects())
+        draw(ctx, x, y, dir, 'wobble', Math.floor(elapsed / 35))
+      else draw(ctx, x, y, dir, 'slide', Math.floor(elapsed / 50))
+    } else if (!settings.reduced && action === 'bump' && elapsed < 160)
+      draw(ctx, x, y, dir, 'bump', Math.floor(elapsed / 40))
+    else if (!settings.reduced && action === 'stop' && elapsed < 135)
+      draw(ctx, x, y, dir, 'stop', Math.floor(elapsed / 45))
+    else if (action === 'win') draw(ctx, x, y, 'down', 'win', settings.reduced ? 6 : Math.floor(elapsed / 80))
+    else if (action === 'hint')
+      draw(ctx, x, y, dir, 'hint', settings.reduced ? 0 : Math.min(3, Math.floor(elapsed / 110)))
+    else if ((clock + (twin ? 1200 : 0)) % 4100 > 3960 && !settings.reduced) draw(ctx, x, y, dir, 'blink', 0)
+    else draw(ctx, x, y, dir, 'idle', settings.reduced ? 0 : Math.floor(clock / 430) + (twin ? 2 : 0))
+    ctx.globalAlpha = 1
+    if (effects()) {
+      if (action === 'win') spray(x, y, p.gold)
+      if (action === 'stop' || action === 'bump') spray(x, y, p.snow)
+    }
+    if (player.bits & BITS.web && !motion) {
+      box(p.grape, x + 4, y + 2, 8, 10, 2)
+      sprite(['.www.', 'ww.ww', '...ww', '..ww.', '.ww..', 'ww...', 'wwwww'], { w: p.snow }, x + 5, y + 3)
+    }
+    drawHint(start, twin)
+  }
   function paint() {
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
     const bits = motion?.passed ? motion.move.path[motion.passed - 1].bits : player.bits
     ctx.drawImage(rink.background(bits), 0, 0)
+    if (effects()) for (const { x, y } of rink.ovens) hearth(ctx, x, y, clock)
     for (const { x, y, col, row } of rink.cars) {
       const right = !carAt(level, col, row, bits)
       const t = effects() ? Math.min(1, (clock - carStart) / 130) : 1
       car(ctx, x, y, right, right ? t : 1 - t)
     }
-    // The school pennant and its sparkles stay behind Mika on arrival.
-    if (effects()) drawAir()
+    for (const { x, y } of rink.crossings) crossing(ctx, x, y, trafficMs, settings.reduced)
     const d = motion ? distance(motion) : 0
-    const location = motion ? interpolate(motion.from, motion.move, d) : undefined
-    const { x, y, alpha } = location ?? { x: px(player.x), y: px(player.y), alpha: 1 }
-    if (motion && effects()) drawTrail(motion, d)
-    ctx.globalAlpha = 0.76 * alpha
-    box(p.deep, x - 8, y + 5, 17, 6, 3)
-    ctx.globalAlpha = alpha
-    if (motion && location) {
-      dir = location.dir
-      if (elapsed < motion.delay) mika(ctx, x, y, dir, 'lean', Math.floor(elapsed / 20))
-      else if (motion.move.path.length > 5 && d > 3 && d < 5 && effects())
-        mika(ctx, x, y, dir, 'wobble', Math.floor(elapsed / 35))
-      else mika(ctx, x, y, dir, 'slide', Math.floor(elapsed / 50))
-    } else if (!settings.reduced && action === 'bump' && elapsed < 160)
-      mika(ctx, x, y, dir, 'bump', Math.floor(elapsed / 40))
-    else if (!settings.reduced && action === 'stop' && elapsed < 135)
-      mika(ctx, x, y, dir, 'stop', Math.floor(elapsed / 45))
-    else if (action === 'win') mika(ctx, x, y, 'down', 'win', settings.reduced ? 6 : Math.floor(elapsed / 80))
-    else if (action === 'hint')
-      mika(ctx, x, y, dir, 'hint', settings.reduced ? 0 : Math.min(3, Math.floor(elapsed / 110)))
-    else if (clock % 4100 > 3960 && !settings.reduced) mika(ctx, x, y, dir, 'blink', 0)
-    else mika(ctx, x, y, dir, 'idle', settings.reduced ? 0 : Math.floor(clock / 430))
-    ctx.globalAlpha = 1
-    if (effects()) {
-      if (pickups.length) collected()
-      if (action === 'win') spray(x, y, p.gold)
-      if (action === 'stop' || action === 'bump') spray(x, y, p.snow)
+    movingProps(bits, d)
+    // The school pennant and its sparkles stay behind the players.
+    if (effects()) drawAir(bits)
+    if (player.twin === undefined) skater(player, false, d)
+    else if (player.won) {
+      skater({ x: player.x - 0.42, y: player.y }, false, d)
+      skater({ x: player.x + 0.42, y: player.y }, true, d)
+    } else {
+      const companion = player.twin < 0 ? undefined : position(player.twin)
+      const waiting = level.rows[player.y][player.x] === 'G' || !companion
+      if (waiting) {
+        const { x, y } = rink.school
+        box(p.night, x + 2, y + 1, 10, 10, 2)
+        box(companion ? p.gold : p.iris, x + 3, y + 2, 8, 8)
+        sprite(['.....ww', '....ww.', 'ww.ww..', '.www...', '..w....'], { w: p.snow }, x + 4, y + 3)
+      }
+      if (companion && companion.y < player.y) skater(companion, true, d)
+      skater(player, false, d)
+      if (companion && companion.y >= player.y) skater(companion, true, d)
     }
-    drawHint(x, y)
+    if (effects() && pickups.length) collected()
     upload()
     sincePaint = 0
   }
   return {
+    clock(ms) {
+      trafficMs = ms
+      if (rink?.crossings.length && settings.reduced) paint()
+    },
     show(next, state, options) {
+      if (state.twin !== undefined) partner ??= mikaAtlas(true)
       carStart = -Infinity
       pickups.length = 0
       motion = undefined

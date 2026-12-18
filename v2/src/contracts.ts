@@ -1,6 +1,11 @@
 export type Dir = 'up' | 'right' | 'down' | 'left'
 export type Pos = { x: number; y: number }
 export type Biome = 'village' | 'forest' | 'river' | 'city'
+export type Room = 'bakery' | 'cafe' | 'grandma' | 'library' | 'school'
+export function trafficLight(elapsedMs: number) {
+  const phase = elapsedMs % 6000
+  return phase < 3000 ? 'green' : phase < 4000 ? 'flash' : 'red'
+}
 // . ice # rock S spawn G goal * snow ^>v< wind a,b switches A,B gates. Bits set = open.
 export interface Level {
   id: number
@@ -14,8 +19,19 @@ export interface Level {
   ordered?: boolean
   // Each board carries its own optimum. Reaching the bus starts the next board.
   next?: Level
+  startBits?: number
+  visit?: Room
+  interior?: Level
+  room?: Room
+  stage?: number
+  alternate?: Level
+  target?: number
 }
 export interface State extends Pos {
+  crate?: number
+  fox?: number
+  ice?: number
+  twin?: number
   bits: number
   won: boolean
 }
@@ -25,10 +41,11 @@ export interface Step extends Pos {
   tile: string
 }
 export interface Move {
+  twinPath?: Step[]
   accepted: boolean
   state: State
   path: Step[]
-  stop: 'goal' | 'wall' | 'snow' | 'blocked' | 'cycle'
+  stop: 'goal' | 'pickup' | 'wall' | 'snow' | 'blocked' | 'cycle'
 }
 export type Lang = 'fr' | 'en'
 export interface Settings {
@@ -43,6 +60,7 @@ export interface Settings {
   timer: boolean
 }
 export type Screen =
+  | 'route'
   | 'tutorial'
   | 'home'
   | 'map'
@@ -70,6 +88,7 @@ export interface Model {
   faster: boolean
   unlocked: number
   settings: Settings
+  warning?: 'deadEnd' | 'redLight'
   hint: number
   hintDir?: Dir
   busy: boolean
@@ -77,6 +96,8 @@ export interface Model {
   started: boolean
 }
 export type Command =
+  | 'toForest'
+  | 'toRiver'
   | 'advance'
   | 'resetLessons'
   | Dir
@@ -102,6 +123,7 @@ export type Command =
 export type Action = Command | { level: number } | { settings: Partial<Settings> }
 export type Dispatch = (action: Action) => void
 export interface SceneView {
+  clock?(elapsedMs: number): void
   transfer?(level: Level, state: State, settings: Settings, done: () => void): void
   show(level: Level, state: State, settings: Settings): void
   slide(move: Move, dir: Dir, onStep: (s: Step) => void, done: () => void): void
@@ -112,7 +134,14 @@ export interface SceneView {
   destroy(): void
 }
 export { chapter } from './levels/chapters'
-export const totalMoves = (level: Level) => level.optimal + (level.next?.optimal ?? 0)
+export function totalMoves(level: Level): number {
+  const onward = level.next ? totalMoves(level.next) : 0
+  return (
+    level.optimal +
+    (level.interior?.optimal ?? 0) +
+    (level.alternate ? Math.min(onward, totalMoves(level.alternate)) : onward)
+  )
+}
 export const classTime = (level: Level) => Math.max(30, totalMoves(level) * 10) * 1000
 export const bells = (moves: number, optimal: number) =>
   moves === optimal ? 3 : moves <= optimal + 2 ? 2 : 1

@@ -1,5 +1,7 @@
 # Le chemin de Mika
 
+> Archive de la version à 150 niveaux. Voir [la campagne B](CAMPAGNE-B.md) pour les 180 journées jouables.
+
 Mika habite un village enneigé, assez loin de l’école. Chaque matin, elle retrouve une rue changée par le gel. Au début, elle apprend à se servir d’un arbre pour tourner au bon endroit. Bien plus tard, elle doit prendre le bus, passer à la boulangerie et trouver le temps d’embrasser mamie.
 
 **Les actes I et II sont jouables.** Les 150 niveaux couvrent 224 grilles et permettent de gagner 450 cloches. Le troisième acte reste à concevoir et n’apparaît pas sur la carte.

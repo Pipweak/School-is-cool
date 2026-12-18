@@ -3,6 +3,7 @@ import '@fontsource/nunito/latin-800.css'
 import '@fontsource/nunito/latin-900.css'
 import './style.css'
 import {
+  trafficLight,
   chapter,
   classTime,
   type Command,
@@ -47,6 +48,7 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
   let changingVolume = false
   let renderedHud = ''
   function updateClock(m: Model) {
+    root.dataset.light = trafficLight(m.elapsed)
     const timer = controls.querySelector('[data-elapsed]')
     const status = controls.querySelector('[data-bell]')
     if (!timer || !status) return
@@ -97,6 +99,7 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
     if (changingVolume && !changed) return
     document.documentElement.lang = settings.lang
     root.dataset.screen = screen
+    root.dataset.room = level.room ?? ''
     root.dataset.district = chapterOf(level.id).district
     const biome = level.biome ?? 'village'
     if (root.dataset.biome !== biome) {

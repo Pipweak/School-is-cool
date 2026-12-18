@@ -1,6 +1,6 @@
 import { totalMoves, type Dir, type Level, type Settings, type State } from '../contracts'
-import { initial, simulateMove } from '../core'
-import { chapters } from '../levels/chapters'
+import { initial, pickupBit, simulateMove } from '../core'
+import { chapters } from '../levels/classicChapters'
 
 export type Save = {
   settings: Settings
@@ -8,6 +8,7 @@ export type Save = {
   id: number
   started: boolean
   route: Dir[]
+  branch?: 'forest' | 'river'
   elapsed?: number
   seen?: number[]
   legacyRecords?: { best: Record<number, number>; times: Record<number, number> }
@@ -99,27 +100,66 @@ function validatedProgress(
   return completed
 }
 
+// Classroom visits finish the trip. Other shops resume the outdoor slide.
+export function startsVisit(level: Level, before: State, after: State) {
+  if (!level.interior) return false
+  return level.visit === 'school' ? after.won : !!((after.bits ^ before.bits) & pickupBit('k'))
+}
+
 // The bus is a checkpoint in the same sequence of inputs. Derive its
 // position, inventory and move count from the replay instead of trusting a
 // saved leg number or a copy of the game state.
-export function replayTrip(level: Level, route: Dir[]) {
+export function replayTrip(level: Level, route: Dir[], branch?: Save['branch'], allowFinish = false) {
   const history: State[] = []
   let state = initial(level)
-  for (const dir of route) {
+  let checkpoint = 0
+  let outside: { level: Level; state: State; checkpoint: number } | undefined
+  for (const [index, dir] of route.entries()) {
     if (dir !== 'up' && dir !== 'right' && dir !== 'down' && dir !== 'left') return
     const move = simulateMove(level, state, dir)
     if (!move.accepted) return
-    if (move.state.won) {
-      if (!level.next) return
-      level = level.next
-      history.length = 0
-      state = initial(level)
-    } else {
+    const entered = startsVisit(level, state, move.state)
+    if (!entered && !move.state.won) {
       history.push(state)
       state = move.state
+      continue
     }
+    history.length = 0
+    if (entered && level.interior) {
+      outside = { level, state: move.state, checkpoint }
+      checkpoint = index + 1
+      level = level.interior
+      state = initial(level)
+      continue
+    }
+    const departure = outside?.state ?? move.state
+    if (outside) {
+      level = outside.level
+      state = outside.state
+      checkpoint = outside.checkpoint
+      outside = undefined
+      // The entrance and the bus may be on the same glide.
+      if (!state.won) continue
+    }
+    if (!level.next) {
+      if (allowFinish && index === route.length - 1)
+        return { level, state: departure, history, checkpoint, outside, finished: true }
+      return
+    }
+    // These two journeys have a compulsory action before boarding. Never
+    // let a replay grant the key or the lock change without its pickup.
+    if (
+      (level.next.rows.some((row) => row.includes('K')) || level.next.startBits) &&
+      level.stage &&
+      !(departure.bits & pickupBit('c'))
+    )
+      return
+    if (level.alternate && !branch) return
+    level = level.alternate && branch === 'river' ? level.alternate : level.next
+    state = initial(level)
+    checkpoint = index + 1
   }
-  return { level, state, history }
+  return { level, state, history, checkpoint, outside, finished: false }
 }
 
 // The catalogue records the exact assignment of keys to ordinals at save time.
@@ -263,7 +303,10 @@ function decode(raw: string | null, levels: Level[]) {
   )
   if (started && levels.slice(0, unlocked - 1).some((l) => !save.best[l.id])) save.importedUnlock = unlocked
   if (!active) return { valid: true, save }
-  const valid = Array.isArray(route) && !!replayTrip(active, route) && (started || route.length === 0)
+  const branch = envelope.save.branch
+  if (active.alternate && (branch === 'forest' || branch === 'river')) save.branch = branch
+  const valid =
+    Array.isArray(route) && !!replayTrip(active, route, save.branch) && (started || route.length === 0)
   if (valid) {
     save.route = route
     if (

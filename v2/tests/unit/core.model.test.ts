@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { Dir, Level, State } from '../../src/contracts'
 import { analyze, initial, simulateMove, solve, validate } from '../../src/core'
-import { levels } from '../../src/levels'
+import { levels } from '../../src/levels/classic'
 
 // Independent test oracle. Pack a position and its flags into
 // one integer, walk one flattened row/column at a time, and solve the resulting

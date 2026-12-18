@@ -1,8 +1,8 @@
 import { test, expect, vi } from 'vitest'
 import { session, type Ports } from '../../src/app/session'
 import { fresh } from '../../src/app/save'
-import { lessons } from '../../src/app/lessons'
-import { levels } from '../../src/levels'
+import { lessons } from '../../src/app/classicLessons'
+import { levels } from '../../src/levels/classic'
 import { bells, totalMoves, type SceneView } from '../../src/contracts'
 import { solve } from '../../src/core'
 
