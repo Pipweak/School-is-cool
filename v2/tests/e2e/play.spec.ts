@@ -371,7 +371,7 @@ async function finishTrip(p: Page, level: Level) {
   await action(p, 'next').click()
 }
 
-test('complete Act I with optimal records and reach the bus', async ({ page: p }) => {
+test('complete Act I with optimal records and reach the bus', { tag: '@campaign' }, async ({ page: p }) => {
   test.setTimeout(480000)
   // Accelerated inputs otherwise schedule hundreds of overlapping Web Audio
   // effects. Exercise the real mute control to skip synthesis here too.
@@ -411,29 +411,38 @@ async function resumeAt(p: Page, id: number, reduced = true) {
 }
 
 for (const chapter of chapters.filter((c) => c.act > 1)) {
-  test('Act ' + chapter.act + ' · ' + chapter.key + ' with optimal records', async ({ page: p }) => {
-    test.setTimeout(480000)
-    await resumeAt(p, chapter.start)
-    for (const level of levels.slice(chapter.start - 1, chapter.end)) await finishTrip(p, level)
-    if (chapter.end !== levels.length) {
-      await screen(p, lessonFor(levels[chapter.end]) ? 'tutorial' : 'play')
-      return
-    }
-    await screen(p, 'ending')
-    await expect(p.locator('.end-title')).toContainText('540 / 540')
-    await shot(p, 'ending')
-    await action(p, 'home').click()
-    await p.reload()
-    await action(p, 'continue').click()
-    await screen(p, 'map')
-    await p.locator('[data-level="180"]').click()
-    await screen(p, 'play')
-  })
+  test(
+    'Act ' + chapter.act + ' · ' + chapter.key + ' with optimal records',
+    { tag: '@campaign' },
+    async ({ page: p }) => {
+      test.setTimeout(480000)
+      await resumeAt(p, chapter.start)
+      for (const level of levels.slice(chapter.start - 1, chapter.end)) await finishTrip(p, level)
+      if (chapter.end !== levels.length) {
+        await screen(p, lessonFor(levels[chapter.end]) ? 'tutorial' : 'play')
+        return
+      }
+      await screen(p, 'ending')
+      await expect(p.locator('.end-title')).toContainText('540 / 540')
+      await shot(p, 'ending')
+      await action(p, 'home').click()
+      await p.reload()
+      await action(p, 'continue').click()
+      await screen(p, 'map')
+      await p.locator('[data-level="180"]').click()
+      await screen(p, 'play')
+    },
+  )
 }
 
 test('enter, collect, reload, find the front door and finish the school run', async ({ page: p }) => {
   await resumeAt(p, 65, false)
   await finishTrip(p, levels[64])
+})
+
+test('collect the library objective after two bus rides', async ({ page: p }) => {
+  await resumeAt(p, 150)
+  await finishTrip(p, levels[149])
 })
 
 test('the route never overlaps the clock, controls or playfield', async ({ page: p }) => {

@@ -56,7 +56,13 @@ Sur mobile, glisser le doigt sur le plateau. Au clavier, utiliser les flèches, 
 
 Chaque bus change de biome et sauvegarde le trajet. Après une course dans un bâtiment, regagner l’entrée éclairée en vert. Le niveau 174 utilise la porte latérale. À l’école, rejoindre la classe termine la journée. Toutes les glissades de la journée comptent pour le même record. Le chrono se fige pendant les transitions et la sonnerie reste indicative.
 
-## Publication
+## Contrôles et publication
+
+Le workflow **V2** construit le jeu une seule fois. Les cinq profils Playwright testent en parallèle cette même archive. La couverture Vitest tourne une seule fois dans le job Chromium. Lors d’une mise à jour de Playwright, aligner la version et l’empreinte de l’image dans `.github/workflows/checks.yml` sur le verrou npm.
+
+- **PR et push sur main** — lint, types, solveur complet, couverture et scénarios rapides sur les cinq profils. Seuls les parcours exhaustifs marqués `@campaign` sont exclus. Une mise à jour de PR annule son contrôle précédent.
+- **V2 lancé manuellement** — tous les tests, y compris les 180 niveaux sur chaque profil, sans déploiement.
+- **Publish School is Cool** — validation complète obligatoire. Pages reçoit le même build après réussite de tous les profils.
 
 Le contenu de `v2/dist/` se sert tel quel à la racine du site ou sous un préfixe. La V1 reste accessible dans le sous-répertoire `v1/`. Le contrôle continu ne publie rien. Après approbation du propriétaire et intégration sur `main`, sélectionner GitHub Actions comme source Pages et déclencher manuellement le workflow **Publish School is Cool** sur `main` avec la case d’autorisation cochée. Aucun compte, serveur applicatif ou service payant n’est nécessaire au jeu.
 
