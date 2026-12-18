@@ -83,6 +83,10 @@ jobs:
           PROFILE: ${{ matrix.profile }}
           FULL: ${{ inputs.full || github.event_name == 'workflow_dispatch' }}
         run: |
+          # Firefox rejects the runner-mounted HOME owned by a different user.
+          if [ "$PROFILE" = "firefox" ]; then
+            export HOME=/root
+          fi
           if [ "$FULL" = "true" ]; then
             npm run test:e2e -- --project="$PROFILE"
           else
