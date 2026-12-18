@@ -186,6 +186,19 @@ export function soundtrack() {
   function sound(name: string, distance = 1) {
     if (!ctx || model?.settings.mute || document.hidden) return
     const now = ctx.currentTime + 0.005
+    if (name === 'sail') {
+      const duration = model?.settings.reduced ? 0.09 : 0.6
+      brush(fx, now, duration, 820, 0.13)
+      brush(fx, now + duration * 0.3, duration * 0.65, 1750, 0.07)
+      return
+    }
+    if (name === 'board' || name === 'dock') {
+      const landing = name === 'dock'
+      brush(fx, now, 0.11, landing ? 520 : 960, 0.12)
+      ring(fx, landing ? 45 : 52, now, 0.09, 0.12, 'triangle')
+      ring(fx, landing ? 52 : 49, now + 0.045, 0.05, 0.09, 'triangle')
+      return
+    }
     if (name === 'school') {
       // Two short bursts of a mechanical school bell, with overlapping metal partials.
       for (const offset of [0, 0.76]) {

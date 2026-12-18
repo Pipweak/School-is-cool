@@ -112,6 +112,21 @@ export function simulateMove(level: Level, state: State, dir: Dir): Move {
 }
 
 function slide(level: Level, state: State, dir: Dir, board: ReturnType<typeof rules>): Move {
+  const ferry = level.ferry
+  if (ferry && !state.won && state.y === ferry.row) {
+    const westbound = !(state.bits & BITS.raft)
+    const start = westbound ? ferry.right : ferry.left
+    if (state.x === start && dir === (westbound ? 'left' : 'right')) {
+      const end = westbound ? ferry.left : ferry.right
+      const path: Step[] = []
+      const dx = vectors[dir].x
+      for (let x = start + dx; x > ferry.left && x < ferry.right; x += dx)
+        path.push({ x, y: ferry.row, bits: state.bits, tile: '~' })
+      const next = { ...state, x: end, bits: state.bits ^ BITS.raft }
+      path.push({ x: end, y: ferry.row, bits: next.bits, tile: 'F' })
+      return { accepted: true, sailing: true, path, state: next, stop: 'wall' }
+    }
+  }
   if (state.twin !== undefined && !state.won) return twins(level, state, state.twin, dir, board)
   return glide(level, state, dir, board)
 }
@@ -197,7 +212,7 @@ function glide(
     }
     if (tile === 'D' && !(bits & BITS.plate)) break
     if (tile === '|' && !!(bits & BITS.horizontal) !== !!delta.x) break
-    if (tile === 'F' && id !== (bits & BITS.raft ? board.raftB : board.raftA)) break
+    if (tile === 'F' && !level.ferry && id !== (bits & BITS.raft ? board.raftB : board.raftA)) break
     if (tile === 'z' && tidePhase(bits) >= 3) {
       if (!path.length) return { ...reject('blocked'), refusal: 'tideClosed' }
       break
@@ -248,6 +263,7 @@ function glide(
       break
     }
     path.push({ x, y, bits, tile })
+    if (tile === 'F' && level.ferry) break
     const arrived = board.door ? tile === board.door && !!(bits & BITS.visit) : tile === 'G'
     if (arrived || tile === '*' || tile === 'w' || tile === 'I') {
       stop = arrived ? 'goal' : 'snow'
@@ -483,6 +499,10 @@ export function validate(level: Level): void {
   }
   if (board.includes('o') && board.split('o').length !== 3) throw Error('Expected two tunnel mouths')
   if (board.includes('F') && board.split('F').length !== 3) throw Error('Expected two raft landings')
+  if (level.ferry) {
+    const { row, left, right } = level.ferry
+    if (!/^F~+F$/.test(rows[row]?.slice(left, right + 1) ?? '')) throw Error('Invalid ferry channel')
+  }
   for (const tile of '!X=fIT|E') {
     if (board.indexOf(tile) !== board.lastIndexOf(tile)) throw Error('Duplicate stateful tile ' + tile)
   }

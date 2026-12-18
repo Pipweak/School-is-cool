@@ -1,6 +1,7 @@
 import { fresh, replayTrip, visitFor } from '../src/app/save'
 import type { Level } from '../src/contracts'
 import { initial, simulateMove, solve } from '../src/core'
+import { withRaft86 } from './raft86'
 
 // Build a real resume point so undo, visits and return trips use the normal session.
 export function debugSave(levels: Level[], params: URLSearchParams) {
@@ -36,8 +37,12 @@ export function debugSave(levels: Level[], params: URLSearchParams) {
   return save
 }
 
-export function debugGame(levels: Level[]) {
-  const save = debugSave(levels, new URLSearchParams(location.search))
+export function debugGame(campaign: Level[]) {
+  const params = new URLSearchParams(location.search)
+  const levels = params.get('debug') === '86' ? withRaft86(campaign) : campaign
+  if (levels !== campaign && params.get('board') === campaign[85].next?.key)
+    params.set('board', levels[85].next!.key!)
+  const save = debugSave(levels, params)
   const bar = document.createElement('nav')
   bar.className = 'debug-bar'
   const atlas = document.createElement('a')
@@ -53,6 +58,7 @@ export function debugGame(levels: Level[]) {
   app.before(bar)
   let current: Level | undefined
   return {
+    levels,
     save,
     unavailable: false,
     corrupt: false,

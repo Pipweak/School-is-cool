@@ -1,7 +1,7 @@
 import type { Action, Dir, Level, Model, Move, SceneView, Screen, Settings, Step, State } from '../contracts'
 import { initial, pickupBit, safeExits, simulateMove, solve } from '../core'
 import { classTime, trafficLight } from '../contracts'
-import { lessonFor, lessonKey } from './lessons'
+import { atRaft, lessonFor, lessonKey } from './lessons'
 import { fresh, defaults, replayTrip, visitFor, visitMotion, type Save } from './save'
 
 export interface Ports {
@@ -47,10 +47,10 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
   let boarding: Dir | undefined
   function needsTip() {
     return (
-      !history.length &&
+      (!history.length || atRaft(model.level, model.state)) &&
       !run.seen?.includes(model.level.id) &&
-      !run.seen?.includes(lessonKey(model.level)) &&
-      !!lessonFor(model.level)
+      !run.seen?.includes(lessonKey(model.level, model.state)) &&
+      !!lessonFor(model.level, model.state)
     )
   }
   let revision = 0
@@ -318,7 +318,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
       save()
     }
     draw()
-    sound('slide', visible.path.length)
+    sound(visible.sailing ? 'sail' : 'slide', visible.path.length)
     let previousBits = before.bits
     view.slide(
       visible,
@@ -342,7 +342,13 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
           else won()
           return
         }
-        if (move.accepted) sound(move.stop)
+        const docked = model.level.ferry && move.path.at(-1)?.tile === 'F'
+        if (move.accepted) sound(move.sailing ? 'dock' : docked ? 'board' : move.stop)
+        if (docked && atRaft(model.level, model.state) && needsTip()) {
+          model.lesson = 0
+          navigate('tutorial')
+          return
+        }
         draw()
         const next = pending
         pending = undefined
@@ -354,6 +360,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     if (model.screen !== 'play' || model.state.won || crossing) return
     const move = simulateMove(model.level, model.state, dir)
     if (model.busy) {
+      if (model.level.ferry && model.level.rows[model.state.y][model.state.x] === 'F') return
       if (move.accepted || move.path.length) pending = dir
     } else if (move.accepted) {
       // Some irreversible pushes or tides can strand the skater. Only reject
@@ -417,11 +424,11 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     if (screen === 'tutorial') {
       if (action !== 'advance' && action !== 'back') return
       sound('tap')
-      if (action === 'advance' && model.lesson + 1 < lessonFor(model.level)!.length) {
+      if (action === 'advance' && model.lesson + 1 < lessonFor(model.level, model.state)!.length) {
         model.lesson++
         draw()
       } else {
-        run.seen!.push(lessonKey(model.level))
+        run.seen!.push(lessonKey(model.level, model.state))
         save()
         navigate('play')
       }

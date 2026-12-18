@@ -16,6 +16,8 @@ export interface Level {
   title: [string, string]
   cue?: [string, string]
   biome?: Biome
+  // Opt-in horizontal crossing. Ordinary F tiles keep their original behaviour.
+  ferry?: { row: number; left: number; right: number }
   ordered?: boolean
   // Each board carries its own optimum. Reaching the bus starts the next board.
   next?: Level
@@ -41,6 +43,7 @@ export interface Step extends Pos {
   tile: string
 }
 export interface Move {
+  sailing?: boolean
   twinPath?: Step[]
   // A reflected round trip can have a visible path without consuming a turn.
   accepted: boolean

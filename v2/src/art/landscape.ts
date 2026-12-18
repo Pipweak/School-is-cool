@@ -15,6 +15,7 @@ import {
   visitedGoal,
 } from './interiors'
 import { terrain, raft, basin, tide } from './terrain'
+import { riverChannel } from './ferry'
 import { awning, boulevard, riverbank, mill, townhouse } from './landmarks'
 import { BITS, pickupBit, requiredItems, roomExit } from '../core'
 
@@ -303,6 +304,7 @@ export function board(level: Level) {
       rim + tile * ((level.rows.join('').indexOf('S') % level.rows.length) + 0.5),
     )
   else frame(ctx, size, district, level.id, level.rows.length)
+  const current = level.ferry ? riverChannel(ctx, level) : undefined
   const mechanics: { x: number; y: number; symbol: string }[] = []
   const crossings: { x: number; y: number }[] = []
   const cars: { x: number; y: number; col: number; row: number }[] = []
@@ -315,6 +317,7 @@ export function board(level: Level) {
     [...row].forEach((symbol, i) => {
       const x = rim + i * tile + tile / 2,
         y = rim + j * tile + tile / 2
+      if (level.ferry && (symbol === '~' || symbol === 'F')) return
       if (symbol === '#') {
         if (level.room === 'bakery' && fixture % 5 === 0) ovens.push({ x, y })
         const variant = (i * 3 + j + level.id) % 4
@@ -404,5 +407,5 @@ export function board(level: Level) {
     }
     return dynamic.canvas
   }
-  return { size, background, school, cars, crossings, ovens, threshold }
+  return { size, background, school, cars, crossings, ovens, threshold, current }
 }

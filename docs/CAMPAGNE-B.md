@@ -10,6 +10,12 @@ Le jeu reconstitue les étapes précédentes avec leur solution minimale. Le com
 
 Les essais restent en mémoire, sans lecture ni écriture de la sauvegarde habituelle. **Jeu normal** quitte le debug. Ce mode est réservé au serveur de développement sur la machine locale et exclu de la version de production.
 
+### Prototype du radeau · niveau 86
+
+[Ouvrir directement la rivière](http://127.0.0.1:4173/?debug=86&board=raft-86) ou choisir **Tester le prototype du radeau** dans [l’Atlas du 86](http://127.0.0.1:4173/atlas.html?level=86). Les 12 glissades de la forêt sont déjà comptées. La rivière en demande 11 au minimum.
+
+Mika s’arrête au ponton. Une commande vers l’autre rive déclenche la traversée et coûte une glissade. À l’arrivée, le radeau reste sur place jusqu’au retour. **Annuler** rétablit les positions de Mika et du radeau. La campagne normale conserve la grille d’origine pendant cet essai.
+
 ## Progression jouable
 
 | Acte | Niveaux | Découvertes |

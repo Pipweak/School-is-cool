@@ -498,6 +498,31 @@ body {
     0 0 0 150vmax #111e44a1;
   pointer-events: none;
 }
+.river-spot {
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+}
+.river-arrow {
+  width: 32%;
+  height: 43%;
+  margin-top: 6%;
+  background: #ffdf54;
+  clip-path: polygon(0 50%, 36% 0, 36% 30%, 100% 30%, 100% 70%, 36% 70%, 36% 100%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .school:not(.min-motion) .river-arrow {
+    animation: towards-bank 1s ease-in-out infinite alternate;
+  }
+}
+@keyframes towards-bank {
+  from {
+    transform: translateX(14%);
+  }
+  to {
+    transform: translateX(-14%);
+  }
+}
 .lesson {
   position: absolute;
   width: min(340px, calc(100% - var(--safe-left) - var(--safe-right)));

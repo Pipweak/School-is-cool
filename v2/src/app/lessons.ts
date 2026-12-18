@@ -1,4 +1,4 @@
-import type { Level, Biome, Room } from '../contracts'
+import type { Level, Biome, Room, Pos } from '../contracts'
 import { lessons as classic } from './classicLessons'
 
 export type Lesson = {
@@ -462,13 +462,45 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
   },
 }
 
+const riverIntro = [
+  tip(
+    'S',
+    'Bienvenue à la rivière !',
+    'Welcome to the river!',
+    'Le bus a déposé Mika sur la rive. Son école est de l’autre côté de l’eau. Comment traverser ?',
+    'The bus dropped Mika off by the river. Her school is on the other bank. How can she get across?',
+  ),
+  tip(
+    'F',
+    'Le radeau',
+    'The raft',
+    'Un radeau attend Mika au ponton de droite. Aide-la à le rejoindre. Elle s’arrêtera en montant à bord.',
+    'A raft is waiting at the dock on the right. Help Mika reach it. She’ll stop when she steps aboard.',
+  ),
+]
+const aboard = [
+  tip(
+    'F',
+    'Tous à bord !',
+    'All aboard!',
+    'Va à gauche pour traverser. Le radeau reste à l’autre ponton. De là, va à droite pour revenir.',
+    'Go left to cross. The raft stays at the other dock. From there, go right to return.',
+  ),
+]
+
+export function atRaft(level: Level, pos?: Pos) {
+  return !!level.ferry && pos?.x === level.ferry.right && pos.y === level.ferry.row
+}
+
 // Older saves mark the whole day by number. New multi-board lessons are
 // remembered separately so the first bus never hides the forest introduction.
-export function lessonKey(level: Level) {
+export function lessonKey(level: Level, pos?: Pos) {
+  if (level.ferry) return atRaft(level, pos) ? level.key + '-aboard' : level.key!
   return level.key && Object.keys(days[level.id] ?? {}).length > 1 ? level.key : level.id
 }
 
-export function lessonFor(level: Level): Lesson[] | undefined {
+export function lessonFor(level: Level, pos?: Pos): Lesson[] | undefined {
+  if (level.ferry) return atRaft(level, pos) ? aboard : riverIntro
   if (!level.stage) return classic[level.id]
   const place = level.room ?? level.biome
   if (!place) return

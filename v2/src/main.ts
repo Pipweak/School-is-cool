@@ -27,7 +27,7 @@ async function boot() {
   const { save, unavailable, corrupt } = debug ?? load(levels)
   const write = debug ? () => true : tabWriter(() => location.reload(), levels)
   const { model, dispatch, tick } = session(
-    levels,
+    debug?.levels ?? levels,
     save,
     {
       view,

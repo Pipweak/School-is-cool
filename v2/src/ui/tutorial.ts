@@ -1,4 +1,4 @@
-import { lessonFor } from '../app/lessons'
+import { atRaft, lessonFor } from '../app/lessons'
 import { rim, tile } from '../art/pixels'
 import type { Model } from '../contracts'
 import { copy } from './text'
@@ -6,7 +6,7 @@ import { copy } from './text'
 // Anchor the pointer to the actual canvas, including the decorative border.
 // Phaser can snap to an integer zoom, so the board container alone is imprecise.
 export function showTutorial(overlay: HTMLElement, host: HTMLElement, model: Model) {
-  const steps = lessonFor(model.level)!
+  const steps = lessonFor(model.level, model.state)!
   const step = steps[model.lesson]
   const { local } = copy(model.settings.lang)
   overlay.innerHTML = `<div class="spot" aria-hidden="true"></div>
@@ -21,6 +21,13 @@ export function showTutorial(overlay: HTMLElement, host: HTMLElement, model: Mod
   const canvas = host.querySelector('canvas')
   const bubble = overlay.querySelector<HTMLElement>('.lesson')!
   const spot = overlay.querySelector<HTMLElement>('.spot')!
+  const channel = step.target === 'F' && model.level.ferry
+  if (channel) {
+    spot.classList.add('river-spot')
+    if (atRaft(model.level, model.state)) {
+      spot.innerHTML = '<span class="river-arrow"></span>'
+    }
+  }
   bubble.querySelector('button')!.focus({ preventScroll: true })
   if (!canvas) return
   const rows = model.level.rows
@@ -32,13 +39,14 @@ export function showTutorial(overlay: HTMLElement, host: HTMLElement, model: Mod
     const area = overlay.getBoundingClientRect()
     const scale = box.width / (2 * rim + tile * rows.length)
     const hero = step.target === 'S'
-    const x = box.left - area.left + (rim + (col + 0.5) * tile) * scale
-    const y = box.top - area.top + (rim + (row + 0.5) * tile - (hero ? 5 : 0)) * scale
-    const radius = (hero ? 17 : 13) * scale + 4
+    const half = channel ? ((channel.right - channel.left) * tile * scale) / 2 : 0
+    const x = box.left - area.left + (rim + (col + 0.5) * tile) * scale + half
+    const y = box.top - area.top + (rim + (row + 0.5) * tile - (hero || channel ? 5 : 0)) * scale
+    const radius = (channel ? 19 : hero ? 17 : 13) * scale + 4
     Object.assign(spot.style, {
-      left: x - radius + 'px',
+      left: x - radius - half + 'px',
       top: y - radius + 'px',
-      width: 2 * radius + 'px',
+      width: 2 * (radius + half) + 'px',
       height: 2 * radius + 'px',
     })
     const style = getComputedStyle(overlay)

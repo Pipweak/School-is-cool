@@ -2,6 +2,7 @@ import type { Dir, Level, Move, Pos, SceneView, Settings, State, Step } from '..
 import { board } from '../art/landscape'
 import { hearth } from '../art/bakery'
 import { mikaAtlas } from '../art/mika'
+import { timberRaft } from '../art/ferry'
 import { car, crossing } from '../art/transit'
 import { fox } from '../art/landmarks'
 import { crate, floe } from '../art/terrain'
@@ -117,6 +118,7 @@ export function presentation(
   function distance(run: Slide) {
     if (run.impactAt !== undefined && elapsed >= run.impactAt) return run.move.path.length
     const t = Math.max(0, Math.min(1, (elapsed - run.delay) / run.travel))
+    if (run.move.sailing) return run.move.path.length * t * t * (3 - 2 * t)
     // Short push-off, constant-speed middle, quick braking.
     const eased = t < 0.12 ? (t * t) / 0.24 : t > 0.88 ? 0.88 - ((1 - t) * (1 - t)) / 0.24 : t - 0.06
     if (t === 1) return run.move.path.length
@@ -215,6 +217,12 @@ export function presentation(
     ctx.restore()
     if (hint.strength < 2) return
     const end = path[path.length - 1]
+    if (hint.move.sailing) {
+      for (const point of path.slice(0, -1)) {
+        box(p.navy, px(point.x) - 2, px(point.y) - 2, 5, 5)
+        box(p.glow, px(point.x) - 1, px(point.y) - 1, 3, 3)
+      }
+    }
     for (const sx of [-1, 1])
       for (const sy of [-1, 1]) {
         const cornerX = px(end.x) + sx * 10,
@@ -232,7 +240,15 @@ export function presentation(
     const ghost = interpolate(start, { path }, t * path.length)
     ctx.globalAlpha = 0.48 * ghost.alpha
     const draw = skaterSprite(twin, player.bits)
-    draw(ctx, ghost.x, ghost.y, ghost.dir, 'slide', Math.floor(elapsed / 95))
+    if (hint.move.sailing) timberRaft(ctx, ghost.x, ghost.y, 0)
+    draw(
+      ctx,
+      ghost.x,
+      ghost.y - (hint.move.sailing ? 4 : 0),
+      ghost.dir,
+      hint.move.sailing ? 'idle' : 'slide',
+      Math.floor(elapsed / 95),
+    )
     ctx.globalAlpha = 1
   }
   function spray(x: number, y: number, c: typeof p.snow | typeof p.gold) {
@@ -294,6 +310,24 @@ export function presentation(
     const { alpha = 1 } = location ?? {}
     let x = location?.x ?? px(start.x)
     let y = location?.y ?? px(start.y)
+    if (level.ferry) {
+      const { row, left, right } = level.ferry
+      const sailing = motion?.move.sailing
+      const dock = player.bits & BITS.raft ? left : right
+      const afloat = sailing || (!motion && start.x === dock && start.y === row)
+      const time = effects() ? clock : 0
+      const sink =
+        afloat && action === 'stop' && !settings.reduced && elapsed < 200
+          ? 2 * Math.sin((Math.PI * elapsed) / 200)
+          : 0
+      const bob = Math.round(Math.sin(time / 365) + sink)
+      timberRaft(ctx, sailing ? x : px(dock), px(row) + bob, time, sailing && effects() ? sign[dir][0] : 0)
+      if (afloat) {
+        draw(ctx, x, y + bob - 4, dir, 'idle', Math.floor(time / 430))
+        drawHint(start, twin)
+        return
+      }
+    }
     const turn = motion && !twin && d === path?.length && motion.move.blockedTurn
     if (turn && motion && !settings.reduced) {
       const offset = Math.round(5 * Math.sin((Math.PI * (elapsed - motion.delay - motion.travel)) / turnMs))
@@ -343,6 +377,7 @@ export function presentation(
     const bits = motion?.passed ? motion.move.path[motion.passed - 1].bits : player.bits
     const entrance = motion?.move.entrance
     ctx.drawImage(rink.background(entrance ? bits & ~pickupBit(entrance) : bits), 0, 0)
+    rink.current?.(ctx, effects() ? clock : 0)
     if (effects()) for (const { x, y } of rink.ovens) hearth(ctx, x, y, clock)
     for (const { x, y, col, row } of rink.cars) {
       const right = !carAt(level, col, row, bits)
@@ -414,7 +449,9 @@ export function presentation(
       const pauseLength = pauseAt ? (move.path[contact].tile === 'h' ? 2 : 5) : 0
       const travel = settings.reduced
         ? 90
-        : Math.min(1000, 102 + (move.path.length + 3 * tunnels.length + pauseLength) * 42)
+        : move.sailing
+          ? Math.min(900, 200 + move.path.length * 100)
+          : Math.min(1000, 102 + (move.path.length + 3 * tunnels.length + pauseLength) * 42)
       const delay = settings.reduced ? 0 : 35
       const pushing = !settings.reduced && move.state.crate !== player.crate
       const adjacent = move.path.length === 1 && move.state.x === player.x && move.state.y === player.y
