@@ -28,7 +28,11 @@ function interpolate(start: Pos, move: Pick<Move, 'path'>, distance: number) {
   return { x: px(a.x + (b.x - a.x) * t), y: px(a.y + (b.y - a.y) * t), dir: face(a, b), alpha: 1 }
 }
 
+const impactMs = 60
+const shoveMs = 150
+
 interface Slide {
+  impactAt?: number
   move: Move
   from: State
   travel: number
@@ -72,6 +76,15 @@ export function presentation(
     if (!motion) return
     const run = motion
     const progress = distance(run)
+    const pushing = run.impactAt !== undefined
+    // Keep the last step (including a possible pressure plate change) pending
+    // while Mika is stopped and the crate is still crossing its tile.
+    if (
+      run.impactAt !== undefined &&
+      progress === run.move.path.length &&
+      elapsed < run.impactAt + impactMs + shoveMs
+    )
+      return
     while (run.passed < Math.floor(progress)) {
       const before = run.passed ? run.move.path[run.passed - 1].bits : run.from.bits
       const step = run.move.path[run.passed++]
@@ -81,17 +94,18 @@ export function presentation(
       if (motion !== run) return
     }
     if (progress >= run.move.path.length) {
-      if (!run.move.twinPath) dir = interpolate(run.from, run.move, progress).dir
+      if (!run.move.twinPath && !pushing) dir = interpolate(run.from, run.move, progress).dir
       player = run.move.state
       carStart = clock
       motion = undefined
-      begin('stop')
+      begin(pushing ? 'idle' : 'stop')
       // The bus transition captures this texture synchronously in done().
       if (player.won && level.next && !settings.reduced) paint()
       run.done()
     }
   }
   function distance(run: Slide) {
+    if (run.impactAt !== undefined && elapsed >= run.impactAt) return run.move.path.length
     const t = Math.max(0, Math.min(1, (elapsed - run.delay) / run.travel))
     // Short push-off, constant-speed middle, quick braking.
     const eased = t < 0.12 ? (t * t) / 0.24 : t > 0.88 ? 0.88 - ((1 - t) * (1 - t)) / 0.24 : t - 0.06
@@ -230,8 +244,8 @@ export function presentation(
     if (player.crate !== undefined) {
       const old = position(player.crate)
       const next = position(target?.crate ?? player.crate)
-      // A shove starts at impact, not when Mika starts moving.
-      const t = motion && effects() ? Math.max(0, d - motion.move.path.length + 1) ** 2 : 0
+      const t =
+        motion?.impactAt === undefined ? 0 : Math.max(0, (elapsed - motion.impactAt - impactMs) / shoveMs)
       crate(ctx, px(old.x + (next.x - old.x) * t), px(old.y + (next.y - old.y) * t), !!(bits & BITS.plate))
     }
     if (player.ice !== undefined) {
@@ -261,7 +275,8 @@ export function presentation(
     const waiting = player.twin !== undefined && level.rows[start.y][start.x] === 'G' && !player.won
     if (waiting) return
     const { x, y, alpha } = location ?? { x: px(start.x), y: px(start.y), alpha: 1 }
-    if (motion && location && path && !motion.move.twinPath && effects()) drawTrail(motion, d)
+    const impact = motion?.impactAt === undefined ? -1 : elapsed - motion.impactAt
+    if (motion && location && path && !motion.move.twinPath && effects() && impact < 0) drawTrail(motion, d)
     ctx.globalAlpha = 0.76 * alpha
     box(level.room ? '#ad7977' : p.deep, x - 8, y + 5, 17, 6, 3)
     ctx.globalAlpha = alpha
@@ -270,7 +285,8 @@ export function presentation(
       const prev = path[i - 1] ?? start
       const still = prev.x === path[i].x && prev.y === path[i].y
       if (!still && !twin) dir = location.dir
-      if (still) draw(ctx, x, y, dir, 'idle', 0)
+      if (impact >= 0) draw(ctx, x, y, dir, 'bump', Math.min(3, Math.floor(impact / 40)))
+      else if (still) draw(ctx, x, y, dir, 'idle', 0)
       else if (elapsed < motion.delay) draw(ctx, x, y, dir, 'lean', Math.floor(elapsed / 20))
       else if (path.length > 5 && d > 3 && d < 5 && effects())
         draw(ctx, x, y, dir, 'wobble', Math.floor(elapsed / 35))
@@ -360,6 +376,9 @@ export function presentation(
       const travel = settings.reduced
         ? 90
         : Math.min(1000, 102 + (move.path.length + 3 * tunnels.length) * 42)
+      const delay = settings.reduced ? 0 : 35
+      const pushing = !settings.reduced && move.state.crate !== player.crate
+      const adjacent = move.path.length === 1 && move.state.x === player.x && move.state.y === player.y
       motion = {
         move,
         from: player,
@@ -368,7 +387,8 @@ export function presentation(
         passed: 0,
         tunnels,
         travel,
-        delay: settings.reduced ? 0 : 35,
+        delay,
+        impactAt: pushing ? delay + (adjacent ? 0 : travel) : undefined,
       }
       begin('slide')
     },

@@ -6,10 +6,65 @@ import { soundtrack } from '../../src/audio'
 import { levels } from '../../src/levels'
 import { lessonFor } from '../../src/app/lessons'
 import { presentation } from '../../src/game/presentation'
-import { solve } from '../../src/core'
+import { BITS, initial, simulateMove, solve } from '../../src/core'
 import type { Dispatch } from '../../src/contracts'
 import { mikaAtlas } from '../../src/art/mika'
-import { surface } from '../../src/art/pixels'
+import { rim, surface, tile } from '../../src/art/pixels'
+
+test('crate waits for Mika, slides after contact and only then releases input', () => {
+  const level = levels[40]
+  const state = initial(level)
+  const move = simulateMove(level, state, 'down')
+  const ctx = surface(254)
+  const stage = presentation(
+    ctx,
+    () => {},
+    () => {},
+  )
+  const done = vi.fn()
+  const settings = { ...fresh().settings, reduced: false, effects: true }
+  stage.show(level, state, settings)
+  const x = rim + state.x * tile + 4
+  const y = rim + 6 * tile + 4
+  const pixel = (offset: number) => Array.from(ctx.getImageData(x, y + offset, 1, 1).data)
+  const wood = pixel(0)
+  stage.slide(move, 'down', vi.fn(), done)
+  stage.update(0, 150)
+  expect(pixel(0)).toEqual(wood)
+  stage.update(0, 60)
+  expect(pixel(0)).toEqual(wood)
+  stage.update(0, 104)
+  expect(pixel(0)).not.toEqual(wood)
+  expect(pixel(tile / 2)).toEqual(wood)
+  expect(done).not.toHaveBeenCalled()
+  stage.update(0, 75)
+  expect(pixel(tile)).toEqual(wood)
+  expect(done).toHaveBeenCalledOnce()
+})
+
+test('adjacent crate triggers its plate at arrival and respects reduced motion', () => {
+  const level = { ...levels[40], rows: ['SX=.', 'D###', 'G###', '....'] }
+  const state = initial(level)
+  const move = simulateMove(level, state, 'right')
+  expect(move.state.bits & BITS.plate).toBeTruthy()
+  const stage = presentation(
+    surface(254),
+    () => {},
+    () => {},
+  )
+  for (const reduced of [false, true]) {
+    const step = vi.fn()
+    const done = vi.fn()
+    stage.show(level, state, { ...fresh().settings, reduced })
+    stage.slide(move, 'right', step, done)
+    stage.update(0, reduced ? 89 : 244)
+    expect(step).not.toHaveBeenCalled()
+    expect(done).not.toHaveBeenCalled()
+    stage.update(0, 1)
+    expect(step).toHaveBeenCalledOnce()
+    expect(done).toHaveBeenCalledOnce()
+  }
+})
 
 test('the full pompom stays above the boots throughout the victory jump', () => {
   const draw = mikaAtlas()
