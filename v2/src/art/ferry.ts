@@ -5,9 +5,109 @@ type Context = CanvasRenderingContext2D
 const deep = '#175390'
 const surf = '#68dee4'
 
+type Span = { left: number; right: number }
+// Width of the ice cap in native pixels, before its translucent underside.
+const iceProfile = '222222233333333333333221122222333333333344444333332222222'
+
+function thinIceRow(ctx: Context, spans: Span[], y: number, center: number) {
+  const row = Math.floor(y / tile)
+  const { left, right } = spans[row]
+  const py = rim + y
+  // Only the nearer row boundary can be within the eight-pixel shaded edge.
+  const above = y % tile < tile / 2
+  const neighbor = spans[row + (above ? -1 : 1)]
+  const dy = above ? (y % tile) + 1 : tile - (y % tile)
+  for (let x = left; x < right; x++) {
+    let distance = Math.min(x - left + 1, right - x)
+    let horizontal = false
+    if (neighbor && dy <= 8) {
+      // A diagonal step at a bend softens the join between two banks.
+      const dx = Math.max(0, Math.min(x - neighbor.left + 1, neighbor.right - x))
+      const corner = Math.max(dx, dy) + 0.46 * Math.min(dx, dy)
+      if (corner < distance || (above && corner === distance)) {
+        distance = corner
+        horizontal = dx === 0
+      }
+    }
+    const depth = Math.round(distance)
+    if (depth > 8) continue
+    const along = horizontal ? x + Math.floor(py / tile) * 7 : py + (x < center ? 0 : 27)
+    const phase = along % iceProfile.length
+    const edge = depth - Number(iceProfile[phase])
+    const light = phase % 18
+    if (edge < 0) {
+      ctx.fillStyle = edge === -1 && light < 7 ? '#e4faff' : depth === 1 ? '#b9eaf9' : '#d6f7ff'
+    } else if (edge === 0) ctx.fillStyle = '#f2ffff'
+    else if (edge === 1) ctx.fillStyle = light < 6 ? '#9ddff2' : '#82d1ed'
+    else if (edge === 2) ctx.fillStyle = light < 6 ? '#489dcb' : '#3e88bd'
+    else if (edge === 3) ctx.fillStyle = '#1c5c97'
+    else if (edge === 4 && light >= 6) ctx.fillStyle = '#1e6da9'
+    else continue
+    ctx.fillRect(x, py, 1, 1)
+  }
+}
+
+// Extra glints in the wider pools of raft-86, clear of both landings.
+const poolGlints = [
+  [84, 30],
+  [139, 29],
+  [149, 125],
+  [97, 128],
+  [143, 149],
+  [82, 174],
+  [98, 164],
+  [129, 130],
+  [96, 31],
+  [111, 25],
+]
+
+function reflections(ctx: Context, ms: number, center: number, height: number) {
+  const { r } = painter(ctx)
+  const cycle = ms / 2400
+  const blue = '#4195c3'
+  const sky = '#56b6de'
+  const cyan = '#7bddf2'
+  ctx.save()
+  for (let i = 0; i < poolGlints.length; i++) {
+    const [px, py] = poolGlints[i]
+    const phase = (cycle + 0.37 * i) % 1
+    const x = Math.round(px + Math.sin(i + 2 * Math.PI * phase))
+    const y = Math.round(py + (phase - 0.5) * 8)
+    ctx.globalAlpha = Math.sin(phase * Math.PI) * 0.9
+    r(blue, x - 2, y, 5)
+    if (i % 2 === 0) {
+      r(sky, x, y, 3)
+      r(blue, x - 1, y + 2, 2)
+    }
+  }
+  for (let i = 0; i < 26; i++) {
+    const phase = (i * 0.618034 + cycle) % 1
+    const y = Math.round(rim + ((i * 37 + 15) % height) + (phase - 0.5) * 21)
+    if (y < rim + 4 || y > rim + height - 5) continue
+    const x = Math.round(center + ((i * 17 + 3) % 21) - 10 + Math.sin(i + phase * 2 * Math.PI) * 1.5)
+    const pulse = Math.sin(phase * Math.PI)
+    ctx.globalAlpha = Math.min(1, phase * 6, (1 - phase) * 6, (y - rim - 3) / 5, (rim + height - 4 - y) / 5)
+    const width = Math.max(1, Math.round(((i % 4) + 3) * pulse))
+    r(i % 3 ? blue : sky, x - (width >> 1), y, width)
+    if (i % 3 === 0) {
+      r(cyan, x + 1, y, Math.ceil(width / 2))
+      r(blue, x + 2, y + 2, Math.max(1, width - 2))
+    }
+    if (i % 5 === 0 && pulse > 0.88) {
+      r('#e1fdff', x, y, 2)
+      if (pulse > 0.98) {
+        r(cyan, x, y - 1)
+        r(cyan, x, y + 1)
+      }
+    }
+  }
+  ctx.restore()
+}
+
 // Paint the channel in one pass. The flecks follow the current, not the grid.
 export function riverChannel(ctx: Context, level: Level) {
   const { r, box } = painter(ctx)
+  const thinIce = level.key === 'raft-86'
   const spans = level.rows.map((row) => ({
     left: rim + row.search(/[~F]/) * tile,
     right: rim + (Math.max(row.lastIndexOf('~'), row.lastIndexOf('F')) + 1) * tile,
@@ -25,6 +125,10 @@ export function riverChannel(ctx: Context, level: Level) {
     r('#207cbd', left, rim + y, right - left)
     r('#196aab', left + 7 + inset, rim + y, right - left - 14)
     r(deep, mid - 9 + inset, rim + y, 17)
+    if (thinIce) {
+      thinIceRow(ctx, spans, y, center)
+      continue
+    }
     for (const side of [-1, 1]) {
       const bank = side === 1 ? left : right - 1
       const lip = 3 + Math.round(Math.sin(y / 6 + side) + Math.cos(y / 3) + Math.sin(y * 1.3) * 0.6)
@@ -36,7 +140,7 @@ export function riverChannel(ctx: Context, level: Level) {
       strip(y % 13 < 8 ? p.snow : p.glint, lip)
     }
   }
-  for (let i = 1; i < spans.length; i++) {
+  for (let i = 1; !thinIce && i < spans.length; i++) {
     for (const side of ['left', 'right'] as const) {
       const a = spans[i - 1][side],
         b = spans[i][side]
@@ -73,6 +177,7 @@ export function riverChannel(ctx: Context, level: Level) {
     }
   }
   return (target: Context, ms: number) => {
+    if (thinIce) return reflections(target, ms, center, height)
     const { r, box } = painter(target)
     for (let i = 0; i < 95; i++) {
       const y = (i * 47 + Math.floor(ms / (64 + 13 * (i % 4)))) % height
