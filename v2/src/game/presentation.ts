@@ -65,6 +65,7 @@ export function presentation(
   let player: State
   let settings: Settings
   let motion: Slide | undefined
+  let shore: { bits: number; progress: number } | undefined
   let hint: { strength: number; dir: Dir; move: Move } | undefined
   let dir: Dir = 'down'
   let action: 'idle' | 'bump' | 'stop' | 'win' | 'hint' | 'slide' = 'idle'
@@ -74,10 +75,20 @@ export function presentation(
   let carStart = -Infinity
   const pickups: { step: Step; start: number }[] = []
   const effects = () => settings.effects && !settings.reduced
-  // Finish crossing the shallows before the water returns. Keep input queued
-  // until the new shoreline is visible, including when arriving by raft.
+  // Only the drawing keeps the previous tide. Input uses the new state on landing.
   function changesShore(run: Slide) {
     return !!rink.shore && effects() && run.move.accepted && tidePhase(run.from.bits) % 3 === 2
+  }
+  function advanceShore(delta: number) {
+    if (!shore) return
+    shore.progress += delta / shoreMs
+    if (motion?.move.accepted) {
+      // If Mika heads straight onto the newly exposed ice, uncover it before
+      // her skates reach the first shallow tile, without slowing the slide.
+      const first = motion.move.path.findIndex((step) => step.tile === 'z')
+      if (first >= 0) shore.progress = Math.max(shore.progress, distance(motion) / (first + 0.5))
+    }
+    if (shore.progress >= 1 || !effects()) shore = undefined
   }
   function begin(next: typeof action) {
     action = next
@@ -107,17 +118,12 @@ export function presentation(
     }
     if (progress >= run.move.path.length) {
       // Leave enough time to see the door or the attempted turn against a wall.
-      const hold = changesShore(run)
-        ? shoreMs
-        : run.move.entrance
-          ? entranceMs
-          : run.move.blockedTurn
-            ? turnMs
-            : 0
+      const hold = run.move.entrance ? entranceMs : run.move.blockedTurn ? turnMs : 0
       if (!settings.reduced && elapsed < run.delay + run.travel + hold) return
       if (!run.move.twinPath && !pushing)
         dir = run.move.blockedTurn ?? interpolate(run.from, run.move, progress).dir
       if (run.move.entrance && !settings.reduced) paint()
+      if (changesShore(run)) shore = { bits: run.from.bits, progress: 0 }
       player = run.move.state
       carStart = clock
       motion = undefined
@@ -391,12 +397,16 @@ export function presentation(
     ctx.drawImage(rink.background(entrance ? bits & ~pickupBit(entrance) : bits), 0, 0)
     rink.current?.(ctx, effects() ? clock : 0)
     if (rink.shore) {
-      let progress = 0
-      if (motion?.move.accepted && effects()) {
-        const at = elapsed - motion.delay
-        progress = changesShore(motion) ? (at - motion.travel) / shoreMs : at / motion.travel
+      let progress = shore?.progress ?? 0
+      if (!shore && motion?.move.accepted && effects() && !changesShore(motion)) {
+        progress = (elapsed - motion.delay) / motion.travel
       }
-      rink.shore(ctx, player.bits, effects() ? clock : 1100, Math.max(0, Math.min(1, progress)))
+      rink.shore(
+        ctx,
+        shore?.bits ?? player.bits,
+        effects() ? clock : 1100,
+        Math.max(0, Math.min(1, progress)),
+      )
     }
     if (effects()) for (const { x, y } of rink.ovens) hearth(ctx, x, y, clock)
     for (const { x, y, col, row } of rink.cars) {
@@ -440,6 +450,7 @@ export function presentation(
       carStart = -Infinity
       pickups.length = 0
       motion = undefined
+      shore = undefined
       hint = undefined
       if (level !== next) {
         level = next
@@ -511,8 +522,16 @@ export function presentation(
       elapsed += delta
       sincePaint += delta
       clock += delta
+      advanceShore(delta)
       advance()
-      if (motion || elapsed < 220 || hint || action === 'win' || (!settings.reduced && sincePaint >= 50))
+      if (
+        motion ||
+        shore ||
+        elapsed < 220 ||
+        hint ||
+        action === 'win' ||
+        (!settings.reduced && sincePaint >= 50)
+      )
         paint()
     },
   }
