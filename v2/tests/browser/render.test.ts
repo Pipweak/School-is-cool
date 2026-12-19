@@ -298,7 +298,7 @@ test('animate every board on a real canvas and render the matching menus', async
     stage.update(0, 4050)
     for (let n = 0; n < 130 && app.model.screen !== 'result'; n++) {
       if (app.model.screen === 'route') act('toForest')
-      for (let i = 0; i < 10 && app.model.screen === 'tutorial'; i++) act('advance')
+      if (app.model.screen === 'tutorial') lessonFor(app.model.level)!.forEach(() => act('advance'))
       const dir = solve(app.model.level, app.model.state)![0]
       if (level.id % 4 === 0) {
         for (let count = 1; count <= 3; count++) {
