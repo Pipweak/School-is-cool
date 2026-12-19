@@ -15,29 +15,22 @@ concurrency:
 jobs:
   build:
     if: inputs.release && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 24
-    defaults:
-      run:
-        working-directory: v2
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22.13.0
-          cache: npm
-          cache-dependency-path: v2/package-lock.json
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium firefox webkit
-      - run: npm run lint
-      - run: npm run coverage
-      - run: npm run build
-      - run: npm run test:e2e
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: v2/dist
-  publish:
+    uses: ./.github/workflows/checks.yml
+    with:
+      full: true
+  package:
     needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: game-dist
+          path: dist
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+  publish:
+    needs: package
     permissions:
       pages: write
       id-token: write
@@ -47,7 +40,7 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
       - name: Check game and archive
         env:
           PUBLIC_URL: ${{ steps.deploy.outputs.page_url }}

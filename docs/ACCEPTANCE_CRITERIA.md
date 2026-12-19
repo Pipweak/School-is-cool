@@ -8,8 +8,11 @@ School is Cool V2 is release-ready only when every mandatory criterion below has
 
 - [ ] V2 presents the approved winter-town identity and Mika mascot consistently.
 - [ ] All 76 Act I levels are present, ordered and completable.
+- [ ] Each of the 74 Act II journeys has a bus checkpoint and a school finish. Completing the full campaign optimally earns 450 bells.
+- [ ] The bus preserves the move count across a reload and freezes the clock during travel. A leg restart and a full restart have distinct effects.
+- [ ] Swiping is the only way to move by touch. The board fills the available width at 320 × 568 and stays clear of the controls after rotation.
 - [ ] Every released level is solver-verified and has a replayed optimal solution.
-- [ ] The four chapters introduce mechanics progressively without a text-heavy tutorial.
+- [ ] All eight chapters introduce mechanics progressively without a text-heavy tutorial.
 - [ ] Completion, best moves and one/two/three-bell rewards behave as specified.
 - [ ] The full campaign can be completed from a clean save.
 - [ ] No public procedural puzzle can bypass validation.
@@ -21,7 +24,7 @@ School is Cool V2 is release-ready only when every mandatory criterion below has
 - [ ] Movement is deterministic and frame-rate independent.
 - [ ] Ice, blockers, goals, snow stops, wind, switches and gates match the approved rules.
 - [ ] Undo restores the complete logical state.
-- [ ] Restart always returns to the canonical initial state.
+- [ ] Restart returns to the start of the current leg. Restart trip returns to the initial board.
 - [ ] Hints solve from the current state.
 - [ ] Buffered input cannot move Mika after victory or across a pause/scene transition.
 - [ ] Rapid, repeated and simultaneous input cannot corrupt state.
@@ -41,7 +44,7 @@ School is Cool V2 is release-ready only when every mandatory criterion below has
 
 - [ ] All required flows exist: title, menu, map, gameplay, pause/settings, result, ending and credits.
 - [ ] French and English are complete with no clipped or missing strings.
-- [ ] Keyboard, WASD, ZQSD, swipe and optional virtual controls work.
+- [ ] Keyboard arrows, WASD, ZQSD and swipe work.
 - [ ] Menus are keyboard operable with visible focus.
 - [ ] Reduced motion, volume buses, mute, effect feedback and vibration preferences work and persist.
 - [ ] Important state is never communicated by colour alone.

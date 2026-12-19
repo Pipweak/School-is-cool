@@ -25,6 +25,23 @@ const tunes = [
     79, 0, 76, 79, 84, 0, 83, 81, 79, 0, 74, 76, 79, 0, 0, 0, 81, 0, 84, 0, 88, 0, 86, 84, 83, 0, 79, 0, 84,
     0, 0, 0,
   ],
+  // Woodwinds in the pines, river arpeggios, a bakery waltz and city syncopation.
+  [
+    72, 0, 79, 0, 83, 81, 79, 0, 74, 0, 76, 0, 79, 76, 74, 0, 69, 72, 76, 0, 81, 0, 79, 0, 77, 76, 72, 0, 71,
+    0, 74, 0,
+  ],
+  [
+    76, 0, 79, 84, 0, 79, 76, 0, 71, 74, 79, 0, 83, 0, 79, 0, 72, 76, 81, 84, 0, 81, 76, 0, 77, 81, 84, 0, 79,
+    0, 74, 0,
+  ],
+  [
+    79, 0, 76, 0, 72, 76, 79, 0, 74, 0, 71, 74, 0, 79, 74, 0, 76, 0, 72, 0, 69, 72, 76, 0, 77, 0, 76, 72, 0,
+    74, 71, 0,
+  ],
+  [
+    72, 0, 0, 79, 76, 0, 84, 0, 83, 79, 0, 74, 0, 79, 0, 0, 81, 0, 76, 0, 0, 72, 76, 79, 77, 0, 0, 81, 79, 0,
+    74, 0,
+  ],
 ]
 const chords = [
   [48, 55, 64],
@@ -43,6 +60,9 @@ const accents: Record<string, number[]> = {
   win: [72, 76, 79, 84, 88],
   ending: [72, 76, 79, 84, 83, 79, 84, 88, 91, 96],
   focus: [81],
+  bus: [67, 72, 76, 79],
+  tunnel: [72, 60, 67],
+  pickup: [84, 88, 91],
 }
 export function soundtrack() {
   const select = soundBank()
@@ -117,7 +137,7 @@ export function soundtrack() {
       if (beat % 32 === 0) brush(music, time, 3.1, 780, 0.022)
       if (beat % 64 === 47 || beat % 64 === 48) ring(music, 96 + (beat % 2) * 4, time, 0.024, 0.18)
       beat = (beat + 1) % 128
-      time += [0.24, 0.29, 0.325, 0.245, 0.232][track]
+      time += [0.24, 0.29, 0.325, 0.245, 0.232, 0.27, 0.235, 0.29, 0.21][track]
     }
   }
   function update(m: Model) {
@@ -166,6 +186,19 @@ export function soundtrack() {
   function sound(name: string, distance = 1) {
     if (!ctx || model?.settings.mute || document.hidden) return
     const now = ctx.currentTime + 0.005
+    if (name === 'sail') {
+      const duration = model?.settings.reduced ? 0.09 : 0.6
+      brush(fx, now, duration, 820, 0.13)
+      brush(fx, now + duration * 0.3, duration * 0.65, 1750, 0.07)
+      return
+    }
+    if (name === 'board' || name === 'dock') {
+      const landing = name === 'dock'
+      brush(fx, now, 0.11, landing ? 520 : 960, 0.12)
+      ring(fx, landing ? 45 : 52, now, 0.09, 0.12, 'triangle')
+      ring(fx, landing ? 52 : 49, now + 0.045, 0.05, 0.09, 'triangle')
+      return
+    }
     if (name === 'school') {
       // Two short bursts of a mechanical school bell, with overlapping metal partials.
       for (const offset of [0, 0.76]) {

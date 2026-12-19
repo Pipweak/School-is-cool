@@ -7,7 +7,7 @@ const origin = 'http://127.0.0.1:4180'
 const server = await preview({ base, preview: { host: '127.0.0.1', port: 4180, strictPort: true } })
 let browser
 try {
-  browser = await chromium.launch()
+  browser = await chromium.launch({ args: ['--mute-audio'] })
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: 'fr-CA' })
   const issues = []
   p.on('pageerror', (e) => issues.push(e.message))

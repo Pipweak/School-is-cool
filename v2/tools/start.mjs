@@ -18,4 +18,5 @@ if (process.platform === 'win32' && !process.env.BROWSER) {
   if (chrome) process.env.BROWSER = chrome
 }
 
-npm('run', 'dev', '--', '--host', '127.0.0.1', '--port', '4173', '--open')
+const page = process.argv.includes('--debug-game') ? '/atlas.html' : '/'
+npm('run', 'dev', '--', '--host', '127.0.0.1', '--port', '4173', '--open', page)

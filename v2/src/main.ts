@@ -2,7 +2,6 @@ import { createUI } from './ui'
 import { load, tabWriter } from './app/save'
 import { session } from './app/session'
 import { levels } from './levels'
-import { validate } from './core'
 import { soundtrack } from './audio'
 import type { Command, Dispatch, Model } from './contracts'
 
@@ -15,17 +14,27 @@ const overlay = root.querySelector('.overlay')!
 overlay.innerHTML = '<p class="loading">School is Cool</p>'
 
 async function boot() {
-  levels.forEach(validate)
+  // Exhaustive validation runs at build time. Gameplay checks hints and dead ends on demand.
   const { createScene } = await import('./game')
   const view = await createScene(ui.host)
-  const { save, unavailable, corrupt } = load(levels)
-  const write = tabWriter(() => location.reload(), levels)
+  const debug =
+    import.meta.env.DEV &&
+    import.meta.env.MODE === 'development' &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) &&
+    new URLSearchParams(location.search).has('debug')
+      ? (await import('../tools/debug-game')).debugGame(levels)
+      : undefined
+  const { save, unavailable, corrupt } = debug ?? load(levels)
+  const write = debug ? () => true : tabWriter(() => location.reload(), levels)
   const { model, dispatch, tick } = session(
-    levels,
+    debug?.levels ?? levels,
     save,
     {
       view,
-      render: ui.render,
+      render(model) {
+        ui.render(model)
+        debug?.update(model.level)
+      },
       now: () => performance.now(),
       save: write,
       music: audio.update,
@@ -55,6 +64,7 @@ async function boot() {
   })
   view.pause(true)
   bindInput(model)
+  if (debug) dispatch('continue')
 }
 function bindInput(model: Model) {
   const keys: Record<string, Command> = {

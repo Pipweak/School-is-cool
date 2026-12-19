@@ -4,7 +4,7 @@ Status: **Phase 2 authorized · playable local build · public release pending**
 
 Product name: **School is Cool**  
 Target release: **V2 web release**  
-Last updated: **2026-12-16**
+Last updated: **2026-12-17**
 
 The owner authorized Phase 2 on 2026-12-15. See [the production report](VALIDATION.md) for measured results and outstanding checks. The [repository guide](../README.md) covers installation, controls and builds.
 
@@ -20,9 +20,26 @@ The owner authorized Phase 2 on 2026-12-15. See [the production report](VALIDATI
 
 ## Document map
 
+### Refonte de la campagne · Conception
+
+**[Ouvrir le dashboard local](game-design/dashboard/index.html)** · Depuis le dépôt téléchargé, ouvrir ce fichier dans un navigateur. Sur GitHub, le lien affiche le fichier source.
+
+La [campagne B jouable](CAMPAGNE-B.md) comprend 180 niveaux. Avec `npm start`, ouvrir [l’atlas du jeu](http://127.0.0.1:4173/atlas.html?level=65) pour voir les tracés réels. Le dashboard conserve les simulations A et B et la référence historique à 150 niveaux.
+
+- [01 · Le chemin de Mika](game-design/01-VISION.md)
+- [02 · Catalogue après audit](game-design/02-MECANIQUES.md)
+- [03 · Mesurer le défi, la richesse et la longueur](game-design/03-DIFFICULTE.md)
+- [04 · Simulation de la campagne de 180 niveaux](game-design/04-CAMPAGNE.md)
+- [05 · Les matins de Mika](game-design/05-AVENTURE.md)
+- [06 · Registre des décisions](game-design/06-DECISIONS.md)
+- [07 · Guide du dashboard](game-design/07-DASHBOARD.md)
+- [08 · Matrice des interactions](game-design/08-INTERACTIONS.md)
+
+### Jeu existant et historique de production
+
 | Document | Purpose |
 | --- | --- |
-| [CAMPAGNE.md](CAMPAGNE.md) | Acte I jouable, paliers de difficulté, puis biomes et trajets prévus jusqu’au niveau 224. |
+| [CAMPAGNE.md](CAMPAGNE.md) | Archive de la campagne à 150 niveaux, avant la refonte B. |
 | [DISCOVERY.md](DISCOVERY.md) | Repository findings, strengths, defects and V2 opportunities. |
 | [GAME_DESIGN.md](GAME_DESIGN.md) | Product vision, player experience, rules, progression and release scope. |
 | [ART_AUDIO_DIRECTION.md](ART_AUDIO_DIRECTION.md) | Visual identity, mascot, asset pipeline, animation and audio direction. |

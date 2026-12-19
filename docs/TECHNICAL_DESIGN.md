@@ -46,7 +46,7 @@ v2/
     levels/        # Versioned authored data and schemas
     app/           # Use cases, session state and scene-independent orchestration
     game/          # Phaser bootstrap, scenes, renderers and effects
-    input/         # Keyboard, pointer, swipe and virtual controls
+    input/         # Keyboard, pointer and swipe
     audio/         # Audio service and synthesis/sequencing
     ui/            # DOM shell, menus, HUD and accessibility
     i18n/          # Typed French and English resources
@@ -225,4 +225,3 @@ Measurements must identify hardware, browser, build mode and method. Targets may
 - [Vite GitHub Pages deployment](https://vite.dev/guide/static-deploy)
 - [Playwright browser support](https://playwright.dev/docs/browsers)
 - [Vitest coverage](https://vitest.dev/guide/coverage)
-

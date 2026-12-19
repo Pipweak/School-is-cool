@@ -1,6 +1,6 @@
 # Phase 2 Roadmap
 
-The [campaign plan](CAMPAGNE.md) covers the expansion beyond the initial 36 boards. Act I now spans 76 single-board levels. The first two-board journey is planned for level 77 and the first three-board journey for 151. The milestones below record the original production sequence.
+The [campaign plan](CAMPAGNE.md) covers the expansion beyond the initial 36 boards. Act I now spans 76 single-board levels. Act II adds 74 two-board journeys from level 77 to 150. Three-board journeys are planned from 151. The milestones below record the original production sequence.
 
 ## Delivery principle
 

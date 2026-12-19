@@ -1,5 +1,10 @@
 # Asset Inventory
 
+## Act II · 2026-12-16
+
+- Original pixel art for this repository lives in [landmarks.ts](../v2/src/art/landmarks.ts), [transit.ts](../v2/src/art/transit.ts) and [landscape.ts](../v2/src/art/landscape.ts). This includes the bus, tunnels, bridges, errands, street signals and cars. [Scenery](../v2/src/ui/scenery.ts) draws the new biome backgrounds locally.
+- The [audio module](../v2/src/audio/index.ts) synthesizes the four new chapter melodies and cues for the bus, tunnels and pickups. This act adds no external media, fonts, paid services or remote requests.
+
 ## Policy
 
 Every production asset must have a traceable origin and redistribution right. Unknown provenance blocks release. This register is updated as soon as an asset enters the repository, not at the end of production.
@@ -70,4 +75,3 @@ Edit the supplied 9:16 portrait pixel art game background. Single targeted chang
 ### Title generation prompt
 
 Create an exquisite, lively title-screen BACKGROUND illustration for an original indie retro pixel-art game. Wide landscape 16:9, FULL BLEED artwork. No words, no typography, no logo, no game UI, no frame. Authentic expertly hand-pixeled 32-bit JRPG title illustration at an implied 480x270 resolution. Visible crispy square pixels, intentional stepped edges, clustered shapes, limited nuanced color ramps, no smooth painted brushes. Bright sparkling winter sunrise in a charming Japanese town under snow, turquoise-blue sky and peach pink clouds, soft lavender distant mountains, a charming small school with red roof, classic clock tower on hill in the distance at x=61%, a few snowy roofs, warm glowing windows, snowbanks and fences. Ice-blue frozen lane with gorgeous long reflections and white sparkling skidding trail curves into foreground. IMPORTANT composition: one single lovable original chibi Japanese student Mika fills the RIGHT THIRD ONLY from x=60% to x=90% and y=30% to y=86%. Full body mid slide TOWARDS the left, comically losing balance on the ice, arms spread, one boot forward, one behind, face delighted, excited open mouth, two big dark pixel eyes, blush, short dark hair wisps under sunny amber yellow chunky pompom hat, navy blue duffle coat, small boxy teal school backpack, cosy mittens, very long vivid scarlet red scarf streaming behind to right. Strong silhouette and reflected figure. A tiny fluffy calico cat looks on amused on snowbank at lower RIGHT. Dark pine boughs framing far right, occasional large flecks snow. Keep entire LEFT 48% serene open sky and calm ice with very little detail, reserved for later menu overlay. Strong art direction, charming storytelling, dynamic, memorable iconic hero, gorgeous highlights, saturated clean colors, nostalgic and cheerful.
-
