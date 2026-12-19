@@ -24,22 +24,23 @@ test.each(tides)('tide $id animates on its bank and preserves both docks', (leve
     ctx.drawImage(rink.background(bits), 0, 0)
     rink.shore!(ctx, bits, 800, progress)
     expect([deck(left), deck(right)]).toEqual(timber)
-    const colors = []
-    for (let i = 0; i < width; i++) {
-      const col = east ? x + width - 1 - i : x + i
-      const [, green, blue] = ctx.getImageData(
-        rim + (col + 0.5) * tile,
-        rim + (y + height / 2) * tile,
-        1,
-        1,
-      ).data
-      colors.push(green > blue)
+    const pixels = ctx.getImageData(rim + x * tile, rim + y * tile, width * tile, height * tile).data
+    return (depth: number, along: number) => {
+      const col = Math.floor((east ? width - depth : depth) * tile)
+      const i = (Math.floor(along * tile) * width * tile + col) * 4
+      return pixels[i + 1] > pixels[i + 2]
     }
-    return colors
   }
-  for (const phase of [3, 4, 5]) expect(draw(phase, 0)).toEqual([false, false])
-  for (const phase of [0, 1, 2]) expect(draw(phase, 0)).toEqual([true, true])
-  for (const phase of [2, 5]) expect(draw(phase, 0.5)).toEqual([true, false])
+  for (let phase = 0; phase < 6; phase++) {
+    const green = draw(phase, 0)
+    for (let i = 0; i < width; i++)
+      for (let j = 0; j < height; j++) expect(green(i + 0.5, j + 0.5)).toBe(phase < 3)
+  }
+  for (const phase of [2, 5]) {
+    const green = draw(phase, 0.5)
+    expect(green(width / 4, height / 2)).toBe(true)
+    expect(green((3 * width) / 4, height / 2)).toBe(false)
+  }
 })
 
 function scene() {

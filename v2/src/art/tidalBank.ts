@@ -15,6 +15,7 @@ export function tidalBank(river: Level) {
   const contour = tidalContour(river, east)
   const span = bank.width * tile
   const height = bank.height * tile
+  const glints = Math.round((14 * bank.width * bank.height) / 6)
   function local(p: CanvasRenderingContext2D) {
     p.save()
     p.translate(rim + bank.x * tile + (east ? span : 0), rim + bank.y * tile)
@@ -83,7 +84,7 @@ export function tidalBank(river: Level) {
       }
       if (!incoming && early > 0 && keep > 0) ebbFoam(a, y, clock, early * keep)
     }
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < glints; i++) {
       const v = (i * 0.618 + clock * 0.42) % 1
       const x = 5 + ((i * 37) % (span - 9)),
         y = Math.round(5 + ((i * 29) % (height - 10)) + (v - 0.5) * 8)
@@ -160,11 +161,13 @@ export function tidalBank(river: Level) {
         smooth((1 - phase) / 0.19)
       const middle = (height - 1) / 2 + Math.sin(clock * 1.3) * 0.8
       const radius = height * (0.3 + force * 0.14) * scale
-      const reach = incoming ? 30 : 34
+      // Incoming waves travel in the channel. Outgoing waves travel over the
+      // bank itself, so the crest and both echoes must fit its actual depth.
+      const reach = incoming ? 30 : Math.round((span * 34) / (2 * tile))
       const phaseX = incoming ? 1 - phase : phase
       const offset = 4 + phaseX * reach
       const axis = (incoming ? span - 1 - 4 * force : 0) + offset
-      const width = (3.4 + force * 2.1) * scale
+      const width = (3.4 + force * 2.1) * scale * (bank.width === 1 && !incoming ? 0.65 : 1)
       for (let y = 0; y < height; y++) {
         const v = (y - middle) / radius
         if (Math.abs(v) >= 1) continue

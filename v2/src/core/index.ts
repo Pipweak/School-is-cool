@@ -530,9 +530,11 @@ export function validate(level: Level): void {
     if (onLeft('S') === onLeft('G')) throw Error('Expected a crossing between opposite banks')
     if (level.tidalBank) {
       const { x, y, width, height } = level.tidalBank
-      if (width !== 2 || height < 3 || y < 1 || y + height >= rows.length || !board.includes('z'))
+      const validSize = [width, height].every((n) => Number.isInteger(n) && n >= 1 && n <= 3)
+      if (!validSize || y < 1 || y + height >= rows.length || !board.includes('z'))
         throw Error('Invalid tidal bank dimensions')
       const west = onLeft('z')
+      const strip = 'z'.repeat(width)
       const adjacent = row === y - 1 || row === y + height
       if (!adjacent || (west ? x !== left : x + width - 1 !== right))
         throw Error('Tidal bank must meet a dock')
@@ -544,7 +546,8 @@ export function validate(level: Level): void {
         const edge = west ? line.indexOf('~') : line.lastIndexOf('~') + 1
         if (
           edge !== (west ? x + width : x) ||
-          line.indexOf('zz') !== x ||
+          line.slice(x, x + width) !== strip ||
+          line.indexOf('z') !== x ||
           line.lastIndexOf('z') !== x + width - 1
         )
           throw Error('Tidal bank must follow the channel')

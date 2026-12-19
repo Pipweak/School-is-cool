@@ -24,7 +24,15 @@ Les raccourcis suivants ouvrent directement la rivière en debug local. Les mini
 
 [122](http://127.0.0.1:4173/?debug=122&board=tide-122), [124](http://127.0.0.1:4173/?debug=124&board=tide-124), [125](http://127.0.0.1:4173/?debug=125&board=tide-125), [126](http://127.0.0.1:4173/?debug=126&board=tide-126), [128](http://127.0.0.1:4173/?debug=128&board=tide-128), [129](http://127.0.0.1:4173/?debug=129&board=tide-129), [131](http://127.0.0.1:4173/?debug=131&board=tide-131), [132](http://127.0.0.1:4173/?debug=132&board=tide-132), [134](http://127.0.0.1:4173/?debug=134&board=tide-134), [137](http://127.0.0.1:4173/?debug=137&board=tide-137), [139](http://127.0.0.1:4173/?debug=139&board=tide-139), [147](http://127.0.0.1:4173/?debug=147&board=tide-147), [151](http://127.0.0.1:4173/?debug=151&board=tide-151), [154](http://127.0.0.1:4173/?debug=154&board=tide-154), [156](http://127.0.0.1:4173/?debug=156&board=tide-156), [157](http://127.0.0.1:4173/?debug=157&board=tide-157), [160](http://127.0.0.1:4173/?debug=160&board=tide-160), [162 B](http://127.0.0.1:4173/?debug=162&board=tide-162), [165](http://127.0.0.1:4173/?debug=165&board=tide-165), [167](http://127.0.0.1:4173/?debug=167&board=tide-167), [169](http://127.0.0.1:4173/?debug=169&board=tide-169), [172](http://127.0.0.1:4173/?debug=172&board=tide-172), [174](http://127.0.0.1:4173/?debug=174&board=tide-174), [176](http://127.0.0.1:4173/?debug=176&board=tide-176), [178](http://127.0.0.1:4173/?debug=178&board=tide-178).
 
-La partie commence à marée haute. Les vagues et leurs répliques annoncent le changement sur une rive de six ou huit cases. La traversée reste possible quel que soit le niveau de l’eau. Mika peut repartir dès son arrivée, même pendant le retrait ou la remontée. Si elle rejoint la rive qui se découvre, l’eau se retire plus vite devant ses patins.
+La partie commence à marée haute. Les vagues et leurs répliques annoncent le changement. La traversée en radeau reste possible quel que soit le niveau de l’eau. Mika peut repartir dès son arrivée, même pendant le retrait ou la remontée. Si elle rejoint la rive qui se découvre, l’eau se retire plus vite devant ses patins.
+
+La longueur suit la rive et la profondeur se mesure vers le centre de la rivière. Les neuf combinaisons sont jouables. Le tableau indique les niveaux de chaque format.
+
+| Longueur | Profondeur de 1 case | Profondeur de 2 cases | Profondeur de 3 cases |
+| --- | --- | --- | --- |
+| 1 case | 151, 176 | 128, 165 | 132, 147 |
+| 2 cases | 174 | 131, 134, 157 | 125, 169 |
+| 3 cases | 124, 160 | 122, 126, 129, 137, 139, 154, 156, 162 B, 172, 178 | 167 |
 
 Le 122 présente une seule fois le souvenir de Mamie. Le compteur démarre à 14 après la forêt et la rivière demande 13 glissades au minimum.
 

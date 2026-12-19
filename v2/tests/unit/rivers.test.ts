@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { lessonFor, lessonKey } from '../../src/app/lessons'
 import { load, replayTrip, write } from '../../src/app/save'
-import { BITS, analyze, initial, simulateMove, solve, tidePhase } from '../../src/core'
+import { BITS, analyze, initial, simulateMove, solve, tidePhase, validate } from '../../src/core'
 import { levels } from '../../src/levels'
 import { review, stages } from '../../tools/adventure'
 import { debugSave } from '../../tools/debug-game'
@@ -18,7 +18,13 @@ it('introduces the tide once and covers all tidal rivers including line B', () =
   expect(tides.filter((l) => lessonFor(l)?.some((tip) => tip.target === 'z')).map((l) => l.id)).toEqual([122])
 })
 
+it('uses every bank length and depth from one to three tiles', () => {
+  const sizes = new Set(tides.map(({ tidalBank: b }) => b!.height + 'x' + b!.width))
+  expect([...sizes].sort()).toEqual(['1x1', '1x2', '1x3', '2x1', '2x2', '2x3', '3x1', '3x2', '3x3'])
+})
+
 it.each(tides)('tide $id starts high, affects the solution and leaves every stop recoverable', (river) => {
+  validate(river)
   const day = levels[river.id - 1]
   const save = debugSave(levels, new URLSearchParams(`debug=${day.id}&board=tide-${day.id}`))
   const trip = replayTrip(day, save.route, save.branch)!
