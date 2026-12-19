@@ -107,6 +107,8 @@ const lexicon = {
   tideClosed: ['Passage sous l’eau.', 'Crossing underwater.'],
   tideCloses: ['Fermeture dans', 'Closes in'],
   tideOpens: ['Ouverture dans', 'Opens in'],
+  ebbIn: ['Retrait dans', 'Ebb in'],
+  floodIn: ['Remontée dans', 'Flood in'],
   turn: ['coup', 'move'],
   turns: ['coups', 'moves'],
   undoHint: [

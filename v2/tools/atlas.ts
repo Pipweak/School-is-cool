@@ -4,11 +4,13 @@ import { defaults, visitFor } from '../src/app/save'
 import { totalMoves, type Dir, type Level, type Settings } from '../src/contracts'
 import { BITS, initial, roomExit, simulateMove, solve } from '../src/core'
 import { presentation } from '../src/game/presentation'
-import { levels } from '../src/levels'
+import { levels as campaign } from '../src/levels'
+import { withTide122 } from './tide122'
 import { chapterOf, chapters } from '../src/levels/chapters'
 import { copy } from '../src/ui/text'
 
 const localDebug = import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+const levels = localDebug ? withTide122(campaign) : campaign
 const { t, local } = copy('fr')
 const still: Settings = {
   ...defaults(),
@@ -104,11 +106,13 @@ function panel(level: Level, label: string) {
     const play = document.createElement('a')
     play.className = 'play'
     play.href = `./?debug=${level.id}&board=${encodeURIComponent(level.key!)}`
-    play.textContent = level.ferry
-      ? 'Jouer la traversée'
-      : level.room
-        ? 'Jouer dans ce bâtiment'
-        : 'Jouer cette étape'
+    play.textContent = level.tidalBank
+      ? 'Tester les marées V6'
+      : level.ferry
+        ? 'Jouer la traversée'
+        : level.room
+          ? 'Jouer dans ce bâtiment'
+          : 'Jouer cette étape'
     find('.replay', card).prepend(play)
   }
   const canvas = find<HTMLCanvasElement>('canvas', card)

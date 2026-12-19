@@ -22,6 +22,8 @@ export function showTutorial(overlay: HTMLElement, host: HTMLElement, model: Mod
   const bubble = overlay.querySelector<HTMLElement>('.lesson')!
   const spot = overlay.querySelector<HTMLElement>('.spot')!
   const channel = step.target === 'F' && model.level.ferry
+  const bank = step.target === 'z' ? model.level.tidalBank : undefined
+  if (bank) spot.classList.add('river-spot')
   if (channel) {
     spot.classList.add('river-spot')
     if (atRaft(model.level, model.state)) {
@@ -39,30 +41,46 @@ export function showTutorial(overlay: HTMLElement, host: HTMLElement, model: Mod
     const area = overlay.getBoundingClientRect()
     const scale = box.width / (2 * rim + tile * rows.length)
     const hero = step.target === 'S'
-    const half = channel ? ((channel.right - channel.left) * tile * scale) / 2 : 0
+    const half = ((channel ? channel.right - channel.left : bank ? bank.width - 1 : 0) * tile * scale) / 2
     const x = box.left - area.left + (rim + (col + 0.5) * tile) * scale + half
-    const y = box.top - area.top + (rim + (row + 0.5) * tile - (hero || channel ? 5 : 0)) * scale
+    const y =
+      box.top - area.top + (rim + (row + (bank?.height ?? 1) / 2) * tile - (hero || channel ? 5 : 0)) * scale
     const radius = (channel ? 19 : hero ? 17 : 13) * scale + 4
+    const vertical = radius + (((bank?.height ?? 1) - 1) * tile * scale) / 2
     Object.assign(spot.style, {
       left: x - radius - half + 'px',
-      top: y - radius + 'px',
+      top: y - vertical + 'px',
       width: 2 * (radius + half) + 'px',
-      height: 2 * radius + 'px',
+      height: 2 * vertical + 'px',
     })
     const style = getComputedStyle(overlay)
+    const beside = x + radius + half + 14
+    const space = area.width - beside - parseFloat(style.paddingRight)
+    const side = !!bank && area.height < 540 && space >= 230
+    bubble.classList.toggle('bank-side', side)
+    bubble.style.width = side ? Math.min(340, space) + 'px' : ''
+    if (side) {
+      bubble.classList.remove('under')
+      bubble.style.maxHeight = area.height - 32 + 'px'
+      bubble.style.left = beside + 'px'
+      const top = clamp(y - bubble.offsetHeight / 2, 14, area.height - bubble.offsetHeight - 18)
+      bubble.style.top = top + 'px'
+      bubble.style.setProperty('--arrow', y - top + 'px')
+      return
+    }
     const left = clamp(
       x - bubble.offsetWidth / 2,
       parseFloat(style.paddingLeft),
       area.width - bubble.offsetWidth - parseFloat(style.paddingRight),
     )
-    const above = y - radius - parseFloat(style.paddingTop)
-    const below = area.height - y - radius - parseFloat(style.paddingBottom)
+    const above = y - vertical - parseFloat(style.paddingTop)
+    const below = area.height - y - vertical - parseFloat(style.paddingBottom)
     const under = below >= above
     bubble.classList.toggle('under', under)
     bubble.style.setProperty('--arrow', clamp(x - left, 20, bubble.offsetWidth - 24) + 'px')
     bubble.style.left = left + 'px'
     bubble.style.maxHeight = Math.max(above, below) - 16 + 'px'
-    bubble.style.top = (under ? y + radius + 14 : y - radius - bubble.offsetHeight - 14) + 'px'
+    bubble.style.top = (under ? y + vertical + 14 : y - vertical - bubble.offsetHeight - 14) + 'px'
   }
   const observer = new ResizeObserver(layout)
   observer.observe(canvas)

@@ -18,6 +18,8 @@ export interface Level {
   biome?: Biome
   // Opt-in horizontal crossing. Ordinary F tiles keep their original behaviour.
   ferry?: { row: number; left: number; right: number }
+  // Contiguous shallows on the west bank of the local tide preview.
+  tidalBank?: Pos & { width: number; height: number }
   ordered?: boolean
   // Each board carries its own optimum. Reaching the bus starts the next board.
   next?: Level

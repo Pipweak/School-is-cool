@@ -556,6 +556,12 @@ body {
   bottom: auto;
   transform: rotate(225deg);
 }
+.lesson.bank-side::after {
+  left: -11px;
+  top: calc(var(--arrow) - 12px);
+  bottom: auto;
+  transform: rotate(135deg);
+}
 .lesson h2 {
   font-size: 1.16em;
   font-weight: 900;
@@ -1152,6 +1158,10 @@ body {
 .mission .tide-count {
   color: #bceaff;
   white-space: nowrap;
+}
+.tide-pips {
+  color: #8de8ef;
+  letter-spacing: 2px;
 }
 .school[data-travel='true'] .mission {
   color: #ffde79;

@@ -138,7 +138,13 @@ export function hud(model: Model) {
   if (level.rows.some((row) => row.includes('z'))) {
     const phase = tidePhase(state.bits)
     const left = 3 - (phase % 3)
-    tide = `<span class="tide-count">${t(phase < 3 ? 'tideCloses' : 'tideOpens')} ${left} ${t(left === 1 ? 'turn' : 'turns')}</span>`
+    const label = level.tidalBank
+      ? t(phase < 3 ? 'floodIn' : 'ebbIn')
+      : t(phase < 3 ? 'tideCloses' : 'tideOpens')
+    const dots = level.tidalBank
+      ? ` <span aria-hidden="true" class="tide-pips">${'●'.repeat(left)}${'○'.repeat(3 - left)}</span>`
+      : ''
+    tide = `<span class="tide-count">${label} ${left} ${t(left === 1 ? 'turn' : 'turns')}${dots}</span>`
   }
   const hintText = hint ? clue : notice + (task || cue) + tide
   return `<div class="stats">

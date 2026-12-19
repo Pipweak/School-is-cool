@@ -12,11 +12,21 @@ Les essais restent en mémoire, sans lecture ni écriture de la sauvegarde habit
 
 ### Radeau · 71 grilles Rivière
 
-Le jeu et l’Atlas utilisent les mêmes tracés avec les bordures **Banquise fine** et les reflets. Choisir **Jouer la traversée** dans l’Atlas, y compris sur la [ligne B du 162](http://127.0.0.1:4173/atlas.html?level=162). Le [lien direct du 86](http://127.0.0.1:4173/?debug=86&board=raft-86) reste valable. Les 12 glissades de la forêt sont déjà comptées et la rivière en demande 11 au minimum.
+Hormis l’essai local du 122, le jeu et l’Atlas utilisent les mêmes tracés avec les bordures **Banquise fine** et les reflets. Choisir **Jouer la traversée** dans l’Atlas, y compris sur la [ligne B du 162](http://127.0.0.1:4173/atlas.html?level=162). Le [lien direct du 86](http://127.0.0.1:4173/?debug=86&board=raft-86) reste valable. Les 12 glissades de la forêt sont déjà comptées et la rivière en demande 11 au minimum.
 
 Le radeau attend Mika sur sa rive de départ. Mika s’arrête au ponton. Une commande vers l’autre rive déclenche la traversée et coûte une glissade, quelle que soit la largeur du chenal. La marée avance alors d’un coup. Le radeau reste au ponton d’arrivée jusqu’au retour. **Annuler** rétablit les positions et la phase de marée.
 
 Au 86, la leçon de traversée apparaît à l’embarquement. Les autres introductions restent propres aux niveaux 106 (glace flottante), 122 (marée), 141 (bassins) et 146 (écluse). Au 154, essayer ← ↑ ↓ dès l’arrivée pour vérifier le refus d’un arrêt quand la marée monte.
+
+### Marées V6 · Prototype local du 122
+
+[Tester la rivière du 122](http://127.0.0.1:4173/?debug=122&board=tide-122) ou choisir **Tester les marées V6** dans l’Atlas. La partie normale conserve la grille d’origine. Le compteur démarre à 14 après la forêt et le minimum de la rivière reste de 13 glissades.
+
+- ↓ ← ↓ pour voir la bordure reculer, les vagues et leurs répliques s’intensifier, puis les six cases de glace verte apparaître.
+- ← ↑ ← pour voir l’eau revenir. La traversée en radeau déclenche la remontée au troisième coup.
+- ↑ juste après la traversée pour vérifier qu’un passage sous l’eau est refusé sans décompter de coup. **Annuler** ramène alors Mika et le radeau avant la traversée, à marée basse.
+
+Au dernier coup avant la remontée, Mika peut traverser la glace verte si sa glissade se termine hors de cette zone.
 
 ## Progression jouable
 

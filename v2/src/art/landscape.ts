@@ -16,6 +16,7 @@ import {
 } from './interiors'
 import { terrain, raft, basin, tide } from './terrain'
 import { riverChannel } from './ferry'
+import { tidalBank } from './tidalBank'
 import { awning, boulevard, riverbank, mill, townhouse } from './landmarks'
 import { BITS, pickupBit, requiredItems, roomExit } from '../core'
 
@@ -305,6 +306,7 @@ export function board(level: Level) {
     )
   else frame(ctx, size, district, level.id, level.rows.length)
   const current = level.ferry ? riverChannel(ctx, level) : undefined
+  const shore = import.meta.env.DEV && level.tidalBank ? tidalBank(level.tidalBank) : undefined
   const mechanics: { x: number; y: number; symbol: string }[] = []
   const crossings: { x: number; y: number }[] = []
   const cars: { x: number; y: number; col: number; row: number }[] = []
@@ -318,6 +320,7 @@ export function board(level: Level) {
       const x = rim + i * tile + tile / 2,
         y = rim + j * tile + tile / 2
       if (level.ferry && (symbol === '~' || symbol === 'F')) return
+      if (shore && symbol === 'z') return
       if (symbol === '#') {
         if (level.room === 'bakery' && fixture % 5 === 0) ovens.push({ x, y })
         const variant = (i * 3 + j + level.id) % 4
@@ -407,5 +410,5 @@ export function board(level: Level) {
     }
     return dynamic.canvas
   }
-  return { size, background, school, cars, crossings, ovens, threshold, current }
+  return { size, background, school, cars, crossings, ovens, threshold, current, shore }
 }

@@ -1,6 +1,7 @@
 import { fresh, replayTrip, visitFor } from '../src/app/save'
 import type { Level } from '../src/contracts'
 import { initial, simulateMove, solve } from '../src/core'
+import { withTide122 } from './tide122'
 
 // Build a real resume point so undo, visits and return trips use the normal session.
 export function debugSave(levels: Level[], params: URLSearchParams) {
@@ -38,8 +39,11 @@ export function debugSave(levels: Level[], params: URLSearchParams) {
   return save
 }
 
-export function debugGame(levels: Level[]) {
+export function debugGame(campaign: Level[]) {
   const params = new URLSearchParams(location.search)
+  const levels = params.get('debug') === '122' ? withTide122(campaign) : campaign
+  if (levels !== campaign && params.get('board') === campaign[121].next?.key)
+    params.set('board', levels[121].next!.key!)
   const save = debugSave(levels, params)
   const bar = document.createElement('nav')
   bar.className = 'debug-bar'

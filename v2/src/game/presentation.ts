@@ -6,7 +6,7 @@ import { timberRaft } from '../art/ferry'
 import { car, crossing } from '../art/transit'
 import { fox } from '../art/landmarks'
 import { crate, floe } from '../art/terrain'
-import { BITS, carAt, pickupBit } from '../core'
+import { BITS, carAt, pickupBit, tidePhase } from '../core'
 import { ink as p, painter, rim, tile } from '../art/pixels'
 
 const px = (tileCoord: number) => rim + (tileCoord + 0.5) * tile
@@ -33,6 +33,7 @@ const impactMs = 60
 const shoveMs = 150
 const turnMs = 180
 const entranceMs = 180
+const shoreMs = 620
 
 interface Slide {
   impactAt?: number
@@ -73,6 +74,11 @@ export function presentation(
   let carStart = -Infinity
   const pickups: { step: Step; start: number }[] = []
   const effects = () => settings.effects && !settings.reduced
+  // Finish crossing the shallows before the water returns. Keep input queued
+  // until the new shoreline is visible, including when arriving by raft.
+  function changesShore(run: Slide) {
+    return !!rink.shore && effects() && run.move.accepted && tidePhase(run.from.bits) % 3 === 2
+  }
   function begin(next: typeof action) {
     action = next
     elapsed = 0
@@ -101,7 +107,13 @@ export function presentation(
     }
     if (progress >= run.move.path.length) {
       // Leave enough time to see the door or the attempted turn against a wall.
-      const hold = run.move.entrance ? entranceMs : run.move.blockedTurn ? turnMs : 0
+      const hold = changesShore(run)
+        ? shoreMs
+        : run.move.entrance
+          ? entranceMs
+          : run.move.blockedTurn
+            ? turnMs
+            : 0
       if (!settings.reduced && elapsed < run.delay + run.travel + hold) return
       if (!run.move.twinPath && !pushing)
         dir = run.move.blockedTurn ?? interpolate(run.from, run.move, progress).dir
@@ -378,6 +390,14 @@ export function presentation(
     const entrance = motion?.move.entrance
     ctx.drawImage(rink.background(entrance ? bits & ~pickupBit(entrance) : bits), 0, 0)
     rink.current?.(ctx, effects() ? clock : 0)
+    if (rink.shore) {
+      let progress = 0
+      if (motion?.move.accepted && effects()) {
+        const at = elapsed - motion.delay
+        progress = changesShore(motion) ? (at - motion.travel) / shoreMs : at / motion.travel
+      }
+      rink.shore(ctx, player.bits, effects() ? clock : 1100, Math.max(0, Math.min(1, progress)))
+    }
     if (effects()) for (const { x, y } of rink.ovens) hearth(ctx, x, y, clock)
     for (const { x, y, col, row } of rink.cars) {
       const right = !carAt(level, col, row, bits)
