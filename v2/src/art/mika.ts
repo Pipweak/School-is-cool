@@ -74,6 +74,8 @@ const colors = {
   j: p.jade,
 }
 
+// A lavender hat and mint mittens keep the two skaters legible in motion.
+const partnerColors = { ...colors, g: p.violet, t: p.iris, l: p.grape, w: p.snow }
 const poses = ['idle', 'blink', 'lean', 'slide', 'wobble', 'stop', 'bump', 'hint', 'win'] as const
 type Pose = (typeof poses)[number]
 const frames: Record<Pose, number> = {
@@ -96,7 +98,14 @@ const rowSize = Object.values(frames).reduce((n, m) => n + m, 0)
 
 // Compose Mika in pixels at load time. The shared boot anchor is fixed even
 // when head, scarf tip, mitten and backpack frames move independently.
-function paintMika(ctx: CanvasRenderingContext2D, dir: Dir, pose: Pose, k: number) {
+function paintMika(
+  ctx: CanvasRenderingContext2D,
+  dir: Dir,
+  pose: Pose,
+  k: number,
+  twin: boolean,
+  hasBag: boolean,
+) {
   const { r, box, sprite } = painter(ctx)
   const sliding = pose === 'slide' || pose === 'wobble'
   const profileView = dir === 'left' || dir === 'right'
@@ -158,9 +167,9 @@ function paintMika(ctx: CanvasRenderingContext2D, dir: Dir, pose: Pose, k: numbe
     box(p.night, side > 0 ? 4 : x, Math.min(chest, y), out ? 6 : 4, Math.abs(y - chest) + 4)
     r(p.slate, side > 0 ? 5 : x + 1, Math.min(chest, y) + 1, out ? 4 : 2, Math.abs(y - chest) + 2)
     box(p.night, x - 2, y, 5, 5)
-    r(p.coral, x - 1, y + 1, 3, 2)
-    r(p.redLight, x - 1, y + 1)
-    r(p.brick, x - 1, y + 3, 3)
+    r(twin ? p.mint : p.coral, x - 1, y + 1, 3, 2)
+    r(twin ? p.jade : p.redLight, x - 1, y + 1)
+    r(twin ? p.pine : p.brick, x - 1, y + 3, 3)
   }
   if (!profileView) {
     mitten(-1)
@@ -175,10 +184,10 @@ function paintMika(ctx: CanvasRenderingContext2D, dir: Dir, pose: Pose, k: numbe
   r(p.sun, 0, 21)
   r(p.gold, 0, 23)
   if (profileView) {
-    sprite(pack, colors, -9, chest - 2 + (sliding ? bob : 0))
+    if (hasBag) sprite(pack, colors, -9, chest - 2 + (sliding ? bob : 0))
     mitten(-1)
-  } else if (up) sprite(pack, colors, -5, chest - 1 + (sliding ? bob : 0))
-  else {
+  } else if (up && hasBag) sprite(pack, colors, -5, chest - 1 + (sliding ? bob : 0))
+  else if (hasBag) {
     r(p.pine, -5, chest, 2, 4)
     r(p.pine, 3, chest, 2, 4)
     r(p.jade, -5, chest, 1, 3)
@@ -198,7 +207,7 @@ function paintMika(ctx: CanvasRenderingContext2D, dir: Dir, pose: Pose, k: numbe
   }
   if (!profileView && !up && (sliding || impact)) r(p.wine, drift - 1, 15 + head, 2, 2)
   if (!profileView && !up && celebrate) r(p.coral, drift - 2, 15 + head, 4, 1)
-  sprite(cap, colors, drift - 9, head - 1)
+  sprite(cap, twin ? partnerColors : colors, drift - 9, head - 1)
   // Ivory stitched six-point snow emblem.
   const patchX = drift + (profileView ? 4 : -5)
   r(p.brick, patchX - 1, 7 + head, 3, 3)
@@ -212,7 +221,7 @@ function paintMika(ctx: CanvasRenderingContext2D, dir: Dir, pose: Pose, k: numbe
   ctx.restore()
 }
 
-export function mikaAtlas() {
+export function mikaAtlas(twin = false, hasBag = true) {
   const c = surface(rowSize * frameSize, directions.length * frameSize)
   const start = {} as Record<Pose, number>
   let col = 0
@@ -225,7 +234,7 @@ export function mikaAtlas() {
         c.beginPath()
         c.rect(0, 0, frameSize, frameSize)
         c.clip()
-        paintMika(c, d, pose, k)
+        paintMika(c, d, pose, k, twin, hasBag)
         c.restore()
       })
   }

@@ -1,5 +1,11 @@
 export type Dir = 'up' | 'right' | 'down' | 'left'
 export type Pos = { x: number; y: number }
+export type Biome = 'village' | 'forest' | 'river' | 'city'
+export type Room = 'bakery' | 'cafe' | 'grandma' | 'library' | 'school'
+export function trafficLight(elapsedMs: number) {
+  const phase = elapsedMs % 6000
+  return phase < 3000 ? 'green' : phase < 4000 ? 'flash' : 'red'
+}
 // . ice # rock S spawn G goal * snow ^>v< wind a,b switches A,B gates. Bits set = open.
 export interface Level {
   id: number
@@ -9,20 +15,48 @@ export interface Level {
   optimal: number
   title: [string, string]
   cue?: [string, string]
+  biome?: Biome
+  // Opt-in horizontal crossing. Ordinary F tiles keep their original behaviour.
+  ferry?: { row: number; left: number; right: number }
+  // Contiguous shallows adjoining the permanent channel and one dock.
+  tidalBank?: Pos & { width: number; height: number }
+  ordered?: boolean
+  // Each board carries its own optimum. Reaching the bus starts the next board.
+  next?: Level
+  startBits?: number
+  // Outdoor mission tile → playable interior. School opens at G after the bag pickup.
+  interiors?: Record<string, Level & { room: Room }>
+  room?: Room
+  stage?: number
+  alternate?: Level
+  target?: number
 }
 export interface State extends Pos {
+  crate?: number
+  fox?: number
+  ice?: number
+  twin?: number
   bits: number
   won: boolean
 }
 export interface Step extends Pos {
+  teleport?: boolean
   bits: number
   tile: string
 }
 export interface Move {
+  sailing?: boolean
+  twinPath?: Step[]
+  // A reflected round trip can have a visible path without consuming a turn.
   accepted: boolean
   state: State
   path: Step[]
-  stop: 'goal' | 'wall' | 'snow' | 'blocked' | 'cycle'
+  refusal?: 'lightStop' | 'tideRising' | 'tideClosed'
+  // First flooded square ahead, whether Mika can advance to the edge or not.
+  unsafeStop?: Pos
+  blockedTurn?: Dir
+  entrance?: string
+  stop: 'goal' | 'pickup' | 'wall' | 'snow' | 'blocked' | 'cycle'
 }
 export type Lang = 'fr' | 'en'
 export interface Settings {
@@ -34,10 +68,10 @@ export interface Settings {
   reduced: boolean
   effects: boolean
   vibration: boolean
-  pad: boolean
   timer: boolean
 }
 export type Screen =
+  | 'route'
   | 'tutorial'
   | 'home'
   | 'map'
@@ -50,6 +84,9 @@ export type Screen =
   | 'reset'
   | 'recovery'
 export interface Model {
+  journey: Level
+  transferring: boolean
+  legMoves: number
   lesson: number
   lessonsReset: boolean
   screen: Screen
@@ -62,6 +99,8 @@ export interface Model {
   faster: boolean
   unlocked: number
   settings: Settings
+  warning?: 'deadEnd' | 'redLight' | 'waitingGreen' | Move['refusal']
+  exits?: Dir[]
   hint: number
   hintDir?: Dir
   busy: boolean
@@ -69,6 +108,8 @@ export interface Model {
   started: boolean
 }
 export type Command =
+  | 'toForest'
+  | 'toRiver'
   | 'advance'
   | 'resetLessons'
   | Dir
@@ -81,6 +122,7 @@ export type Command =
   | 'settings'
   | 'credits'
   | 'restart'
+  | 'restartTrip'
   | 'undo'
   | 'hint'
   | 'next'
@@ -93,6 +135,8 @@ export type Command =
 export type Action = Command | { level: number } | { settings: Partial<Settings> }
 export type Dispatch = (action: Action) => void
 export interface SceneView {
+  clock?(elapsedMs: number): void
+  transfer?(level: Level, state: State, settings: Settings, done: () => void): void
   show(level: Level, state: State, settings: Settings): void
   slide(move: Move, dir: Dir, onStep: (s: Step) => void, done: () => void): void
   hint(strength: number, dir?: Dir, move?: Move): void
@@ -102,6 +146,14 @@ export interface SceneView {
   destroy(): void
 }
 export { chapter } from './levels/chapters'
-export const classTime = (level: Level) => Math.max(30, level.optimal * 10) * 1000
+export function totalMoves(level: Level): number {
+  const onward = level.next ? totalMoves(level.next) : 0
+  return (
+    level.optimal +
+    Object.values(level.interiors ?? {}).reduce((sum, room) => sum + room.optimal, 0) +
+    (level.alternate ? Math.min(onward, totalMoves(level.alternate)) : onward)
+  )
+}
+export const classTime = (level: Level) => Math.max(30, totalMoves(level) * 10) * 1000
 export const bells = (moves: number, optimal: number) =>
   moves === optimal ? 3 : moves <= optimal + 2 ? 2 : 1

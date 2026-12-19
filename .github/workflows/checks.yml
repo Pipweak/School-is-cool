@@ -1,36 +1,100 @@
 name: V2
 on:
   push:
-    paths: ['v1/**', 'v2/**', '.github/workflows/checks.yml']
+    branches: [main]
+    paths: ['v1/**', 'v2/**', '.github/workflows/checks.yml', '.github/workflows/pages.yml']
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      full:
+        type: boolean
+        required: true
 
 permissions:
   contents: read
 
+# Supersede stale PR checks only. Independent release runs must never cancel one another.
+concurrency:
+  group: v2-checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 24
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: v2
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22.13.0
           cache: npm
           cache-dependency-path: v2/package-lock.json
       - run: npm ci
-      - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run lint
-      - run: npm run coverage
+      # Includes typecheck, solver validation and the archived V1.
       - run: npm run build
-      - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: game-dist
+          path: v2/dist
+          if-no-files-found: error
+          retention-days: 5
+
+  browsers:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [chromium, webkit, firefox, phone, ios]
+    # Playwright 1.66.0 noble. Keep in sync with v2/package-lock.json.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+      options: --ipc=host
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.13.0
+          cache: npm
+          cache-dependency-path: v2/package-lock.json
+      - run: npm ci
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: game-dist
+          path: v2/dist
+      - name: Unit and browser coverage
+        if: matrix.profile == 'chromium'
+        run: npm run coverage
+      - name: Playwright
+        env:
+          PROFILE: ${{ matrix.profile }}
+          FULL: ${{ inputs.full || github.event_name == 'workflow_dispatch' }}
+        run: |
+          # Firefox rejects the runner-mounted HOME owned by a different user.
+          if [ "$PROFILE" = "firefox" ]; then
+            export HOME=/root
+          fi
+          if [ "$FULL" = "true" ]; then
+            npm run test:e2e -- --project="$PROFILE"
+          else
+            npm run test:e2e -- --project="$PROFILE" --grep-invert @campaign
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: browser-results
+          name: browser-results-${{ matrix.profile }}
           path: v2/test-results/
           retention-days: 5

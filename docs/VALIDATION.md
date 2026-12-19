@@ -1,8 +1,17 @@
 # School is Cool V2 · Validation locale
 
-L’acte I de la V2 propose 76 niveaux en quatre chapitres, avec des commandes tactiles et clavier, trois degrés d’indice, des records locaux et des menus en français et en anglais. La V1 conserve son fichier HTML original dans `v1/`.
+Les deux actes de la V2 proposent 150 niveaux en huit chapitres, avec des commandes tactiles et clavier, trois degrés d’indice, des records locaux et des menus en français et en anglais. La V1 conserve son fichier HTML original dans `v1/`.
 
 Le moteur TypeScript partage les règles de déplacement entre le jeu, le solveur et les indices. Phaser affiche le plateau et les animations. Les menus utilisent du HTML et les sons sont synthétisés par Web Audio. La sauvegarde locale est versionnée et doublée d’une copie de secours.
+
+## Acte II · 16 décembre 2026
+
+- Le build de production, le lint et les 304 tests Vitest passent localement. La couverture atteint 94,73 % des instructions et 92,12 % des branches.
+- Le solveur vérifie 224 grilles, dont 148 pour l’acte II. Chaque grille possède une solution minimale unique et reste résoluble depuis tout état accessible. Chacun des 1 634 retraits change la longueur minimale ou empêche de terminer.
+- Le parcours Chromium des quatre chapitres de l’acte II valide les 74 trajets et la finale à 450 cloches. Les tests de session et de rendu parcourent également les deux actes à la suite.
+- Playwright a vérifié les gestes, la rotation, la stabilité du plateau, les options, la transition en bus, les reprises et le tutoriel sur Chromium, Firefox, WebKit et les profils émulés Pixel 5 et iPhone 13. Le test Pixel utilise des événements tactiles, les autres parcours de glisse simulent un déplacement du pointeur. Il reste à jouer sur des téléphones physiques.
+- Sur Chromium, le plateau du niveau 126 mesure 308 px à 320 × 568, 378 px à 390 × 844 et 312 px à 667 × 320. Les déplacements tactiles se font exclusivement par glissement. Le chargement des anciennes sauvegardes supprime le réglage des boutons directionnels.
+- La mesure locale confirme les chemins V2 et V1 sous `/School-is-cool/`. Les tests isolent le son dans le navigateur de test. Le jeu conserve les préférences audio du joueur.
 
 ## Acte I · 16 décembre 2026
 

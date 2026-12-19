@@ -39,12 +39,47 @@ export function createScene(host: HTMLElement): Promise<SceneView> {
           },
         )
         this.events.on(Phaser.Scenes.Events.UPDATE, stage.update)
+        let cancelTrip: (() => void) | undefined
         this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+          cancelTrip?.()
           this.events.off(Phaser.Scenes.Events.UPDATE, stage.update)
           resize.disconnect()
         })
         resolve({
           ...stage,
+          show(level, state, settings) {
+            cancelTrip?.()
+            stage.show(level, state, settings)
+          },
+          transfer(level, state, settings, ready) {
+            // Snapshot the painted texture, not the DOM at the end of the
+            // frame (Phaser will already have presented the second rink).
+            const live = game.canvas
+            const old = document.createElement('canvas')
+            old.width = old.height = live.width
+            old.getContext('2d')!.drawImage(page.getContext().canvas, 0, 0)
+            old.style.width = live.clientWidth + 'px'
+            old.style.position = 'absolute'
+            old.setAttribute('aria-hidden', 'true')
+            host.append(old)
+            stage.show(level, state, settings)
+            const distance = host.clientWidth
+            const timing = { duration: 690, easing: 'cubic-bezier(.58,0,.22,1)', fill: 'both' as const }
+            const slide = (x: number) => ({ transform: 'translateX(' + x + 'px)' })
+            const exit = old.animate([slide(0), slide(-distance)], timing)
+            const entry = live.animate([slide(distance), slide(0)], timing)
+            cancelTrip = () => {
+              cancelTrip = undefined
+              entry.onfinish = null
+              exit.cancel()
+              entry.cancel()
+              old.remove()
+            }
+            entry.onfinish = () => {
+              cancelTrip?.()
+              ready()
+            }
+          },
           pause(paused) {
             if (paused) game.pause()
             else game.resume()

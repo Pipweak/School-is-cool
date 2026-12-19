@@ -94,7 +94,7 @@ Critical journeys:
 - recover from corrupted save data;
 - complete the campaign;
 - navigate entirely by keyboard;
-- play with swipes and touch controls;
+- complete levels with swipes in both orientations;
 - resize and rotate emulated viewports;
 - switch tabs and resume safely.
 
@@ -177,4 +177,3 @@ Playwright mobile projects are browser/device emulation, not physical-device pro
 - Low: cosmetic imperfection with a clear workaround or no gameplay impact.
 
 Release requires zero open critical and high defects.
-

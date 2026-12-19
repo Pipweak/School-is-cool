@@ -1,5 +1,6 @@
 // Hand-drawn glyphs on a 16px grid. All icons are decorative, paired with a label.
 const paths = {
+  bus: 'M3 1h10v1h1v6h2v3h-2v3h-1v2h-2v-2H5v2H3v-2H2v-3H0V8h2V2h1zm1 3v4h8V4zm0 6v2h2v-2zm6 0v2h2v-2z',
   game: 'M3 3h10v1h1v2h1v3h1v4h-1v1h-3v-1h-1v-2H5v2H4v1H1v-1H0V9h1V6h1V4h1zM4 5v2H2v1h2v2h1V8h2V7H5V5zm7 0v2h2V5zM9 8v2h2V8z',
   video: 'M1 1h14v1h1v9h-1v1H9v1h3v2H4v-2h3v-1H1v-1H0V2h1zm1 2v7h12V3zM3 4h4v1H5v2H3z',
   play: 'M4 1h2v1h2v2h2v1h2v2h2v2h-2v2h-2v1H8v2H6v1H4z',

@@ -69,7 +69,7 @@ Invalid inputs that would not move Mika do not increase the move counter. Inputs
 
 ## Campaign
 
-[Act I](CAMPAGNE.md) contains **76 fixed puzzles** in four village districts of 16, 18, 20 and 22 levels. Each chapter has its own environment, music variation and primary puzzle concept. Later journeys spanning multiple boards are planned from level 77.
+[Act I](CAMPAGNE.md) contains **76 fixed puzzles** in four village districts of 16, 18, 20 and 22 levels. Each chapter has its own environment, music variation and primary puzzle concept. Act II adds 74 two-board journeys across four chapters. Reach the bus, then get to school. Both legs share a clock and a score. The second leg begins at a checkpoint, with a separate full-trip restart available from pause.
 
 | Chapter | Setting | Focus |
 | --- | --- | --- |
@@ -127,13 +127,11 @@ Desktop:
 - Arrow keys;
 - WASD;
 - ZQSD;
-- clickable or tappable directional controls when enabled;
 - `R` restart, `U` or Backspace undo, `H` hint, Escape pause.
 
 Mobile:
 
-- four-direction swipe on the gameplay area;
-- optional on-screen directional pad;
+- four-direction swipe on the gameplay area as the only touch movement input;
 - touch-friendly menus;
 - page scrolling suppressed only while a gameplay gesture is active.
 
