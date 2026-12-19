@@ -40,7 +40,13 @@ Le 122 présente une seule fois le souvenir de Mamie. Le compteur démarre à 14
 - ← ↑ ← pour voir l’eau revenir. La traversée en radeau déclenche la remontée au troisième coup.
 - ↑ juste après la traversée pour vérifier qu’un passage sous l’eau est refusé sans décompter de coup. **Annuler** ramène alors Mika et le radeau avant la traversée, à marée basse.
 
-Au 154, essayer ↑ ← ↓ → ↑ puis → pour vérifier que le dernier mouvement est refusé sans coût. Au 162, seule la ligne B passe par la rivière.
+Au dernier coup avant la remontée, Mika peut traverser la zone verte entièrement si elle rejoint une case sûre. Quand elle risque de finir dans l’eau, le triangle indique la première case inondable devant laquelle elle doit s’arrêter. Mika avance jusqu’à la dernière case sûre, puis l’eau remonte. Cette glissade compte pour un coup. Si aucune case sûre ne sépare Mika du triangle, elle reste sur place et la marée ne change pas.
+
+- Au [132](http://127.0.0.1:4173/?debug=132&board=tide-132), jouer ← ↓ ↓ ↓ → puis ↑. Mika avance de trois cases. **Annuler** rétablit la position et le triangle.
+- Au 132, recharger et jouer ← ↓ ↓ → ↑. La droite est bloquée sans coût. La gauche permet de traverser la glace verte.
+- Au [154](http://127.0.0.1:4173/?debug=154&board=tide-154), jouer ↑ ← ↓ → ↑ puis →. Mika avance de deux cases avant de s’arrêter au bord de la zone inondable.
+
+Les rivières des niveaux 125, 128, 129, 131, 134, 137, 154, 157, 165 et 167 ont été rééquilibrées pour conserver leurs minima et l’utilité de leurs obstacles. Au 162, seule la ligne B passe par la rivière.
 
 ## Progression jouable
 
@@ -94,7 +100,7 @@ Les leçons d’une même journée sont mémorisées séparément par grille. Le
 - Un aller-retour sur un champignon ou un tronc qui rétablit exactement l’état initial est animé sans ajouter de coup ni d’action à annuler. Si la sortie du tronc est bloquée, Mika se tourne vers l’obstacle et reste sur le tronc.
 - Les feux suivent le temps de jeu. Le vert dure trois secondes, puis clignote une seconde. Le rouge dure deux secondes. Sur une trajectoire autorisée, Mika glisse jusqu’à la case précédant le feu rouge, puis repart automatiquement au vert dans la même direction. L’ensemble compte pour une glissade. Annuler ramène au départ de cette glissade. La pause suspend le cycle et la sauvegarde conserve l’attente.
 - Si Mika est déjà devant le feu rouge, la tentative est gratuite. Il faut redonner la direction au vert. Un trajet qui finirait sur le feu lui-même reste interdit, même au vert.
-- La marée alterne tous les trois coups. Le bandeau annonce le prochain retrait ou la prochaine remontée. Au dernier coup avant la remontée, Mika peut traverser la glace verte si elle termine sa glissade hors de cette zone. Les refus ne consomment aucun coup et ne font pas avancer la marée.
+- La marée alterne tous les trois coups. Le bandeau annonce le prochain retrait ou la prochaine remontée. Une glissade raccourcie compte pour un coup. Les refus ne consomment aucun coup et ne font pas avancer la marée.
 - Les jumeaux ne rencontrent ni voitures ni déviations. Le premier arrivé attend le second.
 
 ## Vérification et réglages

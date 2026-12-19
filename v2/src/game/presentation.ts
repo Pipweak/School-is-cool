@@ -422,7 +422,10 @@ export function presentation(
     movingProps(bits, d)
     // The school pennant and its sparkles stay behind the players.
     if (effects()) drawAir(bits)
-    if (!motion) {
+    if (motion?.move.unsafeStop) {
+      const stop = motion.move.unsafeStop
+      tideSign(ctx, px(stop.x), px(stop.y), false)
+    } else if (!motion) {
       for (const stop of warnings) {
         const refused = action === 'bump' && dir === stop.dir && (settings.reduced || elapsed < 520)
         tideSign(ctx, px(stop.x), px(stop.y), refused)

@@ -153,6 +153,30 @@ describe('river', () => {
     expect(move(bank, 'right', { ...start, bits: 2 * BITS.tide }).accepted).toBe(false)
   })
 
+  it('stops before the entire flooding strip only when a safe crossing is impossible', () => {
+    const bank = board('S..zzz#G')
+    const start = { ...initial(bank), bits: BITS.raft + 2 * BITS.tide }
+    const partial = move(bank, 'right', start)
+    expect(partial).toMatchObject({
+      accepted: true,
+      state: { x: 2, y: 0, bits: BITS.raft + 3 * BITS.tide },
+      unsafeStop: { x: 3, y: 0 },
+    })
+    expect(partial.path.map((s) => s.x)).toEqual([1, 2])
+    const adjacent = move(bank, 'right', { ...start, x: 2 })
+    expect(adjacent).toMatchObject({
+      accepted: false,
+      path: [],
+      refusal: 'tideRising',
+      unsafeStop: partial.unsafeStop,
+    })
+    expect(adjacent.state.bits).toBe(start.bits)
+    const across = move(board('S..zzz.G'), 'right', start)
+    expect(across.state.won).toBe(true)
+    expect(across.unsafeStop).toBeUndefined()
+    expect(move(bank, 'right', { ...start, bits: BITS.tide }).state.x).toBe(5)
+  })
+
   it('cycles the connected basins, including the remote starting depth', () => {
     const level = { ...board('SqVG'), startBits: BITS.water }
     expect(move(level).state.won).toBe(true)

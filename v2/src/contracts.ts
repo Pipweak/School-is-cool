@@ -52,6 +52,7 @@ export interface Move {
   state: State
   path: Step[]
   refusal?: 'lightStop' | 'tideRising' | 'tideClosed'
+  // First flooded square ahead, whether Mika can advance to the edge or not.
   unsafeStop?: Pos
   blockedTurn?: Dir
   entrance?: string

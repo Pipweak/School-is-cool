@@ -30,12 +30,12 @@ it('marks the unsafe landing on day 132 while leaving the way across the ice cle
   expect(tideWarnings(river, across.state)).toEqual([])
 })
 
-it('marks both forbidden stops on the 3 × 3 bank without marking intermediate tiles', () => {
+it('marks the first unsafe tile in both blocked directions on the 3 × 3 bank', () => {
   const river = tides.find((l) => l.id === 167)!
   const state = { ...initial(river), x: 4, y: 7, bits: 2 * BITS.tide }
   expect(tideWarnings(river, state)).toEqual([
-    { x: 4, y: 5, dir: 'up' },
-    { x: 6, y: 7, dir: 'right' },
+    { x: 4, y: 6, dir: 'up' },
+    { x: 5, y: 7, dir: 'right' },
   ])
   expect(tideWarnings(river, { ...state, bits: BITS.tide })).toEqual([])
 })

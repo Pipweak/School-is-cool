@@ -117,8 +117,8 @@ export function simulateMove(level: Level, state: State, dir: Dir): Move {
   return slide(level, state, dir, rules(level))
 }
 
-// Crossing the bank is legal even on the last turn. Mark only the squares
-// where a slide from this position would end under water.
+// Mark the first unsafe square beyond the braking point. A complete crossing
+// remains legal even on the last turn and needs no warning.
 export function tideWarnings(level: Level, state: State) {
   if (!level.tidalBank || state.won || tidePhase(state.bits) !== 2) return []
   const board = rules(level)
@@ -328,12 +328,22 @@ function glide(
       return { accepted: false, state, path, stop: 'blocked', blockedTurn }
     return reject('blocked')
   }
-  if (level.rows[y][x] === 'L') return { ...reject('blocked'), refusal: 'lightStop' }
-  if (board.tide) {
-    bits = advanceTide(bits)
-    if (level.rows[y][x] === 'z' && tidePhase(bits) >= 3)
-      return { ...reject('blocked'), refusal: 'tideRising', unsafeStop: { x, y } }
+  let unsafeStop: Pos | undefined
+  // Decide after the full glide: only a flooded suffix needs to be cut off.
+  // Keep the traversed part in the path for animation, hints and replay.
+  if (board.tide && tidePhase(bits) === 2 && path.at(-1)?.tile === 'z') {
+    let cut = path.length - 1
+    while (cut > 0 && path[cut - 1].tile === 'z') cut--
+    unsafeStop = { x: path[cut].x, y: path[cut].y }
+    path.length = cut
+    const safe = path.at(-1)
+    if (!safe) return { ...reject('blocked'), refusal: 'tideRising', unsafeStop }
+    x = safe.x
+    y = safe.y
+    bits = safe.bits
   }
+  if (level.rows[y][x] === 'L') return { ...reject('blocked'), refusal: 'lightStop' }
+  if (board.tide) bits = advanceTide(bits)
   if (board.traffic) {
     bits ^= trafficPhase
     if (carAt(level, x, y, bits)) return reject('blocked')
@@ -348,7 +358,7 @@ function glide(
   }
   // Pushing or breaking a neighbouring wall still yields an animation frame.
   if (!path.length) path.push({ x, y, bits, tile: level.rows[y][x] })
-  return { accepted: true, state: next, path, stop, blockedTurn }
+  return { accepted: true, state: next, path, stop, blockedTurn, unsafeStop }
 }
 
 interface Node {

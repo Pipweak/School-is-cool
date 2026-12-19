@@ -4,7 +4,7 @@ import { fresh, load, replayTrip, write, type Save } from '../../src/app/save'
 import { levels } from '../../src/levels'
 import { lessonFor } from '../../src/app/lessons'
 import { levels as previous } from '../../src/levels/classic'
-import { BITS, initial, pickupBit, simulateMove, solve } from '../../src/core'
+import { BITS, initial, pickupBit, simulateMove, solve, tidePhase } from '../../src/core'
 import { totalMoves, type Dir, type Level } from '../../src/contracts'
 
 function play(id: number, run: Save = { ...fresh(), started: true, id, seen: [id], importedUnlock: id }) {
@@ -492,10 +492,43 @@ test('stopping on a crossing is explained even at green', () => {
   expect(game.model.legMoves).toBe(0)
 })
 
-test('day 154 refuses an unsafe tidal stop without advancing the phase', () => {
+test('day 154 advances to the edge before a three-tile flood and undo restores the tide', () => {
   const game = play(154)
   game.advanceUntil((l) => l.biome === 'river')
   for (const dir of ['up', 'left', 'down', 'right', 'up'] as const) game.dispatch(dir)
+  const state = game.model.state
+  game.dispatch('right')
+  expect(game.model.state).toMatchObject({ x: 3, y: 4 })
+  expect(tidePhase(game.model.state.bits)).toBe(3)
+  expect(game.model.warning).toBeUndefined()
+  expect(game.model.legMoves).toBe(6)
+  game.dispatch('undo')
+  expect(game.model.state).toEqual(state)
+  expect(game.model.legMoves).toBe(5)
+})
+
+test('day 132 slides three safe tiles and replays the shortened path as one command', () => {
+  const game = play(132)
+  game.advanceUntil((l) => l.biome === 'river')
+  for (const dir of ['left', 'down', 'down', 'down', 'right'] as const) game.dispatch(dir)
+  const state = game.model.state
+  expect(state).toMatchObject({ x: 3, y: 8 })
+  const move = simulateMove(game.model.level, state, 'up')
+  expect(move.path.map((p) => p.y)).toEqual([7, 6, 5])
+  expect(move.unsafeStop).toEqual({ x: 3, y: 4 })
+  game.dispatch('up')
+  expect(game.model.state).toMatchObject({ x: 3, y: 5 })
+  expect(game.model.legMoves).toBe(6)
+  expect(tidePhase(game.model.state.bits)).toBe(3)
+  expect(replayTrip(game.model.journey, game.run.route)?.state).toEqual(game.model.state)
+  game.dispatch('undo')
+  expect(game.model.state).toEqual(state)
+})
+
+test('day 132 refuses an adjacent unsafe tidal stop without advancing the phase', () => {
+  const game = play(132)
+  game.advanceUntil((l) => l.biome === 'river')
+  for (const dir of ['left', 'down', 'down', 'right', 'up'] as const) game.dispatch(dir)
   const state = game.model.state
   game.dispatch('right')
   expect(game.model.warning).toBe('tideRising')
