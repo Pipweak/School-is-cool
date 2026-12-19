@@ -11,9 +11,15 @@ const smooth = (n: number) => ramp(n) ** 2 * (3 - 2 * ramp(n))
 // remains open for the raft; its highlights are drawn by riverChannel.
 export function tidalBank(river: Level) {
   const bank = river.tidalBank!
-  const contour = tidalContour(river)
+  const east = river.rows[bank.y].indexOf('~') < bank.x
+  const contour = tidalContour(river, east)
   const span = bank.width * tile
   const height = bank.height * tile
+  function local(p: CanvasRenderingContext2D) {
+    p.save()
+    p.translate(rim + bank.x * tile + (east ? span : 0), rim + bank.y * tile)
+    if (east) p.scale(-1, 1)
+  }
   const rims = new Int16Array(height)
   const ice = surface(span, height)
   const paint = painter(ice)
@@ -52,8 +58,7 @@ export function tidalBank(river: Level) {
       keep = 1 - smooth(transition * 4)
     const warn = incoming ? keep * 0.36 * early : 0
     const phase = clock * 0.38
-    p.save()
-    p.translate(rim + bank.x * tile, rim + bank.y * tile)
+    local(p)
     p.drawImage(ice.canvas, 0, 0)
     for (let y = 0; y < height; y++) {
       const a = incoming ? edge(y, height, m, phase, span) : ebbRim(y, clock, level, transition)
@@ -64,8 +69,7 @@ export function tidalBank(river: Level) {
     }
     p.restore()
     contour(p, rims)
-    p.save()
-    p.translate(rim + bank.x * tile, rim + bank.y * tile)
+    local(p)
     p.beginPath()
     p.rect(0, 0, span + tile * 1.5, height)
     p.clip()

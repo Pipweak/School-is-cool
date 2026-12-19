@@ -495,35 +495,30 @@ test('stopping on a crossing is explained even at green', () => {
 test('day 154 refuses an unsafe tidal stop without advancing the phase', () => {
   const game = play(154)
   game.advanceUntil((l) => l.biome === 'river')
-  game.dispatch('left')
-  game.dispatch('up')
+  for (const dir of ['up', 'left', 'down', 'right', 'up'] as const) game.dispatch(dir)
   const state = game.model.state
-  game.dispatch('down')
+  game.dispatch('right')
   expect(game.model.warning).toBe('tideRising')
   expect(game.model.state).toBe(state)
-  expect(game.model.legMoves).toBe(2)
+  expect(game.model.legMoves).toBe(5)
   expect(game.model.exits?.length).toBeGreaterThan(0)
   game.dispatch(game.model.exits![0])
   expect(game.model.warning).toBeUndefined()
-  expect(game.model.legMoves).toBe(3)
+  expect(game.model.legMoves).toBe(6)
 })
 
-test.each([
-  [147, 'village', 'right', 'up', 'left'],
-  [151, 'river', 'right', 'up', 'left'],
-  [154, 'river', 'left', 'right', 'up'],
-] as const)('day %i offers a playable escape without spending a slide', (id, biome, first, refused, exit) => {
-  const game = play(id)
-  game.advanceUntil((level) => level.biome === biome)
+test('day 147 offers a playable escape without spending a slide', () => {
+  const game = play(147)
+  game.advanceUntil((level) => level.biome === 'village')
   const { dispatch, model } = game
-  dispatch(first)
+  dispatch('right')
   const { state, moves } = model
-  dispatch(refused)
+  dispatch('up')
   expect(model.warning).toBe('deadEnd')
-  expect(model.exits).toEqual([exit])
+  expect(model.exits).toEqual(['left'])
   expect(model.state).toBe(state)
   expect(model.moves).toBe(moves)
-  dispatch(exit)
+  dispatch('left')
   expect(model.warning).toBeUndefined()
   expect(model.moves).toBe(moves + 1)
 })

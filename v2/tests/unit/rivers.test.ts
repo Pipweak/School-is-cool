@@ -3,10 +3,44 @@ import { lessonFor, lessonKey } from '../../src/app/lessons'
 import { load, replayTrip, write } from '../../src/app/save'
 import { BITS, analyze, initial, simulateMove, solve, tidePhase } from '../../src/core'
 import { levels } from '../../src/levels'
-import { stages } from '../../tools/adventure'
+import { review, stages } from '../../tools/adventure'
 import { debugSave } from '../../tools/debug-game'
 
 const rivers = levels.flatMap((day) => [...stages(day)]).filter((l) => l.biome === 'river')
+const tides = rivers.filter((l) => l.rows.join('').includes('z'))
+
+it('introduces the tide once and covers all tidal rivers including line B', () => {
+  expect(tides.map((l) => l.id)).toEqual([
+    122, 124, 125, 126, 128, 129, 131, 132, 134, 137, 139, 147, 151, 154, 156, 157, 160, 162, 165, 167, 169,
+    172, 174, 176, 178,
+  ])
+  expect(rivers.filter((l) => l.tidalBank)).toEqual(tides)
+  expect(tides.filter((l) => lessonFor(l)?.some((tip) => tip.target === 'z')).map((l) => l.id)).toEqual([122])
+})
+
+it.each(tides)('tide $id starts high, affects the solution and leaves every stop recoverable', (river) => {
+  const day = levels[river.id - 1]
+  const save = debugSave(levels, new URLSearchParams(`debug=${day.id}&board=tide-${day.id}`))
+  const trip = replayTrip(day, save.route, save.branch)!
+  expect(trip.level).toBe(river)
+  expect(tidePhase(trip.state.bits)).toBe(3)
+  const { stats, moves, removal } = review(river)
+  expect(stats).toMatchObject({ optimal: river.optimal, optimalRoutes: 1, losing: 0, unused: [] })
+  expect(removal.filter((item) => item.effect === 'none')).toEqual([])
+  expect(removal.find((item) => item.tile === 'z')?.effect).toMatch(/^(required|distance|route)$/)
+  let state = trip.state
+  let crossesIce = false
+  for (const dir of moves) {
+    const move = simulateMove(river, state, dir)
+    if (move.path.some((p) => p.tile === 'z')) {
+      crossesIce = true
+      expect(tidePhase(state.bits)).toBeLessThan(3)
+    }
+    state = move.state
+    if (tidePhase(state.bits) >= 3) expect(river.rows[state.y][state.x]).not.toBe('z')
+  }
+  expect(crossesIce && state.won).toBe(true)
+})
 
 it('includes every river, including the alternative bus at 162', () => {
   expect(rivers).toHaveLength(71)

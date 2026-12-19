@@ -4,11 +4,43 @@ import { board } from '../../src/art/landscape'
 import { rim, surface, tile } from '../../src/art/pixels'
 import { BITS, initial, simulateMove, solve } from '../../src/core'
 import { presentation } from '../../src/game/presentation'
-import { levels } from '../../src/levels'
-import { withTide122 } from '../../tools/tide122'
+import { levels, stages } from '../../src/levels'
 
-const river = withTide122(levels)[121].next!
+const river = levels[121].next!
 const bank = river.tidalBank!
+
+const tides = levels.flatMap((day) => [...stages(day)]).filter((l) => l.tidalBank)
+test.each(tides)('tide $id animates on its bank and preserves both docks', (level) => {
+  const { x, y, width, height } = level.tidalBank!
+  const { left, right, row } = level.ferry!
+  const rink = board(level)
+  const ctx = surface(rink.size)
+  const deck = (col: number) => ctx.getImageData(rim + col * tile + 2, rim + row * tile + 4, 20, 19).data
+  ctx.drawImage(rink.background(0), 0, 0)
+  const timber = [deck(left), deck(right)]
+  const east = level.rows[y].indexOf('~') < x
+  function draw(phase: number, progress: number) {
+    const bits = phase * BITS.tide
+    ctx.drawImage(rink.background(bits), 0, 0)
+    rink.shore!(ctx, bits, 800, progress)
+    expect([deck(left), deck(right)]).toEqual(timber)
+    const colors = []
+    for (let i = 0; i < width; i++) {
+      const col = east ? x + width - 1 - i : x + i
+      const [, green, blue] = ctx.getImageData(
+        rim + (col + 0.5) * tile,
+        rim + (y + height / 2) * tile,
+        1,
+        1,
+      ).data
+      colors.push(green > blue)
+    }
+    return colors
+  }
+  for (const phase of [3, 4, 5]) expect(draw(phase, 0)).toEqual([false, false])
+  for (const phase of [0, 1, 2]) expect(draw(phase, 0)).toEqual([true, true])
+  for (const phase of [2, 5]) expect(draw(phase, 0.5)).toEqual([true, false])
+})
 
 function scene() {
   const ctx = surface(2 * rim + river.rows.length * tile)

@@ -1,16 +1,10 @@
 import { strict as assert } from 'node:assert'
-import { levels } from '../src/levels'
+import { levels, stages } from '../src/levels'
 import { analyze, initial, simulateMove, solve, validate } from '../src/core'
 import type { Level } from '../src/contracts'
 import { lessonFor } from '../src/app/lessons'
 
-export function* stages(first: Level): Generator<Level> {
-  for (let leg: Level | undefined = first; leg; leg = leg.next) {
-    yield leg
-    yield* Object.values(leg.interiors ?? {})
-    if (leg.alternate) yield leg.alternate
-  }
-}
+export { stages }
 
 export function review(board: Level) {
   const stats = analyze(board)
@@ -28,30 +22,37 @@ export function review(board: Level) {
     // The continuous waterway is terrain, checked by validate. Test the two
     // docks as one crossing by leaving the river in place without the boat.
     if (board.ferry && (tile === '~' || (tile === 'F' && i !== tiles.indexOf('F')))) return []
+    // The entire bank floods together. Test permanent ice in its place.
+    if (board.tidalBank && tile === 'z' && i !== tiles.indexOf('z')) return []
     const y = Math.floor(i / board.rows.length),
       x = i % board.rows.length
     const rows = [...board.rows]
     rows[y] = rows[y].slice(0, x) + '.' + rows[y].slice(x + 1)
-    const variant =
-      board.ferry && tile === 'F'
-        ? { ...board, ferry: undefined, rows: board.rows.map((line) => line.replaceAll('F', '~')) }
-        : { ...board, rows }
+    let variant: Level = { ...board, rows }
+    if (board.ferry && tile === 'F')
+      variant = { ...board, ferry: undefined, rows: board.rows.map((line) => line.replaceAll('F', '~')) }
+    if (board.tidalBank && tile === 'z')
+      variant = {
+        ...board,
+        tidalBank: undefined,
+        startBits: 0,
+        rows: board.rows.map((line) => line.replaceAll('z', '.')),
+      }
     const alternate = solve(variant)
-    const samePath = alternate?.length === moves.length && alternate.every((d, j) => moves[j] === d)
-    const options = samePath ? analyze(variant) : undefined
-    const effect = !alternate
-      ? 'required'
-      : alternate.length !== moves.length
-        ? 'distance'
-        : !samePath
-          ? 'route'
-          : options?.optimalRoutes !== stats.optimalRoutes
-            ? 'choice'
-            : board.ferry && tile === '#' && options.reachable > stats.reachable
-              ? 'detour'
-              : 'KLE'.includes(tile) && visited.has(i)
-                ? 'crossing'
-                : 'none'
+    let effect = 'none'
+    if (!alternate) effect = 'required'
+    else if (alternate.length !== moves.length) effect = 'distance'
+    else if (alternate.some((d, j) => moves[j] !== d)) effect = 'route'
+    else {
+      const options = analyze(variant)
+      if (options.optimalRoutes !== stats.optimalRoutes) effect = 'choice'
+      else if (board.ferry && tile === '#' && options.reachable > stats.reachable) effect = 'detour'
+      // A backstop can also make additional stops reachable at low tide.
+      else if (board.tidalBank && options.reachable !== stats.reachable) effect = 'reachability'
+      // At the end of a bank snow can change the landing without changing the route.
+      else if (board.tidalBank && tile === '*' && visited.has(i)) effect = 'snow-stop'
+      else if ('KLE'.includes(tile) && visited.has(i)) effect = 'crossing'
+    }
     return [{ tile, x: x + 1, y: y + 1, without: alternate?.length, effect }]
   })
   return { stats, removal, moves }

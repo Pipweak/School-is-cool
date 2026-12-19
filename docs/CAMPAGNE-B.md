@@ -12,21 +12,27 @@ Les essais restent en mémoire, sans lecture ni écriture de la sauvegarde habit
 
 ### Radeau · 71 grilles Rivière
 
-Hormis l’essai local du 122, le jeu et l’Atlas utilisent les mêmes tracés avec les bordures **Banquise fine** et les reflets. Choisir **Jouer la traversée** dans l’Atlas, y compris sur la [ligne B du 162](http://127.0.0.1:4173/atlas.html?level=162). Le [lien direct du 86](http://127.0.0.1:4173/?debug=86&board=raft-86) reste valable. Les 12 glissades de la forêt sont déjà comptées et la rivière en demande 11 au minimum.
+Le jeu et l’Atlas utilisent les mêmes tracés avec les bordures **Banquise fine** et les reflets. Choisir **Jouer la traversée** ou **Jouer la marée** dans l’Atlas. Le [lien direct du 86](http://127.0.0.1:4173/?debug=86&board=raft-86) reste valable. Les 12 glissades de la forêt sont déjà comptées et la rivière en demande 11 au minimum.
 
 Le radeau attend Mika sur sa rive de départ. Mika s’arrête au ponton. Une commande vers l’autre rive déclenche la traversée et coûte une glissade, quelle que soit la largeur du chenal. La marée avance alors d’un coup. Le radeau reste au ponton d’arrivée jusqu’au retour. **Annuler** rétablit les positions et la phase de marée.
 
-Au 86, la leçon de traversée apparaît à l’embarquement. Les autres introductions restent propres aux niveaux 106 (glace flottante), 122 (marée), 141 (bassins) et 146 (écluse). Au 154, essayer ← ↑ ↓ dès l’arrivée pour vérifier le refus d’un arrêt quand la marée monte.
+Au 86, la leçon de traversée apparaît à l’embarquement. Les autres introductions restent propres aux niveaux 106 (glace flottante), 122 (marée), 141 (bassins) et 146 (écluse).
 
-### Marées V6 · Prototype local du 122
+### Marées V6 · 25 grilles Rivière
 
-[Tester la rivière du 122](http://127.0.0.1:4173/?debug=122&board=tide-122) ou choisir **Tester les marées V6** dans l’Atlas. La partie normale conserve la grille d’origine. Le compteur démarre à 14 après la forêt et le minimum de la rivière reste de 13 glissades.
+Les raccourcis suivants ouvrent directement la rivière en debug local. Les minima restent identiques. Comme pour les autres changements de tracé, les anciens records des journées concernées sont archivés et une partie en cours reprend au début de la journée. Les niveaux débloqués restent accessibles.
+
+[122](http://127.0.0.1:4173/?debug=122&board=tide-122), [124](http://127.0.0.1:4173/?debug=124&board=tide-124), [125](http://127.0.0.1:4173/?debug=125&board=tide-125), [126](http://127.0.0.1:4173/?debug=126&board=tide-126), [128](http://127.0.0.1:4173/?debug=128&board=tide-128), [129](http://127.0.0.1:4173/?debug=129&board=tide-129), [131](http://127.0.0.1:4173/?debug=131&board=tide-131), [132](http://127.0.0.1:4173/?debug=132&board=tide-132), [134](http://127.0.0.1:4173/?debug=134&board=tide-134), [137](http://127.0.0.1:4173/?debug=137&board=tide-137), [139](http://127.0.0.1:4173/?debug=139&board=tide-139), [147](http://127.0.0.1:4173/?debug=147&board=tide-147), [151](http://127.0.0.1:4173/?debug=151&board=tide-151), [154](http://127.0.0.1:4173/?debug=154&board=tide-154), [156](http://127.0.0.1:4173/?debug=156&board=tide-156), [157](http://127.0.0.1:4173/?debug=157&board=tide-157), [160](http://127.0.0.1:4173/?debug=160&board=tide-160), [162 B](http://127.0.0.1:4173/?debug=162&board=tide-162), [165](http://127.0.0.1:4173/?debug=165&board=tide-165), [167](http://127.0.0.1:4173/?debug=167&board=tide-167), [169](http://127.0.0.1:4173/?debug=169&board=tide-169), [172](http://127.0.0.1:4173/?debug=172&board=tide-172), [174](http://127.0.0.1:4173/?debug=174&board=tide-174), [176](http://127.0.0.1:4173/?debug=176&board=tide-176), [178](http://127.0.0.1:4173/?debug=178&board=tide-178).
+
+La partie commence à marée haute. Les vagues et leurs répliques annoncent le changement sur une rive de six ou huit cases. La traversée reste possible quel que soit le niveau de l’eau. Mika peut repartir dès son arrivée, même pendant le retrait ou la remontée. Si elle rejoint la rive qui se découvre, l’eau se retire plus vite devant ses patins.
+
+Le 122 présente une seule fois le souvenir de Mamie. Le compteur démarre à 14 après la forêt et la rivière demande 13 glissades au minimum.
 
 - ↓ ← ↓ pour voir la bordure reculer, les vagues et leurs répliques s’intensifier, puis les six cases de glace verte apparaître.
 - ← ↑ ← pour voir l’eau revenir. La traversée en radeau déclenche la remontée au troisième coup.
 - ↑ juste après la traversée pour vérifier qu’un passage sous l’eau est refusé sans décompter de coup. **Annuler** ramène alors Mika et le radeau avant la traversée, à marée basse.
 
-Au dernier coup avant la remontée, Mika peut traverser la glace verte si sa glissade se termine hors de cette zone.
+Au 154, essayer ↑ ← ↓ → ↑ puis → pour vérifier que le dernier mouvement est refusé sans coût. Au 162, seule la ligne B passe par la rivière.
 
 ## Progression jouable
 
@@ -80,14 +86,14 @@ Les leçons d’une même journée sont mémorisées séparément par grille. Le
 - Un aller-retour sur un champignon ou un tronc qui rétablit exactement l’état initial est animé sans ajouter de coup ni d’action à annuler. Si la sortie du tronc est bloquée, Mika se tourne vers l’obstacle et reste sur le tronc.
 - Les feux suivent le temps de jeu. Le vert dure trois secondes, puis clignote une seconde. Le rouge dure deux secondes. Sur une trajectoire autorisée, Mika glisse jusqu’à la case précédant le feu rouge, puis repart automatiquement au vert dans la même direction. L’ensemble compte pour une glissade. Annuler ramène au départ de cette glissade. La pause suspend le cycle et la sauvegarde conserve l’attente.
 - Si Mika est déjà devant le feu rouge, la tentative est gratuite. Il faut redonner la direction au vert. Un trajet qui finirait sur le feu lui-même reste interdit, même au vert.
-- La marée alterne tous les trois coups. Le bandeau indique le nombre de coups avant la fermeture ou la réouverture. Au dernier point vert, Mika peut traverser mais elle ne peut pas finir sa glissade sur le passage. Les refus ne consomment aucun coup et ne font pas avancer la marée.
+- La marée alterne tous les trois coups. Le bandeau annonce le prochain retrait ou la prochaine remontée. Au dernier coup avant la remontée, Mika peut traverser la glace verte si elle termine sa glissade hors de cette zone. Les refus ne consomment aucun coup et ne font pas avancer la marée.
 - Les jumeaux ne rencontrent ni voitures ni déviations. Le premier arrivé attend le second.
 
 ## Vérification et réglages
 
 Depuis `v2`, lancer `npm run audit:levels -- 65` pour afficher les tracés, les solutions et le résultat du retrait de chaque obstacle. Pour voir les deux lignes de bus, remplacer 65 par 162. Le build vérifie la structure, les cibles et l’unicité de la solution minimale de chaque grille.
 
-Les 238 meubles des intérieurs ont chacun un effet sur le minimum. Aucune pièce ne comporte d’impasse. Sur les grilles Rivière, seuls les niveaux 151 et 154 ont encore des configurations théoriques qui empêcheraient de finir. Le jeu refuse une glissade qui mènerait à une telle configuration, sans décompter de coup. Le bandeau conserve les objectifs et indique les directions qui permettent encore de finir, détours compris.
+Les 238 meubles des intérieurs ont chacun un effet sur le minimum. Aucune pièce ne comporte d’impasse. Les 25 rivières à marée, y compris celles du 151 et du 154, restent solubles depuis chaque position accessible. L’audit compare la zone inondable entière à une rive de glace permanente. Sur les autres grilles, le jeu refuse les glissades qui mèneraient à une impasse, sans décompter de coup.
 
 Le [dashboard](game-design/dashboard/index.html) conserve la référence à 150 niveaux et les deux simulations. Les principales de B sont à une glissade ou moins de leur cible. Le solveur vérifie les déplacements en supposant que le joueur peut attendre le vert. La difficulté ressentie et la lisibilité en conditions réelles restent à évaluer avec des joueurs.
 

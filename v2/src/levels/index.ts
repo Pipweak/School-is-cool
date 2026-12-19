@@ -6,6 +6,14 @@ import rooms from './rooms.json' with { type: 'json' }
 import fork from './fork.json' with { type: 'json' }
 import { buildings, titleOf } from './names'
 
+export function* stages(first: Level): Generator<Level> {
+  for (let leg: Level | undefined = first; leg; leg = leg.next) {
+    yield leg
+    yield* Object.values(leg.interiors ?? {})
+    if (leg.alternate) yield leg.alternate
+  }
+}
+
 // Short interiors for mornings with multiple visits, keyed by outdoor mission tile.
 const errands: Record<number, Record<string, { room: Room; rows: string[]; optimal: number }>> = {
   80: {
@@ -26,6 +34,21 @@ function keyFor(id: number, data: unknown) {
   for (const ch of JSON.stringify(data)) hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619)
   return 'morning-' + id + '-' + (hash >>> 0).toString(36)
 }
+
+// The same tiles drive collisions, the animated waterline and the tutorial.
+function setTide(level: Level) {
+  if (!level.ferry) return
+  const rows = level.rows.filter((row) => row.includes('z'))
+  if (!rows.length) return
+  level.tidalBank = {
+    x: rows[0].indexOf('z'),
+    y: level.rows.indexOf(rows[0]),
+    width: rows[0].lastIndexOf('z') - rows[0].indexOf('z') + 1,
+    height: rows.length,
+  }
+  level.startBits = 3 * BITS.tide
+}
+
 export const levels: Level[] = plan.map((trip, i) => {
   const id = i + 1
   const title = titleOf(id)
@@ -65,8 +88,11 @@ export const levels: Level[] = plan.map((trip, i) => {
         }
       }
     }
-    if (id === 162 && !j)
+    setTide(level)
+    if (id === 162 && !j) {
       level.alternate = { ...fork[0], id, title, biome: 'river', stage: 2, key: key + '-river' }
+      setTide(level.alternate)
+    }
     next = level
   }
   return next!

@@ -1,14 +1,17 @@
 import { fresh, replayTrip, visitFor } from '../src/app/save'
 import type { Level } from '../src/contracts'
 import { initial, simulateMove, solve } from '../src/core'
-import { withTide122 } from './tide122'
+import { stages } from '../src/levels'
 
 // Build a real resume point so undo, visits and return trips use the normal session.
 export function debugSave(levels: Level[], params: URLSearchParams) {
   const first = levels[Number(params.get('debug')) - 1] ?? levels[0]
   const board = params.get('board')
   // Keep the original shared preview link working after the campaign migration.
-  const key = board === 'raft-86' && first.id === 86 ? first.next?.key : board
+  let key = board === 'raft-86' && first.id === 86 ? first.next?.key : board
+  if (board === 'tide-' + first.id || (first.id === 122 && board === 'morning-122-1l1mjo8-1')) {
+    key = [...stages(first)].find((level) => level.tidalBank)?.key
+  }
   const save = fresh()
   save.settings.lang = 'fr'
   save.id = first.id
@@ -39,11 +42,8 @@ export function debugSave(levels: Level[], params: URLSearchParams) {
   return save
 }
 
-export function debugGame(campaign: Level[]) {
+export function debugGame(levels: Level[]) {
   const params = new URLSearchParams(location.search)
-  const levels = params.get('debug') === '122' ? withTide122(campaign) : campaign
-  if (levels !== campaign && params.get('board') === campaign[121].next?.key)
-    params.set('board', levels[121].next!.key!)
   const save = debugSave(levels, params)
   const bar = document.createElement('nav')
   bar.className = 'debug-bar'

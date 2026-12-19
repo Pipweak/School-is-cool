@@ -4,20 +4,16 @@ import { replayTrip } from '../../src/app/save'
 import { analyze, initial, simulateMove, solve, tidePhase, validate } from '../../src/core'
 import { levels } from '../../src/levels'
 import { debugSave } from '../../tools/debug-game'
-import { withTide122 } from '../../tools/tide122'
 
-const preview = withTide122(levels)
-const day = preview[121]
+const day = levels[121]
 const river = day.next!
 
-it('isolates the new river and keeps the same minimum from the forest', () => {
-  expect(preview.filter((level, i) => level !== levels[i])).toEqual([day])
-  expect(day.rows).toBe(levels[121].rows)
-  expect(levels[121].next?.tidalBank).toBeUndefined()
+it('keeps the validated river and the same minimum from the forest', () => {
+  expect(river.tidalBank).toEqual({ x: 3, y: 3, width: 2, height: 3 })
   validate(river)
   expect(analyze(river)).toMatchObject({ optimal: 13, optimalRoutes: 1, losing: 0, unused: [] })
   expect(river.optimal).toBe(13)
-  const save = debugSave(preview, new URLSearchParams('debug=122&board=tide-122'))
+  const save = debugSave(levels, new URLSearchParams('debug=122&board=tide-122'))
   expect(save.route).toHaveLength(14)
   expect(replayTrip(day, save.route)?.level).toBe(river)
   const route = [...save.route, ...solve(river)!.slice(0, 6)]

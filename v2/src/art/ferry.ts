@@ -9,7 +9,7 @@ type Span = { left: number; right: number }
 // Width of the ice cap in native pixels, before its translucent underside.
 const iceProfile = '222222233333333333333221122222333333333344444333332222222'
 
-function thinIceRow(ctx: Context, spans: Span[], y: number, center: number, until = Infinity) {
+function thinIceRow(ctx: Context, spans: Span[], y: number, center: number, from = 0, until = Infinity) {
   const row = Math.floor(y / tile)
   const { left, right } = spans[row]
   const py = rim + y
@@ -17,7 +17,7 @@ function thinIceRow(ctx: Context, spans: Span[], y: number, center: number, unti
   const above = y % tile < tile / 2
   const neighbor = spans[row + (above ? -1 : 1)]
   const dy = above ? (y % tile) + 1 : tile - (y % tile)
-  for (let x = left; x < right && x < until; x++) {
+  for (let x = Math.max(left, from); x < right && x < until; x++) {
     let distance = Math.min(x - left + 1, right - x)
     let horizontal = false
     if (neighbor && dy <= 8) {
@@ -111,7 +111,11 @@ function reflections(ctx: Context, ms: number, centers: number[], poolGlints: nu
 function channelSpans(level: Level) {
   return level.rows.map((row) => ({
     left: rim + row.search(level.tidalBank ? /[~Fz]/ : /[~F]/) * tile,
-    right: rim + (Math.max(row.lastIndexOf('~'), row.lastIndexOf('F')) + 1) * tile,
+    right:
+      rim +
+      (Math.max(row.lastIndexOf('~'), row.lastIndexOf('F'), level.tidalBank ? row.lastIndexOf('z') : -1) +
+        1) *
+        tile,
   }))
 }
 
@@ -190,23 +194,34 @@ function landing(ctx: Context, level: Level, col: number) {
 
 // The bank changes width on each scanline. Reuse the channel's bevel at both
 // bends, including the part that wraps under the wooden platform at low tide.
-export function tidalContour(level: Level) {
+export function tidalContour(level: Level, east: boolean) {
   const bank = level.tidalBank!
   const spans = channelSpans(level)
   const x = rim + bank.x * tile
-  const end = x + bank.width * tile + 8
+  const end = x + bank.width * tile
+  const from = east ? x - 8 : x
+  const until = east ? end : end + 8
+  const center = east ? from : until
+  const ferry = level.ferry!
   const top = bank.y * tile
   const bottom = top + bank.height * tile
-  // Share a left edge across the three tiles so no horizontal seam can form.
+  // Adjacent rows share the moving edge to avoid seams between tiles.
   const moving = spans[bank.y]
   spans.fill(moving, bank.y, bank.y + bank.height)
   return (ctx: Context, rims: Int16Array) => {
     for (let y = top; y < bottom; y++) {
-      moving.left = x + rims[y - top]
-      thinIceRow(ctx, spans, y, end, end)
+      if (east) moving.right = end - rims[y - top]
+      else moving.left = x + rims[y - top]
+      thinIceRow(ctx, spans, y, center, from, until)
     }
-    for (let y = bottom; y < bottom + 8; y++) thinIceRow(ctx, spans, y, end, end)
-    landing(ctx, level, level.ferry!.left)
+    const above = ferry.row < bank.y
+    if (above) {
+      if (east) moving.right = end - rims[0]
+      else moving.left = x + rims[0]
+    }
+    const lip = above ? top - 8 : bottom
+    for (let y = lip; y < lip + 8; y++) thinIceRow(ctx, spans, y, center, from, until)
+    landing(ctx, level, east ? ferry.right : ferry.left)
   }
 }
 

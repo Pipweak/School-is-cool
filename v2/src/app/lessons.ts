@@ -298,8 +298,8 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
         'z',
         'La marée',
         'Changing tide',
-        'La marée change tous les trois coups. Les points indiquent les coups restants. Au dernier point vert, traverse sans t’arrêter !',
-        'The tide turns every three moves. The dots show how many are left. On the last green dot, cross without stopping!',
+        '« Observe bien les vagues, Mika », lui disait Mamie. « Quand la marée se retire, la rivière dévoile un passage secret. »',
+        '“Watch the waves closely, Mika,” Grandma used to say. “When the tide goes out, the river reveals a secret passage.”',
       ),
     ],
   },
@@ -476,24 +476,14 @@ export function atRaft(level: Level, pos?: Pos) {
   return level.id === 86 && !!level.ferry && pos?.x === level.ferry.right && pos.y === level.ferry.row
 }
 
-const bankTip = tip(
-  'z',
-  'La marée',
-  'Changing tide',
-  '« Observe bien les vagues, Mika », lui disait Mamie. « Quand la marée se retire, la rivière dévoile un passage secret. »',
-  '“Watch the waves closely, Mika,” Grandma used to say. “When the tide goes out, the river reveals a secret passage.”',
-)
-
 // Older saves mark the whole day by number. New multi-board lessons are
 // remembered separately so the first bus never hides the forest introduction.
 export function lessonKey(level: Level, pos?: Pos) {
-  if (level.tidalBank) return level.key!
   if (level.id === 86 && level.ferry) return atRaft(level, pos) ? level.key + '-aboard' : level.key!
   return level.key && Object.keys(days[level.id] ?? {}).length > 1 ? level.key : level.id
 }
 
 export function lessonFor(level: Level, pos?: Pos): Lesson[] | undefined {
-  if (level.tidalBank) return [bankTip]
   if (atRaft(level, pos)) return aboard
   if (!level.stage) return classic[level.id]
   const place = level.room ?? level.biome

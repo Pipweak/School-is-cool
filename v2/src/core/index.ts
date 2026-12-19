@@ -528,6 +528,28 @@ export function validate(level: Level): void {
       return line.indexOf(tile) < line.indexOf('~')
     }
     if (onLeft('S') === onLeft('G')) throw Error('Expected a crossing between opposite banks')
+    if (level.tidalBank) {
+      const { x, y, width, height } = level.tidalBank
+      if (width !== 2 || height < 3 || y < 1 || y + height >= rows.length || !board.includes('z'))
+        throw Error('Invalid tidal bank dimensions')
+      const west = onLeft('z')
+      const adjacent = row === y - 1 || row === y + height
+      if (!adjacent || (west ? x !== left : x + width - 1 !== right))
+        throw Error('Tidal bank must meet a dock')
+      for (const [j, line] of rows.entries()) {
+        if (j < y || j >= y + height) {
+          if (line.includes('z')) throw Error('Detached tidal tile')
+          continue
+        }
+        const edge = west ? line.indexOf('~') : line.lastIndexOf('~') + 1
+        if (
+          edge !== (west ? x + width : x) ||
+          line.indexOf('zz') !== x ||
+          line.lastIndexOf('z') !== x + width - 1
+        )
+          throw Error('Tidal bank must follow the channel')
+      }
+    }
   }
   for (const tile of '!X=fIT|E') {
     if (board.indexOf(tile) !== board.lastIndexOf(tile)) throw Error('Duplicate stateful tile ' + tile)
