@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { fresh } from '../../src/app/save'
 import { board } from '../../src/art/landscape'
-import { rim, surface, tile } from '../../src/art/pixels'
+import { ink, rim, surface, tile } from '../../src/art/pixels'
 import { BITS, initial, simulateMove, solve } from '../../src/core'
 import { presentation } from '../../src/game/presentation'
 import { levels, stages } from '../../src/levels'
@@ -10,6 +10,35 @@ const river = levels[121].next!
 const bank = river.tidalBank!
 
 const tides = levels.flatMap((day) => [...stages(day)]).filter((l) => l.tidalBank)
+
+test.each([false, true])(
+  'day 132 warns before a refusal and clears the sign on departure (reduced %s)',
+  (reduced) => {
+    const level = tides.find((l) => l.id === 132)!
+    const state = { ...initial(level), x: 4, y: 5, bits: BITS.raft + 2 * BITS.tide }
+    const ctx = surface(2 * rim + level.rows.length * tile)
+    const stage = presentation(ctx, vi.fn(), vi.fn())
+    const settings = { ...fresh().settings, effects: !reduced, reduced }
+    const corner = () => {
+      const at = rim + 4 * tile + 1
+      const [r, g, b] = ctx.getImageData(at, at, 1, 1).data
+      return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')
+    }
+    stage.show(level, state, settings)
+    expect(corner()).toBe(ink.saffron)
+    const blocked = simulateMove(level, state, 'up')
+    expect(blocked.unsafeStop).toEqual({ x: 4, y: 4 })
+    expect(blocked.state).toBe(state)
+    stage.bump('up')
+    stage.update(0, 50)
+    expect(corner()).toBe(ink.coral)
+    stage.slide(simulateMove(level, state, 'left'), 'left', vi.fn(), vi.fn())
+    stage.update(0, 50)
+    expect([ink.saffron, ink.coral]).not.toContain(corner())
+    stage.show(level, state, settings)
+    expect(corner()).toBe(ink.saffron)
+  },
+)
 test.each(tides)('tide $id animates on its bank and preserves both docks', (level) => {
   const { x, y, width, height } = level.tidalBank!
   const { left, right, row } = level.ferry!

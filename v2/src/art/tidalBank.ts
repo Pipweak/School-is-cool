@@ -1,11 +1,42 @@
 import type { Level } from '../contracts'
 import { tidePhase } from '../core'
 import { tidalContour } from './ferry'
-import { painter, rim, surface, tile } from './pixels'
+import { ink, painter, rim, surface, tile } from './pixels'
 
 const TAU = Math.PI * 2
 const ramp = (n: number) => Math.max(0, Math.min(1, n))
 const smooth = (n: number) => ramp(n) ** 2 * (3 - 2 * ramp(n))
+
+const warning = [
+  '......nn......',
+  '.....nwwn.....',
+  '.....nwyn.....',
+  '....nwnnyn....',
+  '....nwnnyn....',
+  '...nwynnygn...',
+  '...nwynnygn...',
+  '..nwyyyyyygn..',
+  '..nwyynnyygn..',
+  '.nwyyynnyyygn.',
+  '.nyyyyyyyyyyn.',
+  'nggggggggggggn',
+  '.nnnnnnnnnnnn.',
+]
+
+export function tideSign(ctx: CanvasRenderingContext2D, x: number, y: number, refused: boolean) {
+  const { r, sprite } = painter(ctx)
+  // Leave room for Mika's hat on the tile directly below the warning.
+  sprite(warning, { n: ink.night, w: ink.glow, y: ink.sun, g: ink.saffron }, x - 7, y - 10)
+  const color = refused ? ink.coral : ink.saffron
+  const size = refused ? 6 : 4
+  const stroke = refused ? 2 : 1
+  for (const dx of [-1, 1]) {
+    for (const dy of [-1, 1]) {
+      r(color, x + (dx < 0 ? -11 : 11 - size), y + (dy < 0 ? -11 : 11 - stroke), size, stroke)
+      r(color, x + (dx < 0 ? -11 : 11 - stroke), y + (dy < 0 ? -11 : 11 - size), stroke, size)
+    }
+  }
+}
 
 // V6: one continuous edge across the exposed tiles. The permanent channel
 // remains open for the raft; its highlights are drawn by riverChannel.

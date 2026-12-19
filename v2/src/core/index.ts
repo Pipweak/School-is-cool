@@ -117,6 +117,17 @@ export function simulateMove(level: Level, state: State, dir: Dir): Move {
   return slide(level, state, dir, rules(level))
 }
 
+// Crossing the bank is legal even on the last turn. Mark only the squares
+// where a slide from this position would end under water.
+export function tideWarnings(level: Level, state: State) {
+  if (!level.tidalBank || state.won || tidePhase(state.bits) !== 2) return []
+  const board = rules(level)
+  return directions.flatMap((dir) => {
+    const { unsafeStop } = slide(level, state, dir, board)
+    return unsafeStop ? [{ ...unsafeStop, dir }] : []
+  })
+}
+
 function slide(level: Level, state: State, dir: Dir, board: ReturnType<typeof rules>): Move {
   const ferry = level.ferry
   if (ferry && !state.won && state.y === ferry.row) {
@@ -321,7 +332,7 @@ function glide(
   if (board.tide) {
     bits = advanceTide(bits)
     if (level.rows[y][x] === 'z' && tidePhase(bits) >= 3)
-      return { ...reject('blocked'), refusal: 'tideRising' }
+      return { ...reject('blocked'), refusal: 'tideRising', unsafeStop: { x, y } }
   }
   if (board.traffic) {
     bits ^= trafficPhase

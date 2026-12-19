@@ -1,13 +1,44 @@
 import { expect, it, vi } from 'vitest'
 import { lessonFor, lessonKey } from '../../src/app/lessons'
 import { load, replayTrip, write } from '../../src/app/save'
-import { BITS, analyze, initial, simulateMove, solve, tidePhase, validate } from '../../src/core'
+import {
+  BITS,
+  analyze,
+  initial,
+  simulateMove,
+  solve,
+  tidePhase,
+  tideWarnings,
+  validate,
+} from '../../src/core'
 import { levels } from '../../src/levels'
 import { review, stages } from '../../tools/adventure'
 import { debugSave } from '../../tools/debug-game'
 
 const rivers = levels.flatMap((day) => [...stages(day)]).filter((l) => l.biome === 'river')
 const tides = rivers.filter((l) => l.rows.join('').includes('z'))
+
+it('marks the unsafe landing on day 132 while leaving the way across the ice clear', () => {
+  const river = tides.find((l) => l.id === 132)!
+  const state = solve(river)!
+    .slice(0, 5)
+    .reduce((s, d) => simulateMove(river, s, d).state, initial(river))
+  expect(tideWarnings(river, state)).toEqual([{ x: 4, y: 4, dir: 'right' }])
+  const across = simulateMove(river, state, 'left')
+  expect(across.path[0].tile).toBe('z')
+  expect(across.accepted).toBe(true)
+  expect(tideWarnings(river, across.state)).toEqual([])
+})
+
+it('marks both forbidden stops on the 3 × 3 bank without marking intermediate tiles', () => {
+  const river = tides.find((l) => l.id === 167)!
+  const state = { ...initial(river), x: 4, y: 7, bits: 2 * BITS.tide }
+  expect(tideWarnings(river, state)).toEqual([
+    { x: 4, y: 5, dir: 'up' },
+    { x: 6, y: 7, dir: 'right' },
+  ])
+  expect(tideWarnings(river, { ...state, bits: BITS.tide })).toEqual([])
+})
 
 it('introduces the tide once and covers all tidal rivers including line B', () => {
   expect(tides.map((l) => l.id)).toEqual([

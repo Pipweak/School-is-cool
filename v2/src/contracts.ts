@@ -52,6 +52,7 @@ export interface Move {
   state: State
   path: Step[]
   refusal?: 'lightStop' | 'tideRising' | 'tideClosed'
+  unsafeStop?: Pos
   blockedTurn?: Dir
   entrance?: string
   stop: 'goal' | 'pickup' | 'wall' | 'snow' | 'blocked' | 'cycle'

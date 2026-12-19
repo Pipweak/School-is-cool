@@ -3,10 +3,11 @@ import { board } from '../art/landscape'
 import { hearth } from '../art/bakery'
 import { mikaAtlas } from '../art/mika'
 import { timberRaft } from '../art/ferry'
+import { tideSign } from '../art/tidalBank'
 import { car, crossing } from '../art/transit'
 import { fox } from '../art/landmarks'
 import { crate, floe } from '../art/terrain'
-import { BITS, carAt, pickupBit, tidePhase } from '../core'
+import { BITS, carAt, pickupBit, tidePhase, tideWarnings } from '../core'
 import { ink as p, painter, rim, tile } from '../art/pixels'
 
 const px = (tileCoord: number) => rim + (tileCoord + 0.5) * tile
@@ -66,6 +67,7 @@ export function presentation(
   let settings: Settings
   let motion: Slide | undefined
   let shore: { bits: number; progress: number } | undefined
+  let warnings: ReturnType<typeof tideWarnings> = []
   let hint: { strength: number; dir: Dir; move: Move } | undefined
   let dir: Dir = 'down'
   let action: 'idle' | 'bump' | 'stop' | 'win' | 'hint' | 'slide' = 'idle'
@@ -125,6 +127,7 @@ export function presentation(
       if (run.move.entrance && !settings.reduced) paint()
       if (changesShore(run)) shore = { bits: run.from.bits, progress: 0 }
       player = run.move.state
+      if (rink.shore) warnings = tideWarnings(level, player)
       carStart = clock
       motion = undefined
       begin(pushing ? 'idle' : 'stop')
@@ -419,6 +422,12 @@ export function presentation(
     movingProps(bits, d)
     // The school pennant and its sparkles stay behind the players.
     if (effects()) drawAir(bits)
+    if (!motion) {
+      for (const stop of warnings) {
+        const refused = action === 'bump' && dir === stop.dir && (settings.reduced || elapsed < 520)
+        tideSign(ctx, px(stop.x), px(stop.y), refused)
+      }
+    }
     if (player.twin === undefined) skater(player, false, d)
     else if (player.won) {
       skater({ x: player.x - 0.42, y: player.y }, false, d)
@@ -458,6 +467,7 @@ export function presentation(
         resize(rink.size)
       }
       player = state
+      warnings = tideWarnings(level, state)
       settings = options
       dir = 'down'
       begin('idle')
