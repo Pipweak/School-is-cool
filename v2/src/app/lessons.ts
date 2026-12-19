@@ -1,5 +1,4 @@
 import type { Level, Biome, Room, Pos } from '../contracts'
-import { tidePhase } from '../core'
 import { lessons as classic } from './classicLessons'
 
 export type Lesson = {
@@ -477,44 +476,24 @@ export function atRaft(level: Level, pos?: Pos) {
   return level.id === 86 && !!level.ferry && pos?.x === level.ferry.right && pos.y === level.ferry.row
 }
 
-type LessonPosition = Pos & { bits?: number }
-const bankTips: Partial<Record<number, Lesson>> = {
-  3: tip(
-    'z',
-    'La marée',
-    'Changing tide',
-    'Tous les trois coups, l’eau change de niveau. Observe les vagues et le compteur. Le radeau reste disponible.',
-    'The tide turns every three moves. Watch the waves and the counter. The raft stays afloat.',
-  ),
-  0: tip(
-    'z',
-    'Un chemin apparaît !',
-    'A path appears!',
-    'L’eau se retire. Mika peut glisser sur la glace verte jusqu’à la prochaine remontée.',
-    'The water recedes. Mika can slide on the mint ice until the tide comes back in.',
-  ),
-  2: tip(
-    'z',
-    'Dernier coup !',
-    'Last move!',
-    'L’eau va remonter. Tu peux encore traverser la glace verte, mais termine ta glissade sur la glace bleue ou un ponton.',
-    'The water is about to rise. You can still cross the mint ice, but finish on blue ice or a dock.',
-  ),
-}
+const bankTip = tip(
+  'z',
+  'La marée',
+  'Changing tide',
+  '« Observe bien les vagues, Mika », lui disait Mamie. « Quand la marée se retire, la rivière dévoile un passage secret. »',
+  '“Watch the waves closely, Mika,” Grandma used to say. “When the tide goes out, the river reveals a secret passage.”',
+)
 
 // Older saves mark the whole day by number. New multi-board lessons are
 // remembered separately so the first bus never hides the forest introduction.
-export function lessonKey(level: Level, pos?: LessonPosition) {
-  if (level.tidalBank) return level.key + '-phase-' + tidePhase(pos?.bits ?? level.startBits ?? 0)
+export function lessonKey(level: Level, pos?: Pos) {
+  if (level.tidalBank) return level.key!
   if (level.id === 86 && level.ferry) return atRaft(level, pos) ? level.key + '-aboard' : level.key!
   return level.key && Object.keys(days[level.id] ?? {}).length > 1 ? level.key : level.id
 }
 
-export function lessonFor(level: Level, pos?: LessonPosition): Lesson[] | undefined {
-  if (level.tidalBank) {
-    const lesson = bankTips[tidePhase(pos?.bits ?? level.startBits ?? 0)]
-    return lesson ? [lesson] : undefined
-  }
+export function lessonFor(level: Level, pos?: Pos): Lesson[] | undefined {
+  if (level.tidalBank) return [bankTip]
   if (atRaft(level, pos)) return aboard
   if (!level.stage) return classic[level.id]
   const place = level.room ?? level.biome

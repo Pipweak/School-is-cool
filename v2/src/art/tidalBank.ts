@@ -1,5 +1,6 @@
 import type { Level } from '../contracts'
 import { tidePhase } from '../core'
+import { tidalContour } from './ferry'
 import { painter, rim, surface, tile } from './pixels'
 
 const TAU = Math.PI * 2
@@ -8,7 +9,9 @@ const smooth = (n: number) => ramp(n) ** 2 * (3 - 2 * ramp(n))
 
 // V6: one continuous edge across the exposed tiles. The permanent channel
 // remains open for the raft; its highlights are drawn by riverChannel.
-export function tidalBank(bank: NonNullable<Level['tidalBank']>) {
+export function tidalBank(river: Level) {
+  const bank = river.tidalBank!
+  const contour = tidalContour(river)
   const span = bank.width * tile
   const height = bank.height * tile
   const rims = new Int16Array(height)
@@ -51,14 +54,23 @@ export function tidalBank(bank: NonNullable<Level['tidalBank']>) {
     const phase = clock * 0.38
     p.save()
     p.translate(rim + bank.x * tile, rim + bank.y * tile)
-    p.beginPath()
-    p.rect(0, 0, span + tile * 1.5, height)
-    p.clip()
     p.drawImage(ice.canvas, 0, 0)
     for (let y = 0; y < height; y++) {
       const a = incoming ? edge(y, height, m, phase, span) : ebbRim(y, clock, level, transition)
       rims[y] = a
-      r('#196aab', a, y, span + 8 - a)
+      r('#207cbd', a, y, span + 8 - a)
+      const inset = 7 + Math.round(Math.sin((bank.y * tile + y) / 13) * 3)
+      r('#196aab', a + inset, y, Math.max(0, span + 8 - a - inset))
+    }
+    p.restore()
+    contour(p, rims)
+    p.save()
+    p.translate(rim + bank.x * tile, rim + bank.y * tile)
+    p.beginPath()
+    p.rect(0, 0, span + tile * 1.5, height)
+    p.clip()
+    for (let y = 4; y < height - 1; y++) {
+      const a = rims[y] + 2
       wave(a, y, phase, warn)
       if (level > 0 && keep > 0) {
         p.globalAlpha = keep * (0.18 * ramp(level) + 0.32 * early)
@@ -66,9 +78,6 @@ export function tidalBank(bank: NonNullable<Level['tidalBank']>) {
         p.globalAlpha = 1
       }
       if (!incoming && early > 0 && keep > 0) ebbFoam(a, y, clock, early * keep)
-      // Join the short, horizontal banks to the moving waterline.
-      const dy = Math.min(y, height - 1 - y)
-      if (dy < 3) r(['#eaffff', '#88d7ec', '#3282b5'][dy], a, y, span + 8 - a)
     }
     for (let i = 0; i < 14; i++) {
       const v = (i * 0.618 + clock * 0.42) % 1
@@ -96,11 +105,6 @@ export function tidalBank(bank: NonNullable<Level['tidalBank']>) {
     }
     function wave(x: number, y: number, t: number, extra: number) {
       const crest = Math.sin(y * 0.46 + t * TAU)
-      r('#a4dcef', x - 2, y)
-      r('#eafefe', x - 1, y)
-      r(crest > 0.3 ? '#e2feff' : '#93d8ef', x, y)
-      r('#479ec7', x + 1, y)
-      r('#19609b', x + 2, y)
       if (extra > 0.25) {
         const v = Math.round(2.5 * extra)
         if (crest > -0.5) {

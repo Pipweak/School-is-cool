@@ -47,7 +47,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
   let boarding: Dir | undefined
   function needsTip() {
     return (
-      (!history.length || atRaft(model.level, model.state) || !!model.level.tidalBank) &&
+      (!history.length || atRaft(model.level, model.state)) &&
       !run.seen?.includes(model.level.id) &&
       !run.seen?.includes(lessonKey(model.level, model.state)) &&
       !!lessonFor(model.level, model.state)
@@ -344,7 +344,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
         }
         const docked = model.level.ferry && move.path.at(-1)?.tile === 'F'
         if (move.accepted) sound(move.sailing ? 'dock' : docked ? 'board' : move.stop)
-        if (((docked && atRaft(model.level, model.state)) || model.level.tidalBank) && needsTip()) {
+        if (docked && atRaft(model.level, model.state) && needsTip()) {
           model.lesson = 0
           navigate('tutorial')
           return

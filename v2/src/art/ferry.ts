@@ -9,7 +9,7 @@ type Span = { left: number; right: number }
 // Width of the ice cap in native pixels, before its translucent underside.
 const iceProfile = '222222233333333333333221122222333333333344444333332222222'
 
-function thinIceRow(ctx: Context, spans: Span[], y: number, center: number) {
+function thinIceRow(ctx: Context, spans: Span[], y: number, center: number, until = Infinity) {
   const row = Math.floor(y / tile)
   const { left, right } = spans[row]
   const py = rim + y
@@ -17,7 +17,7 @@ function thinIceRow(ctx: Context, spans: Span[], y: number, center: number) {
   const above = y % tile < tile / 2
   const neighbor = spans[row + (above ? -1 : 1)]
   const dy = above ? (y % tile) + 1 : tile - (y % tile)
-  for (let x = left; x < right; x++) {
+  for (let x = left; x < right && x < until; x++) {
     let distance = Math.min(x - left + 1, right - x)
     let horizontal = false
     if (neighbor && dy <= 8) {
@@ -108,16 +108,20 @@ function reflections(ctx: Context, ms: number, centers: number[], poolGlints: nu
   ctx.restore()
 }
 
-// Paint the channel in one pass. The flecks follow the current, not the grid.
-export function riverChannel(ctx: Context, level: Level) {
-  const { r, box } = painter(ctx)
-  const intro = level.id === 86
-  const spans = level.rows.map((row) => ({
-    left: rim + row.search(/[~F]/) * tile,
+function channelSpans(level: Level) {
+  return level.rows.map((row) => ({
+    left: rim + row.search(level.tidalBank ? /[~Fz]/ : /[~F]/) * tile,
     right: rim + (Math.max(row.lastIndexOf('~'), row.lastIndexOf('F')) + 1) * tile,
   }))
+}
+
+// Paint the channel in one pass. The flecks follow the current, not the grid.
+export function riverChannel(ctx: Context, level: Level) {
+  const { r } = painter(ctx)
+  const intro = level.id === 86
+  const spans = channelSpans(level)
   const height = tile * spans.length
-  const { left, right, row } = level.ferry!
+  const { left, right } = level.ferry!
   const centers: number[] = []
   const glints = intro ? introGlints : []
   const water = intro ? undefined : new Path2D()
@@ -157,27 +161,53 @@ export function riverChannel(ctx: Context, level: Level) {
     thinIceRow(ctx, spans, y, center)
   }
   // The two fixed timber landings remain visible while the raft is away.
-  for (const col of [left, right]) {
-    const x = rim + (col + 0.5) * tile,
-      y = rim + (row + 0.5) * tile
-    const side = col === left ? -1 : 1
-    box(p.forest, x - 10, y - 8, 20, 19, 2)
-    for (let j = -8; j < 9; j += 4) {
-      r(p.sienna, x - 10, y + j, 20, 4)
-      r(p.oak, x - 10, y + j, 20, 3)
-      r(p.cedar, x - 9, y + j, 17)
-      r(p.night, x + side * 7, y + j + 1)
-    }
-    for (const dy of [-9, 9]) {
-      const post = x + side * 9
-      box(p.night, post - 3, y + dy - 4, 7, 8)
-      r(p.oak, post - 2, y + dy - 2, 5, 5)
-      r(p.peach, post - 2, y + dy, 5)
-      r(p.snow, post - 2, y + dy - 3, 5, 2)
-      r(p.ice, post - 1, y + dy - 1, 3)
-    }
-  }
+  for (const col of [left, right]) landing(ctx, level, col)
   return (target: Context, ms: number) => reflections(target, ms, centers, glints, water)
+}
+
+function landing(ctx: Context, level: Level, col: number) {
+  const { left, row } = level.ferry!
+  const { r, box } = painter(ctx)
+  const x = rim + (col + 0.5) * tile,
+    y = rim + (row + 0.5) * tile
+  const side = col === left ? -1 : 1
+  box(p.forest, x - 10, y - 8, 20, 19, 2)
+  for (let j = -8; j < 9; j += 4) {
+    r(p.sienna, x - 10, y + j, 20, 4)
+    r(p.oak, x - 10, y + j, 20, 3)
+    r(p.cedar, x - 9, y + j, 17)
+    r(p.night, x + side * 7, y + j + 1)
+  }
+  for (const dy of [-9, 9]) {
+    const post = x + side * 9
+    box(p.night, post - 3, y + dy - 4, 7, 8)
+    r(p.oak, post - 2, y + dy - 2, 5, 5)
+    r(p.peach, post - 2, y + dy, 5)
+    r(p.snow, post - 2, y + dy - 3, 5, 2)
+    r(p.ice, post - 1, y + dy - 1, 3)
+  }
+}
+
+// The bank changes width on each scanline. Reuse the channel's bevel at both
+// bends, including the part that wraps under the wooden platform at low tide.
+export function tidalContour(level: Level) {
+  const bank = level.tidalBank!
+  const spans = channelSpans(level)
+  const x = rim + bank.x * tile
+  const end = x + bank.width * tile + 8
+  const top = bank.y * tile
+  const bottom = top + bank.height * tile
+  // Share a left edge across the three tiles so no horizontal seam can form.
+  const moving = spans[bank.y]
+  spans.fill(moving, bank.y, bank.y + bank.height)
+  return (ctx: Context, rims: Int16Array) => {
+    for (let y = top; y < bottom; y++) {
+      moving.left = x + rims[y - top]
+      thinIceRow(ctx, spans, y, end, end)
+    }
+    for (let y = bottom; y < bottom + 8; y++) thinIceRow(ctx, spans, y, end, end)
+    landing(ctx, level, level.ferry!.left)
+  }
 }
 
 export function timberRaft(ctx: Context, x: number, y: number, clock: number, wake = 0) {

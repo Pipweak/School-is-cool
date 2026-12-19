@@ -25,8 +25,10 @@ it('isolates the new river and keeps the same minimum from the forest', () => {
   expect(tidePhase(replayTrip(day, route.slice(0, -1))!.state.bits)).toBe(2)
 })
 
-it('counts a crossing once, protects against flooding and teaches each stage separately', () => {
+it('counts a crossing once, protects against flooding and keeps a single introduction', () => {
   let state = initial(river)
+  expect(lessonFor(river, state)).toHaveLength(1)
+  expect(lessonFor(river, state)![0].text[0]).toContain('lui disait Mamie')
   const tips = new Set<string | number>()
   const route = solve(river)!
   for (const [i, dir] of route.entries()) {
@@ -42,6 +44,6 @@ it('counts a crossing once, protects against flooding and teaches each stage sep
     if (i === 5) expect(move.sailing).toBe(true)
     state = move.state
   }
-  expect(tips.size).toBe(3)
+  expect(tips.size).toBe(1)
   expect(state.won).toBe(true)
 })
