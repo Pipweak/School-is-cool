@@ -139,16 +139,52 @@ it('keeps the introduction and boarding lesson separate across a reload', () => 
   }
 })
 
-it('keeps the V4 sluice exclusive to 146 and requires a transfer before boarding', () => {
-  const level = levels[145].next!
-  expect(rivers.filter((r) => r.sluice)).toEqual([level])
+const sluices = rivers.filter((level) => level.sluice)
+it('covers all nine sluice profiles and preserves the original river minima', () => {
+  expect(sluices.map((l) => l.id)).toEqual([
+    141, 143, 145, 146, 149, 153, 155, 158, 161, 164, 166, 168, 170, 173, 175, 177, 180,
+  ])
+  expect(sluices.map((l) => l.optimal)).toEqual([
+    15, 15, 15, 15, 16, 16, 16, 16, 16, 16, 16, 16, 17, 17, 18, 18, 18,
+  ])
+  expect(new Set(sluices.map((l) => 10 * l.sluice!.leftHeight + l.sluice!.rightHeight)).size).toBe(9)
+})
+it.each(sluices)('sluice $id requires a transfer, crosses both arms and restores the new state', (level) => {
   validate(level)
-  const { stats, removal } = review(level)
-  expect(stats).toMatchObject({ optimal: 15, optimalRoutes: 1, losing: 0, unused: [] })
+  const { stats, removal, moves } = review(level)
+  expect(stats).toMatchObject({ optimal: level.optimal, optimalRoutes: 1, losing: 0, unused: [], cycles: 0 })
   expect(removal.find((t) => t.tile === 'Q')?.effect).toBe('required')
   expect(removal.some((t) => t.effect === 'none')).toBe(false)
-  const save = debugSave(levels, new URLSearchParams('debug=146&board=sluice-146'))
-  expect(replayTrip(levels[145], save.route, save.branch)?.level).toBe(level)
+  const save = debugSave(
+    levels,
+    new URLSearchParams({ debug: String(level.id), board: 'sluice-' + level.id }),
+  )
+  const day = levels[level.id - 1]
+  expect(replayTrip(day, save.route, save.branch)?.level).toBe(level)
+  let state = initial(level)
+  const arms = new Set<string>()
+  for (const dir of moves) {
+    const move = simulateMove(level, state, dir)
+    for (const step of move.path) {
+      if (step.tile === 'q') {
+        expect(step).toBe(move.path.at(-1))
+        expect(state.bits ^ move.state.bits).toBe(BITS.water)
+        expect(replayTrip(day, [...save.route, dir], save.branch)?.state).toEqual(move.state)
+      }
+      if ('QV'.includes(step.tile)) {
+        expect(step.tile).toBe(state.bits & BITS.water ? 'V' : 'Q')
+        arms.add(step.tile)
+      }
+    }
+    save.route.push(dir)
+    state = move.state
+  }
+  expect(arms.size).toBe(2)
+  expect(state.won).toBe(true)
+})
+
+it('sluice 146 reverses only when Mika returns to the wheel', () => {
+  const level = levels[145].next!
   const start = { ...initial(level), x: 8, y: 2 }
   const first = simulateMove(level, start, 'left')
   expect(first.path.map((p) => p.tile)).toEqual(['.', 'q'])

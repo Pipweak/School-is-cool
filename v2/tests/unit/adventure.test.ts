@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { session, type Ports } from '../../src/app/session'
 import { fresh, load, replayTrip, write, type Save } from '../../src/app/save'
-import { levels } from '../../src/levels'
+import { levels, stages } from '../../src/levels'
 import { lessonFor } from '../../src/app/lessons'
 import { levels as previous } from '../../src/levels/classic'
 import { BITS, initial, pickupBit, simulateMove, solve, tidePhase } from '../../src/core'
@@ -59,7 +59,8 @@ test('no morning doubles the preceding minimum while adding at least fifteen sli
   expect(spikes).toEqual([])
 })
 
-test.each([22, 98, 99, 108, 109, 115, 116, 144, 149, 150, 156, 157, 163, 170, 171, 178, 179])(
+const sluiceDays = levels.filter((day) => [...stages(day)].some((level) => level.sluice)).map((day) => day.id)
+test.each([22, 98, 99, 108, 109, 115, 116, 144, 150, 156, 157, 163, 171, 178, 179, ...sluiceDays])(
   'rebalanced day %i can still earn all three bells',
   (id) => {
     const { model, dispatch, run } = play(id)

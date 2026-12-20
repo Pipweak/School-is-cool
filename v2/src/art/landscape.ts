@@ -321,7 +321,11 @@ export function board(level: Level) {
         y = rim + j * tile + tile / 2
       if (level.ferry && (symbol === '~' || symbol === 'F')) return
       const gate = level.sluice
-      if (gate && ('qQV'.includes(symbol) || (i === gate.x && j > gate.y && j <= gate.y + gate.height)))
+      if (
+        gate &&
+        ('qQV'.includes(symbol) ||
+          (i === gate.x && j > gate.y && j <= gate.y + Math.max(gate.leftHeight, gate.rightHeight)))
+      )
         return
       if (shore && symbol === 'z') return
       if (symbol === '#') {

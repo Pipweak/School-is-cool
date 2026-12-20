@@ -347,10 +347,10 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     river: [
       tip(
         'q',
-        'Les bassins',
-        'Water levels',
-        'Mika ne peut traverser qu’un bassin vide. Glisse sur la roue rouge pour déplacer l’eau. Trois passages rétablissent le niveau de départ.',
-        'Mika can only cross an empty pool. Slide over the red wheel to shift the water. Three passes restore the starting levels.',
+        'L’écluse',
+        'The lock',
+        'La rivière barre la route de Mika. Glisse sur la roue rouge pour envoyer l’eau de l’autre côté et découvrir un passage de glace.',
+        'The river blocks Mika’s way. Slide onto the red wheel to send the water to the other side and reveal an icy path.',
       ),
     ],
   },

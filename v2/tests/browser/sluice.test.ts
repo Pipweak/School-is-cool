@@ -1,9 +1,10 @@
 import { expect, test, vi } from 'vitest'
 import { fresh } from '../../src/app/save'
 import { rim, tile, surface } from '../../src/art/pixels'
-import { initial, simulateMove } from '../../src/core'
+import { BITS, initial, simulateMove } from '../../src/core'
 import { presentation } from '../../src/game/presentation'
-import { levels } from '../../src/levels'
+import { drawSluice } from '../../src/art/sluice'
+import { levels, stages } from '../../src/levels'
 
 test.each([false, true])('sluice 146 transfers and resets on undo (reduced %s)', (reduced) => {
   const level = levels[145].next!
@@ -62,4 +63,33 @@ test('sluice 146 keeps the river mouth open and ripples on both moving edges', (
   expect(highlights(80, 5)).toBeGreaterThan(0)
   stage.update(0, 510)
   expect(highlights(-6, 7)).toBe(0)
+})
+
+const sluices = levels.flatMap((day) => [...stages(day)]).filter((l) => l.sluice)
+test.each(sluices)('sluice $id draws the two arms on their playable cells only', (level) => {
+  const gate = level.sluice!
+  const ctx = surface(2 * rim + 9 * tile)
+  for (const elapsed of [0, 460, 920]) {
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+    drawSluice(ctx, gate, initial(level).bits ^ BITS.water, 1300, elapsed)
+    for (let j = 1; j <= Math.max(gate.leftHeight, gate.rightHeight); j++) {
+      for (let i = -gate.width; i <= gate.width; i++) {
+        if (!i) continue
+        const x = gate.x + i,
+          y = gate.y + j
+        const arm = level.rows[y][x]
+        const data = ctx.getImageData(rim + x * tile, rim + y * tile, tile, tile).data
+        if (!'QV'.includes(arm)) {
+          expect(data.some((p) => p !== 0)).toBe(false)
+        } else {
+          const center = 4 * (tile + 1) * 12
+          expect(data[center + 3]).toBe(255)
+          if (elapsed !== 460) {
+            const flooded = (arm === 'V') === gate.riverOnRight
+            expect(data[center + 1] < 180).toBe(elapsed === 0 ? flooded : !flooded)
+          }
+        }
+      }
+    }
+  }
 })

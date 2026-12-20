@@ -552,6 +552,39 @@ export function validate(level: Level): void {
       return line.indexOf(tile) < line.indexOf('~')
     }
     if (onLeft('S') === onLeft('G')) throw Error('Expected a crossing between opposite banks')
+    if (level.sluice) {
+      const { x, y, width, leftHeight, rightHeight, riverOnRight } = level.sluice
+      const height = Math.max(leftHeight, rightHeight)
+      if (
+        ![width, leftHeight, rightHeight].every((n) => Number.isInteger(n) && n >= 1 && n <= 3) ||
+        x - width < 0 ||
+        x + width >= rows.length ||
+        rows[y]?.[x] !== 'q' ||
+        y + height >= rows.length ||
+        level.tidalBank ||
+        level.startBits !== (riverOnRight ? 0 : BITS.water)
+      )
+        throw Error('Invalid sluice')
+      for (const [j, line] of rows.entries()) {
+        const n = j - y
+        const left = n > 0 && n <= leftHeight
+        const right = n > 0 && n <= rightHeight
+        if (n > 0 && n <= height && line[x] !== '#') throw Error('Missing sluice wall')
+        if ((riverOnRight ? right : left) && line[x + (riverOnRight ? width + 1 : -width - 1)] !== '~')
+          throw Error('Detached sluice arm')
+        for (const [i, tile] of [...line].entries()) {
+          const expected =
+            n === 0 && i === x
+              ? 'q'
+              : left && i < x && i >= x - width
+                ? 'Q'
+                : right && i > x && i <= x + width
+                  ? 'V'
+                  : undefined
+          if (expected ? tile !== expected : 'qQV'.includes(tile)) throw Error('Invalid sluice arm')
+        }
+      }
+    }
     if (level.tidalBank) {
       const { x, y, width, height } = level.tidalBank
       const validSize = [width, height].every((n) => Number.isInteger(n) && n >= 1 && n <= 3)

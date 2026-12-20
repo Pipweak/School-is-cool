@@ -2,6 +2,7 @@ import type { Level } from '../contracts'
 import { BITS } from '../core'
 import { painter, rim, tile } from './pixels'
 
+const waterColor = (depth: number) => (depth < 6 ? '#1d75b0' : depth < 16 ? '#196aab' : '#175390')
 const navy = '#13213f'
 function ease(value: number) {
   const t = Math.min(1, Math.max(0, value))
@@ -16,17 +17,30 @@ export function drawSluice(
   elapsed: number,
 ) {
   const { r, box: block } = painter(ctx)
-  const span = (gate.width + 0.5) * tile,
-    height = gate.height * tile
-  const leftFull = !!(bits & BITS.water)
+  // Work in local coordinates with the permanent channel on the left.
+  const span = (gate.width + 0.5) * tile
+  const near = (gate.riverOnRight ? gate.rightHeight : gate.leftHeight) * tile
+  const far = (gate.riverOnRight ? gate.leftHeight : gate.rightHeight) * tile
+  const height = Math.max(near, far)
+  const inlandX = gate.x + (gate.riverOnRight ? -1 : 1) * (gate.width + 1)
+  const inlandIce = inlandX >= 0 && rim + (inlandX + 1) * tile <= ctx.canvas.width - rim
+  const nearFull = !!(bits & BITS.water) !== gate.riverOnRight
   const t = elapsed / 920
   const down = ease(t / 0.23) - ease((t - 0.77) / 0.23)
   const flow = ease((t - 0.23) / 0.54)
-  const offset = Math.round(span * (leftFull ? 1 - flow : flow))
+  const offset = Math.round(span * (nearFull ? 1 - flow : flow))
   ctx.save()
   ctx.translate(rim + (gate.x + 0.5) * tile, rim + (gate.y + 1) * tile)
+  if (gate.riverOnRight) ctx.scale(-1, 1)
+  // Clip the moving water and glints to the actual footprint. The shorter
+  // arm can have an exit, a floe or a normal glide directly below it.
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(-span - 8, 0, span + 8, near)
+  ctx.rect(0, 0, span, far)
+  ctx.clip()
   // Exposed ice keeps the same grid as the rest of the board.
-  for (let j = 0; j < gate.height; j++)
+  for (let j = 0; j * tile < height; j++)
     for (let i = -gate.width; i <= gate.width; i++) {
       const x = i * tile - 12,
         y = j * tile
@@ -39,7 +53,7 @@ export function drawSluice(
 
   const seconds = clock / 1000
   const surge = Math.sin(flow * Math.PI)
-  const direction = leftFull ? -1 : 1
+  const direction = nearFull ? -1 : 1
   // Mirror the incoming tide along the exposed edge of the left arm.
   const phase = seconds * 0.38 * Math.PI * 2
   for (let y = 0; y < height; y++) {
@@ -49,13 +63,13 @@ export function drawSluice(
     const displacement = Math.round(surge * arc * (direction * 3 + swell + chop))
     const start = Math.max(-span, from + displacement)
     const end = Math.min(span, offset + displacement)
-    const depth = Math.min(y, height - 1 - y)
-    const color = depth < 6 ? '#1d75b0' : depth < 16 ? '#196aab' : '#175390'
-    r(color, start, y, end - start)
-    if (start > -span) {
+    const depth = Math.min(y, near - 1 - y)
+    paintRow(start, Math.min(0, end), y, depth)
+    paintRow(Math.max(0, start), end, y, Math.min(y, far - 1 - y))
+    if (start > -span && y < near) {
       const gap = start + span
       const wave = Math.sin(y * 0.39 + phase) + 0.53 * Math.cos(y * 0.7 - phase)
-      const corner = 4 * (1 - Math.sqrt(1 - ((2 * y) / (height - 1) - 1) ** 2))
+      const corner = 4 * (1 - Math.sqrt(1 - ((2 * y) / (near - 1) - 1) ** 2))
       const reach = Math.min(gap, Math.round(2 + wave + corner))
       const edge = -span + reach
       r('#3592c6', -span - 2, y, reach + 2)
@@ -68,21 +82,29 @@ export function drawSluice(
       if (crest > 0.2 && reach + 2 < gap) r('#d2ffff', edge + 2, y)
       if (Math.cos(y * 0.4 - phase) > 0.1) r('#a6effc', edge - 4 - Math.round(swell), y)
     }
-    if (depth < 4) {
-      for (let x = start; x < end; x++) {
-        const lip = Math.round(Math.sin(x * 0.23) + 0.65 * Math.cos(x * 0.57))
-        if (depth <= 1 + lip) r('#e4faff', x, y)
-        else if (depth === 2 + lip) r('#6fc7e4', x, y)
-      }
-      continue
-    }
     if (start === -span && depth >= 6) {
       // Feather the horizontal current into the deeper vertical channel.
-      r(color, -span - 5 - Math.round(swell), y, 7)
+      r(waterColor(depth), -span - 5 - Math.round(swell), y, 7)
     }
-    if (surge > 0) {
+    // Cap only the inland end. The other end must blend into the current.
+    if (inlandIce && end === span && y < far) {
+      const lip = Math.round(2 + Math.sin(y * 0.38) + 0.5 * chop)
+      r('#82d1ed', span - lip - 1, y)
+      r('#e4faff', span - lip, y, lip)
+    }
+    if (surge > 0 && y >= 4 && y < height - 4) {
       ripple(start, y, 1, surge, swell, chop)
       ripple(end - 1, y, -1, surge, -chop, swell)
+    }
+  }
+  function paintRow(start: number, end: number, y: number, depth: number) {
+    if (depth < 0 || end <= start) return
+    r(waterColor(depth), start, y, end - start)
+    if (depth >= 4) return
+    for (let x = start; x < end; x++) {
+      const lip = Math.round(Math.sin(x * 0.23) + 0.65 * Math.cos(x * 0.57))
+      if (depth <= 1 + lip) r('#e4faff', x, y)
+      else if (depth === 2 + lip) r('#6fc7e4', x, y)
     }
   }
   function ripple(x: number, y: number, sign: number, strength: number, a: number, b: number) {
@@ -107,9 +129,10 @@ export function drawSluice(
   if (flow > 0 && flow < 1) {
     for (let i = 0; i < 12; i++) {
       const v = (i * 0.618 + flow * 2) % 1
-      r('#c5f7fc', from + 2 + (leftFull ? 1 - v : v) * (span - 10), 4 + ((i * 23) % (height - 8)), 6)
+      r('#c5f7fc', from + 2 + (nearFull ? 1 - v : v) * (span - 10), 4 + ((i * 23) % (height - 8)), 6)
     }
   }
+  ctx.restore()
   const half = Math.round(8 * (1 - down))
   if (half) {
     r(navy, -half, 0, 2 * half, height)
@@ -130,7 +153,7 @@ export function drawSluice(
   }
   guide(0, 0)
   guide(0, height + 1)
-  wheel(0, -14, Math.PI * (leftFull ? -1 : 1) * ease(t / 0.32), t < 0.32)
+  wheel(0, -14, Math.PI * (nearFull ? -1 : 1) * ease(t / 0.32), t < 0.32)
   ctx.restore()
   function wheel(x: number, y: number, angle: number, on: boolean) {
     block('#23355b', x - 11, y + 4, 23, 8, 2)

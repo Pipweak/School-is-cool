@@ -103,15 +103,17 @@ function panel(level: Level, label: string) {
   if (localDebug) {
     const play = document.createElement('a')
     play.className = 'play'
-    const key = level.tidalBank ? 'tide-' + level.id : level.key!
+    const key = level.sluice ? 'sluice-' + level.id : level.tidalBank ? 'tide-' + level.id : level.key!
     play.href = `./?debug=${level.id}&board=${encodeURIComponent(key)}`
-    play.textContent = level.tidalBank
-      ? 'Jouer la marée'
-      : level.ferry
-        ? 'Jouer la traversée'
-        : level.room
-          ? 'Jouer dans ce bâtiment'
-          : 'Jouer cette étape'
+    play.textContent = level.sluice
+      ? 'Jouer l’écluse'
+      : level.tidalBank
+        ? 'Jouer la marée'
+        : level.ferry
+          ? 'Jouer la traversée'
+          : level.room
+            ? 'Jouer dans ce bâtiment'
+            : 'Jouer cette étape'
     find('.replay', card).prepend(play)
   }
   const canvas = find<HTMLCanvasElement>('canvas', card)

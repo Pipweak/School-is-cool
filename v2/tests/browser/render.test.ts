@@ -26,9 +26,8 @@ test('mission text follows the active room, the open exit and the water level', 
   expect(label(levels[173].interiors!.k, BITS.visit)).toBe('Sors par la porte bleue')
   expect(label(levels[113].next!)).toBe('Portail ouvert')
   const river = levels[145].next!
-  expect(label(river)).toBe('Bassins à niveau')
-  expect(label(river, 2 * BITS.water)).toBe('Passage jaune ouvert')
-  expect(label(river, 0)).toBe('Passage rose ouvert')
+  expect(label(river)).toBe('Passage à droite')
+  expect(label(river, 0)).toBe('Passage à gauche')
   const city = levels[165].next!.next!.next!
   expect(label(city)).toBe('Range ton cartable')
   expect(label(city, pickupBit('k'))).toBeUndefined()

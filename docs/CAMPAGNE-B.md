@@ -16,7 +16,35 @@ Le jeu et l’Atlas utilisent les mêmes tracés avec les bordures **Banquise fi
 
 Le radeau attend Mika sur sa rive de départ. Mika s’arrête au ponton. Une commande vers l’autre rive déclenche la traversée et coûte une glissade, quelle que soit la largeur du chenal. La marée avance alors d’un coup. Le radeau reste au ponton d’arrivée jusqu’au retour. **Annuler** rétablit les positions et la phase de marée.
 
-Au 86, la leçon de traversée apparaît à l’embarquement. Les autres introductions restent propres aux niveaux 106 (glace flottante), 122 (marée), 141 (bassins) et 146 (écluse).
+Au 86, la leçon de traversée apparaît à l’embarquement. Les autres introductions restent propres aux niveaux 106 (glace flottante), 122 (marée), 141 (roue de l’écluse) et 146 (levier en forêt).
+
+### Écluses · 17 grilles Rivière
+
+Mika s’arrête sur la roue rouge. La vanne descend, l’eau passe de l’autre côté et la vanne remonte. Revenir sur la roue inverse le transfert. Au départ, le bras adjacent à la rivière est plein. Le bandeau indique le côté praticable. Les remous sur la glace verte ne bloquent aucune case.
+
+Les liens ouvrent directement la rivière en mode debug. Les deux épaisseurs sont en cases, les minima en glissades. Le tracé du 146 est conservé. Pour les 16 autres journées, un ancien record est archivé et un trajet en cours reprend au début de la journée sans perdre les niveaux débloqués.
+
+| Niveau | Bras gauche | Bras droit | Minimum rivière | Minimum journée |
+| --- | ---: | ---: | ---: | ---: |
+| [141](http://127.0.0.1:4173/?debug=141&board=sluice-141) | 1 | 1 | 15 | 29 |
+| [143](http://127.0.0.1:4173/?debug=143&board=sluice-143) | 1 | 3 | 15 | 30 |
+| [145](http://127.0.0.1:4173/?debug=145&board=sluice-145) | 3 | 1 | 15 | 54 |
+| [146](http://127.0.0.1:4173/?debug=146&board=sluice-146) | 2 | 2 | 15 | 30 |
+| [149](http://127.0.0.1:4173/?debug=149&board=sluice-149) | 2 | 3 | 16 | 31 |
+| [153](http://127.0.0.1:4173/?debug=153&board=sluice-153) | 1 | 3 | 16 | 57 |
+| [155](http://127.0.0.1:4173/?debug=155&board=sluice-155) | 1 | 2 | 16 | 63 |
+| [158](http://127.0.0.1:4173/?debug=158&board=sluice-158) | 3 | 1 | 16 | 60 |
+| [161](http://127.0.0.1:4173/?debug=161&board=sluice-161) | 2 | 1 | 16 | 59 |
+| [164](http://127.0.0.1:4173/?debug=164&board=sluice-164) | 3 | 3 | 16 | 59 |
+| [166](http://127.0.0.1:4173/?debug=166&board=sluice-166) | 2 | 3 | 16 | 69 |
+| [168](http://127.0.0.1:4173/?debug=168&board=sluice-168) | 3 | 2 | 16 | 71 |
+| [170](http://127.0.0.1:4173/?debug=170&board=sluice-170) | 2 | 1 | 17 | 59 |
+| [173](http://127.0.0.1:4173/?debug=173&board=sluice-173) | 2 | 2 | 17 | 75 |
+| [175](http://127.0.0.1:4173/?debug=175&board=sluice-175) | 3 | 2 | 18 | 60 |
+| [177](http://127.0.0.1:4173/?debug=177&board=sluice-177) | 3 | 3 | 18 | 61 |
+| [180](http://127.0.0.1:4173/?debug=180&board=sluice-180) | 2 | 3 | 18 | 80 |
+
+Pour tester un transfert, vérifier que Mika s’arrête sur la roue, que le bras libéré devient praticable et qu’Annuler rétablit le côté précédent. Sur les bras asymétriques, la glace sous le bras court doit rester visible. Le solveur vérifie que bloquer l’eau dans son état initial rend chaque grille impossible, même si la roue garde son effet d’arrêt.
 
 ### Marées V6 · 25 grilles Rivière
 
@@ -55,7 +83,7 @@ Les rivières des niveaux 125, 128, 129, 131, 134, 137, 154, 157, 165 et 167 ont
 | I | 1–45 | Village, neige au 6, interrupteur au 11, deux circuits au 17, barrière fragile au 24, cartable au 30 et caisse au 36. |
 | II | 46–85 | Bus et tunnel de la forêt au 46, plaque au 55, tronc au 60, boulangerie au 65, champignon au 70, portillon au 75, premier café et double course au 80. |
 | III | 86–125 | Radeau au 86, toile au 94, trois étapes au 102, banquise au 106, courses ordonnées et première visite chez mamie au 110, clé au 114, renard au 118 et marée au 122. |
-| IV | 126–165 | Sens unique en ville au 126, circulation au 137, bassins au 141, écluse au 146, bibliothèque au 150, quatre étapes au 154, déviation au 157 et deux bus au 162. |
+| IV | 126–165 | Sens unique en ville au 126, circulation au 137, écluse au 141, levier en forêt au 146, bibliothèque au 150, quatre étapes au 154, déviation au 157 et deux bus au 162. |
 | V | 166–180 | Première classe au 166, jumeaux au 169, porte latérale au 174 et dernier trajet au 180. |
 
 Les 70 journées à une étape, 62 à deux, 38 à trois et 10 à quatre donnent **348 grilles principales**. La branche alternative du 162 et les 45 intérieurs portent le total à **394 grilles distinctes**. Les deux lignes du 162 ont le même minimum. Chaque journée rapporte jusqu’à trois cloches, soit 540 au total.
@@ -82,7 +110,7 @@ Les outils de création appliquent [ces déplacements](../v2/tools/pace-b.mjs) �
 
 Le village est présenté au niveau 1. Au 46, la première bulle vise le bus au village. La forêt au 46, la rivière au 86 et la ville au 126 sont annoncées à l’arrivée, avant le tunnel, le radeau ou le sens unique.
 
-Au 114, la clé du village ouvre le portail en forêt. Au 146, le levier en forêt équilibre les deux bassins de la rivière. Le bandeau indique ensuite quel passage est ouvert. Ces deux effets sont expliqués sur la grille d’arrivée.
+Au 114, la clé du village ouvre le portail en forêt. Au 146, le levier en forêt débloque la roue de l’écluse. Le bandeau indique ensuite quel passage est ouvert. Ces deux effets sont expliqués sur la grille d’arrivée.
 
 Les leçons d’une même journée sont mémorisées séparément par grille. Les anciennes journées déjà marquées comme vues restent silencieuses. **Revoir les tutoriels** dans les réglages permet de retrouver les nouvelles bulles.
 

@@ -28,6 +28,10 @@ export function review(board: Level) {
     if (board.tidalBank && tile === 'z' && i !== tiles.indexOf('z')) return []
     const y = Math.floor(i / board.rows.length),
       x = i % board.rows.length
+    const gate = board.sluice
+    const wall =
+      gate && x === gate.x && y > gate.y && y <= gate.y + Math.max(gate.leftHeight, gate.rightHeight)
+    if (wall && y !== gate.y + 1) return []
     const rows = [...board.rows]
     rows[y] = rows[y].slice(0, x) + '.' + rows[y].slice(x + 1)
     let variant: Level = { ...board, rows }
@@ -40,10 +44,17 @@ export function review(board: Level) {
         startBits: 0,
         rows: board.rows.map((line) => line.replaceAll('z', '.')),
       }
-    if (board.sluice && tile === 'Q')
+    if (wall) {
+      // The planks are one continuous gate, not individual obstacles.
+      for (let j = gate.y + 1; j <= gate.y + Math.max(gate.leftHeight, gate.rightHeight); j++)
+        rows[j] = rows[j].slice(0, x) + '.' + rows[j].slice(x + 1)
+    }
+    if (gate && tile === 'Q') {
+      const full = gate.riverOnRight ? 'V' : 'Q'
       variant.rows = board.rows.map((line) =>
-        line.replaceAll('Q', '#').replaceAll('V', '.').replace('q', '*'),
+        line.replace(/[QV]/g, (arm) => (arm === full ? '#' : '.')).replace('q', '*'),
       )
+    }
     const alternate = solve(variant)
     let effect = 'none'
     if (!alternate) effect = 'required'
@@ -54,7 +65,7 @@ export function review(board: Level) {
       if (options.optimalRoutes !== stats.optimalRoutes) effect = 'choice'
       else if (board.ferry && tile === '#' && options.reachable > stats.reachable) effect = 'detour'
       // A backstop can also make additional stops reachable at low tide.
-      else if (board.tidalBank && options.reachable !== stats.reachable) effect = 'reachability'
+      else if ((board.tidalBank || wall) && options.reachable !== stats.reachable) effect = 'reachability'
       // At the end of a bank snow can change the landing without changing the route.
       else if (board.tidalBank && tile === '*' && visited.has(i)) effect = 'snow-stop'
       else if ('KLE'.includes(tile) && visited.has(i)) effect = 'crossing'

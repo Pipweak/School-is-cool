@@ -1,5 +1,5 @@
 import { totalMoves, type Dir, type Level, type Move, type Settings, type State } from '../contracts'
-import { BITS, initial, pickupBit, simulateMove } from '../core'
+import { initial, pickupBit, simulateMove } from '../core'
 import { chapters } from '../levels/classicChapters'
 
 export type Save = {
@@ -184,7 +184,7 @@ export function replayTrip(level: Level, route: Dir[], branch?: Save['branch'], 
     // These two journeys have a compulsory action before boarding. Never
     // let a replay grant the key or the lock change without its pickup.
     if (
-      (level.next.rows.some((row) => row.includes('K')) || (level.next.startBits ?? 0) & BITS.water) &&
+      (level.next.rows.some((row) => row.includes('K')) || (level.id === 146 && level.next.sluice)) &&
       level.stage &&
       !(departure.bits & pickupBit('c'))
     )

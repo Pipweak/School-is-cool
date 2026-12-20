@@ -49,6 +49,25 @@ function setTide(level: Level) {
   level.startBits = 3 * BITS.tide
 }
 
+// The wheel sits above the separating wall. The arm next to the river starts full.
+function setSluice(level: Level) {
+  if (!level.ferry) return
+  const y = level.rows.findIndex((row) => row.includes('q'))
+  if (y < 0) return
+  const x = level.rows[y].indexOf('q')
+  const first = level.rows[y + 1]
+  const riverOnRight = first.indexOf('~') > x
+  level.sluice = {
+    x,
+    y,
+    riverOnRight,
+    width: x - first.indexOf('Q'),
+    leftHeight: level.rows.filter((row) => row.includes('Q')).length,
+    rightHeight: level.rows.filter((row) => row.includes('V')).length,
+  }
+  level.startBits = riverOnRight ? 0 : BITS.water
+}
+
 export const levels: Level[] = plan.map((trip, i) => {
   const id = i + 1
   const title = titleOf(id)
@@ -72,7 +91,7 @@ export const levels: Level[] = plan.map((trip, i) => {
       next,
       target: leg.moves,
       ordered: id === 110 && biome === 'village',
-      startBits: id === 146 && biome === 'river' ? BITS.water : 0,
+      startBits: 0,
     }
     const roomsHere = visit && interior ? { k: { ...interior, room: visit } } : j === 0 && errands[id]
     if (roomsHere) {
@@ -88,7 +107,7 @@ export const levels: Level[] = plan.map((trip, i) => {
         }
       }
     }
-    if (id === 146 && biome === 'river') level.sluice = { x: 6, y: 2, width: 2, height: 2 }
+    setSluice(level)
     setTide(level)
     if (id === 162 && !j) {
       level.alternate = { ...fork[0], id, title, biome: 'river', stage: 2, key: key + '-river' }
