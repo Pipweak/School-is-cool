@@ -2,7 +2,7 @@
 
 Ce suivi reprend les priorités du rapport initial sur `Tests-campagne-B.csv` et les décisions prises pendant les essais. Le fonctionnement déjà livré et les liens de test sont détaillés dans [CAMPAGNE-B.md](CAMPAGNE-B.md).
 
-**Prochaine décision** — Tester la [Ville du niveau 137](http://127.0.0.1:4173/?debug=137&board=road-137) et valider la [V5 en jeu](#pilote-routes) avant toute généralisation.
+**Prochaine vérification** — Tester les [32 nouvelles grilles de circulation](ROUTES-B.md), en particulier les retours sur un même passage et les croisements avec une déviation.
 
 ## P1 — Mécaniques fondamentales
 
@@ -11,7 +11,7 @@ La numérotation suit le rapport initial. Les marées et les écluses ont été 
 | Lot | Pilote | Travail et état |
 | --- | --- | --- |
 | 1. Rivières | 86 | Validé sur 71 grilles. Chenal continu, pontons, radeau animé, banquise fine et reflets. [PR #7](https://github.com/Pipweak/School-is-cool/pull/7) fusionnée. |
-| 2. Routes | 137 | **Prototype V5 intégré au 137.** Validation en jeu attendue. Les 32 autres grilles avec feu restent inchangées. |
+| 2. Routes | 137 | **V5 validée au 137 et étendue aux 32 autres grilles.** Minima conservés, deux passages obligatoires et reprise manuelle au vert. [Essais par niveau](ROUTES-B.md). |
 | 3. Marées | 122 | Validé sur 25 grilles. Cycle de trois glissades, dimensions variables, vagues progressives, déplacement pendant la transition et arrêt sur la dernière case sûre. PR #7 fusionnée. |
 | 4. Écluses | 141 prévu, 146 retenu | Validé sur 17 grilles. Roue activée par glissade, bras de 1 à 3 cases, transfert réversible et raccords avec la rivière. Introduction au 141. [PR #8](https://github.com/Pipweak/School-is-cool/pull/8) ouverte en brouillon au dernier suivi. |
 | 5. Bâtiments | 65 | À faire. Arrêter Mika à la façade, entrer, accomplir l’objectif intérieur et revenir à la façade. Attendre une nouvelle direction pour repartir. Reproduire également la sortie involontaire du 76. |
@@ -32,7 +32,7 @@ Les pistes ci-dessous restent à valider individuellement. Les décisions ultér
 | 114 | Réévaluer l’utilité de la clé et du portail, y compris leur éventuel retrait. | En pause sur décision de Vincent |
 | 118 | Animer le déplacement du renard jusqu’à la position précédente de Mika. | À proposer |
 | 146 | Le levier existant en forêt débloque la roue. Le transfert se commande sur la roue. | Traité avec les écluses. Pas de nouveau levier prévu. |
-| 157, 163 | Repenser la déviation jaune autour de la nouvelle route. Montrer quel passage ferme et lequel s’ouvre. | Après validation du 137. 14 grilles Ville utilisent une déviation. |
+| 157, 163 | Repenser la déviation jaune autour de la nouvelle route. Montrer quel passage ferme et lequel s’ouvre. | Les 14 déviations fonctionnent sur les nouvelles routes. Leur refonte visuelle reste à faire. |
 | 162 | Étudier la suppression du choix de bus au profit d’un trajet cohérent. | À décider avant de modifier les branches |
 | 169 | Présenter le second personnage comme un ami de Mika. Miko est un nom proposé. | À discuter |
 
@@ -77,7 +77,7 @@ Repères pour les tutoriels signalés comme absents ou difficiles à retrouver
 7. Mettre à jour le suivi, enregistrer les changements et publier les lots validés selon le mandat de Vincent. Distinguer validation, publication et fusion.
 
 <a id="pilote-routes"></a>
-## Au feu vert — Prototype V5 du niveau 137
+## Au feu vert — Pilote V5 validé au niveau 137
 
 La route traverse la sixième ligne de la [grille Ville](http://127.0.0.1:4173/?debug=137&board=road-137). Les deux passages sont obligatoires. La solution optimale traverse à droite vers le bas au sixième coup, puis à gauche vers l’école au quatorzième. La Forêt et la Rivière conservent leurs 14 glissades chacune.
 
@@ -86,4 +86,4 @@ La route traverse la sixième ligne de la [grille Ville](http://127.0.0.1:4173/?
 - **Circulation** — Deux secondes de rouge, trois secondes de vert et une seconde d’orange encore franchissable. Une traversée engagée retarde le départ des voitures. Le chronomètre de la journée continue.
 - **Contrôles** — Une seule solution optimale en 14 glissades, 35 positions accessibles sans impasse en incluant les arrêts au rouge, 42 glissades sur la journée. Les essais locaux en mode debug ne modifient pas la sauvegarde normale.
 
-Attendre le retour de Vincent avant de traiter les autres grilles et les déviations jaunes.
+Les [33 grilles de circulation](ROUTES-B.md) reprennent ces règles. Le chantier des déviations jaunes reste distinct.

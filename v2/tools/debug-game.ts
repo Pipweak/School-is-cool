@@ -9,8 +9,7 @@ export function debugSave(levels: Level[], params: URLSearchParams) {
   const board = params.get('board')
   // Keep the original shared preview link working after the campaign migration.
   let key = board === 'raft-86' && first.id === 86 ? first.next?.key : board
-  if (first.id === 137 && board === 'road-137')
-    key = [...stages(first)].find((level) => level.road !== undefined)?.key
+  if (board === 'road-' + first.id) key = [...stages(first)].find((level) => level.road !== undefined)?.key
   if (board === 'sluice-' + first.id) key = [...stages(first)].find((level) => level.sluice)?.key
   if (board === 'tide-' + first.id || (first.id === 122 && board === 'morning-122-1l1mjo8-1')) {
     key = [...stages(first)].find((level) => level.tidalBank)?.key
@@ -37,14 +36,19 @@ export function debugSave(levels: Level[], params: URLSearchParams) {
     }
     const replay = replayTrip(first, save.route, save.branch)
     if (replay?.level.key === key) {
-      // Both red-light previews use normal, undoable moves.
+      // Follow the actual route up to the first crossing, including library visits.
       const start = params.get('start')
-      if (first.id === 137 && replay.level.road !== undefined && (start === 'red' || start === 'approach')) {
+      if (
+        replay.level.road !== undefined &&
+        (start === 'red' || (first.id === 137 && start === 'approach'))
+      ) {
         let approach = replay.state
         for (const dir of solve(replay.level) ?? []) {
           const move = simulateMove(replay.level, approach, dir)
           if (move.path.some((step) => step.tile === 'L')) break
           save.route.push(dir)
+          const room = visitFor(replay.level, approach, move.state)
+          if (room) save.route.push(...(solve(room) ?? []))
           approach = move.state
         }
         if (start === 'approach') save.route.push('up')

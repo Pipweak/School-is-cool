@@ -102,7 +102,7 @@ Sept étapes ont changé de journée. Le tableau compare les minima en glissades
 | 170 → 171 | 42 → 77 | 59 → 60 | Rivière du 171 au 170 |
 | 178 → 179 | 47 → 82 | 65 → 64 | Rivière du 179 au 178 |
 
-Le 22 réutilise les deux circuits du 17. Les cafés des 98 et 144 ont chacun une solution différente des boulangeries des 65 et 77. Le 155 conserve le feu juste devant Mika sur le chemin optimal. Au 156, elle l’aborde à distance.
+Le 22 réutilise les deux circuits du 17. Les cafés des 98 et 144 ont chacun une solution différente des boulangeries des 65 et 77. Au 155, Mika aborde le deuxième passage depuis le trottoir. Au 156, elle rejoint le premier après quatre cases de glace.
 
 Les outils de création appliquent [ces déplacements](../v2/tools/pace-b.mjs) à la simulation du dashboard. Les données jouées sont les grilles enregistrées dans le dépôt. Les journées modifiées sont les 22, 98, 99, 108, 109, 115, 116, 144, 149, 150, 156, 157, 163, 170, 171, 178 et 179. Leurs anciens records sont archivés et une partie en cours sur un ancien tracé reprend au début de la journée.
 
@@ -126,9 +126,9 @@ Les leçons d’une même journée sont mémorisées séparément par grille. Le
 - Dans les huit écoles, l’arrivée en classe termine la journée. Le [166](http://127.0.0.1:4173/atlas.html?level=166) propose une première classe en cinq glissades.
 - Mika s’arrête à la façade avant la visite. À la sortie, elle termine automatiquement la même glissade, sans coup supplémentaire. Au 174, la leçon vise la porte dans la boulangerie et la glissade reprend dans l’autre rue. Le trajet, ses objets et ses mécanismes sont reconstitués depuis les commandes sauvegardées. Annuler reste limité à l’étape en cours. La pause permet de rejouer l’étape ou de reprendre toute la journée.
 - Un aller-retour sur un champignon ou un tronc qui rétablit exactement l’état initial est animé sans ajouter de coup ni d’action à annuler. Si la sortie du tronc est bloquée, Mika se tourne vers l’obstacle et reste sur le tronc.
-- Au 137 uniquement, la route de la troisième grille comporte deux passages. Le rouge termine la glissade au trottoir. Au vert, une nouvelle direction est nécessaire pour repartir. L’orange permet encore de traverser.
-- Sur les autres grilles, les feux suivent le temps de jeu. Le vert dure trois secondes, puis clignote une seconde. Le rouge dure deux secondes. Sur une trajectoire autorisée, Mika glisse jusqu’à la case précédant le feu rouge, puis repart automatiquement au vert dans la même direction. L’ensemble compte pour une glissade. Annuler ramène au départ de cette glissade. La pause suspend le cycle et la sauvegarde conserve l’attente.
-- Si Mika est déjà devant le feu rouge, la tentative est gratuite. Il faut redonner la direction au vert. Un trajet qui finirait sur le feu lui-même reste interdit, même au vert.
+- Les [33 grilles de circulation](ROUTES-B.md) comportent chacune deux passages obligatoires. Hors des bandes, Mika s’arrête au bord de la route.
+- Les feux synchronisés suivent le temps de jeu. Le rouge dure deux secondes, le vert trois secondes et l’orange une seconde. Le vert et l’orange permettent de traverser. Les voitures attendent la fin d’une traversée engagée.
+- Au rouge, Mika termine sa glissade au trottoir. Si elle y est déjà, la tentative est gratuite. Elle reste immobile au vert jusqu’à la prochaine direction, même après une sauvegarde. Les deux glissades s’annulent séparément. La pause suspend le cycle.
 - La marée alterne tous les trois coups. Le bandeau annonce le prochain retrait ou la prochaine remontée. Une glissade raccourcie compte pour un coup. Les refus ne consomment aucun coup et ne font pas avancer la marée.
 - Les jumeaux ne rencontrent ni voitures ni déviations. Le premier arrivé attend le second.
 

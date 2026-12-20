@@ -536,11 +536,20 @@ export function validate(level: Level): void {
   if (board.includes('F') && board.split('F').length !== 3) throw Error('Expected two raft landings')
   if (level.road !== undefined) {
     const y = level.road
+    const line = rows[y] ?? ''
+    const left = line.indexOf('L'),
+      right = line.lastIndexOf('L')
     if (
-      rows[y] !== '..L....L.' ||
       rows.length !== 9 ||
-      y !== 5 ||
-      [2, 7].some((x) => !'.G'.includes(rows[y - 1][x]) || rows[y + 1][x] !== '.')
+      y < 2 ||
+      y > 6 ||
+      !/^\.+L\.{2,}L\.+$/.test(line) ||
+      board.split('L').length !== 3 ||
+      [left, right].some(
+        (x) => !'.G'.includes(rows[y - 1][x]) || rows[y + 1][x] !== '.' || rows.some((row) => row[x] === 'k'),
+      ) ||
+      rows[y + 1][left + 1] !== '.' ||
+      rows[y - 1][right + 1] !== '.'
     ) {
       throw Error('Invalid road or blocked crosswalk')
     }

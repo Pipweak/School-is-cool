@@ -436,11 +436,11 @@ export function presentation(
       const t = effects() ? Math.min(1, (clock - carStart) / 130) : 1
       car(ctx, x, y, right, right ? t : 1 - t)
     }
-    if (level.road !== undefined) {
+    if (rink.street) {
       // Interpolate car positions between clock ticks, never the change of light.
       const phase = trafficMs % 6000
       const between = phase >= 4000 ? Math.min(clock - signalStamp, 100, 5999 - phase) : 0
-      streetTraffic(ctx, trafficMs + Math.max(0, between), settings.reduced)
+      streetTraffic(ctx, rink.street, trafficMs + Math.max(0, between), settings.reduced)
       if (waitingDir && !motion) waitingArrow(ctx, player, waitingDir, effects() ? clock : 0)
     } else for (const { x, y } of rink.crossings) crossing(ctx, x, y, trafficMs, settings.reduced)
     const d = motion ? distance(motion) : 0

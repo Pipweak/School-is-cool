@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { levels, stages } from '../src/levels'
 import { analyze, initial, simulateMove, solve, validate } from '../src/core'
-import type { Level } from '../src/contracts'
+import type { Level, State } from '../src/contracts'
 import { lessonFor } from '../src/app/lessons'
 
 export { stages }
@@ -80,6 +80,47 @@ export function review(board: Level) {
     return [{ tile, x: x + 1, y: y + 1, without: alternate?.length, effect }]
   })
   return { stats, removal, moves }
+}
+
+// A red light adds a possible stop, never a command that the player must time
+// precisely to finish. Explore both endpoints and check all resulting positions.
+export function reviewRoad(level: Level) {
+  const start = initial(level)
+  const queue = [{ state: start, depth: 0, ways: 1 }]
+  const key = (state: State) => state.bits * 81 + state.y * 9 + state.x
+  const seen = new Map([[key(start), queue[0]]])
+  let minimum = Infinity,
+    routes = 0,
+    losing = 0
+  for (const node of queue) {
+    if (node.state.won) {
+      minimum = Math.min(minimum, node.depth)
+      if (node.depth === minimum) routes += node.ways
+      continue
+    }
+    if (!solve(level, node.state)) losing++
+    const add = (state: State) => {
+      const prev = seen.get(key(state))
+      if (prev) {
+        if (prev.depth === node.depth + 1) prev.ways += node.ways
+        return
+      }
+      const child = { state, depth: node.depth + 1, ways: node.ways }
+      seen.set(key(state), child)
+      queue.push(child)
+    }
+    for (const dir of ['up', 'right', 'down', 'left'] as const) {
+      const move = simulateMove(level, node.state, dir)
+      if (!move.accepted) continue
+      add(move.state)
+      const light = move.path.findIndex((step) => step.tile === 'L')
+      if (light > 0) {
+        const { x, y, bits } = move.path[light - 1]
+        add({ ...node.state, x, y, bits })
+      }
+    }
+  }
+  return { minimum, routes, losing, positions: seen.size }
 }
 
 export function audit() {

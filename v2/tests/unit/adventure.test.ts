@@ -34,16 +34,24 @@ function play(id: number, run: Save = { ...fresh(), started: true, id, seen: [id
   const game = session(levels, run, ports)
   const { dispatch, model } = game
   dispatch('continue')
+  function optimalSlide() {
+    if (model.roadMs !== undefined && model.roadMs % 6000 >= 4000) {
+      now += 6000 - (model.roadMs % 6000)
+      game.tick()
+    }
+    dispatch(solve(model.level, model.state)![0])
+  }
   function advanceUntil(stop: (l: Level) => boolean) {
     for (let i = 0; i < 95 && !stop(model.level); i++) {
       expect(model.screen).toBe('play')
-      dispatch(solve(model.level, model.state)![0])
+      optimalSlide()
     }
     expect(stop(model.level)).toBe(true)
   }
   return {
     ...game,
     advanceUntil,
+    optimalSlide,
     run,
     ports,
     clock: (ms: number) => {
@@ -62,14 +70,17 @@ test('no morning doubles the preceding minimum while adding at least fifteen sli
 })
 
 const sluiceDays = levels.filter((day) => [...stages(day)].some((level) => level.sluice)).map((day) => day.id)
-test.each([22, 98, 99, 108, 109, 115, 116, 144, 150, 156, 157, 163, 171, 178, 179, ...sluiceDays])(
+const roadDays = levels
+  .filter((day) => [...stages(day)].some((l) => l.road !== undefined))
+  .map((day) => day.id)
+test.each([...new Set([22, 98, 99, 108, 109, 115, 116, 171, 178, 179, ...sluiceDays, ...roadDays])])(
   'rebalanced day %i can still earn all three bells',
   (id) => {
-    const { model, dispatch, run } = play(id)
+    const { model, optimalSlide, run } = play(id)
     const minimum = totalMoves(model.journey)
     for (let i = 0; i < minimum; i++) {
       expect(model.screen).toBe('play')
-      dispatch(solve(model.level, model.state)![0])
+      optimalSlide()
     }
     expect(model.screen).toBe('result')
     expect(run.best[id]).toBe(minimum)
@@ -136,6 +147,7 @@ test.each([65, 98, 140, 150, 159, 174, 176])(
     game.advanceUntil((l) => !!l.interiors)
     const { model, dispatch, ports } = game
     const street = model.level
+    if (street.road !== undefined) game.clock(2000)
     for (const dir of solve(street)!) {
       const full = simulateMove(street, model.state, dir)
       const door = full.path.findIndex((s) => s.tile === 'k')
@@ -429,10 +441,9 @@ test('the route choice survives a restart of the second board only', () => {
   expect(model.level).toBe(model.journey.next)
 })
 
-test('day 137 alone uses the road, with two required crossings and one shortest path', () => {
-  const boards = levels.flatMap((day) => [...stages(day)])
+test('day 137 uses the road, with two required crossings and one shortest path', () => {
   const city = levels[136].next!.next!
-  expect(boards.filter((level) => level.road !== undefined)).toEqual([city])
+  expect(city.road).toBe(5)
   const { stats, removal } = review(city)
   expect(stats).toMatchObject({ optimal: 14, optimalRoutes: 1, losing: 0 })
   expect(removal.some((item) => item.effect === 'none')).toBe(false)
@@ -606,54 +617,44 @@ test('day 137 replays a northbound stop only when the crossing is ahead', () => 
   expect(model.state).toMatchObject({ x: 7, y: 0 })
 })
 
-test('day 156 still resumes automatically when the light turns green', () => {
-  const game = play(156)
-  game.advanceUntil((l) => l.biome === 'city')
-  const { model, dispatch, clock } = game
-  for (const dir of solve(model.level)!) {
-    const move = simulateMove(model.level, model.state, dir)
-    if (move.path.findIndex((step) => step.tile === 'L') > 0) {
-      clock(4500)
-      dispatch(dir)
-      expect(model.warning).toBe('waitingGreen')
-      clock(6000)
-      expect(model.state).toEqual(move.state)
-      return
-    }
-    dispatch(dir)
-  }
-  throw Error('Missing approach from a distance')
+test.each(roadDays)('road day %i waits for a fresh input after red, including after reload', (id) => {
+  const run = debugSave(levels, new URLSearchParams('debug=' + id + '&board=road-' + id + '&start=red'))
+  const game = play(id, run)
+  const { model, dispatch } = game
+  if (model.screen === 'tutorial') dispatch('advance')
+  expect(model.level.road).toBeDefined()
+  const dir = solve(model.level, model.state)![0]
+  const move = simulateMove(model.level, model.state, dir)
+  const light = move.path.findIndex((step) => step.tile === 'L')
+  expect(light).toBeGreaterThanOrEqual(0)
+  const count = model.moves
+  dispatch(dir)
+  expect(model.warning).toBe('redLight')
+  expect(model.busy).toBe(false)
+  expect(model.moves).toBe(count + Number(light > 0))
+  const stopped = model.state
+  dispatch(dir)
+  expect(model.state).toEqual(stopped)
+  expect(run.waiting).toBeUndefined()
+  const resumed = play(id, structuredClone(run))
+  resumed.clock(2000)
+  expect(resumed.model.state).toEqual(stopped)
+  expect(resumed.model.moves).toBe(model.moves)
+  resumed.dispatch(dir)
+  expect(resumed.model.moves).toBe(model.moves + 1)
+  if (!move.state.won) expect(resumed.model.state).toEqual(move.state)
 })
 
-test('already adjacent to red, a blocked attempt is free and does not auto-start', () => {
-  const game = play(155)
-  game.advanceUntil((l) => l.biome === 'city')
-  const { model, dispatch, clock } = game
-  for (const d of solve(model.level)!) {
-    if (simulateMove(model.level, model.state, d).path[0]?.tile !== 'L') {
-      dispatch(d)
-      continue
-    }
-    const count = model.moves
-    clock(4500)
-    dispatch(d)
-    expect(model.warning).toBe('redLight')
-    clock(6000)
-    expect(model.warning).toBeUndefined()
-    expect(model.moves).toBe(count)
-    dispatch(d)
-    expect(model.moves).toBe(count + 1)
-    return
-  }
-  throw Error('No adjacent crossing')
-})
-
-test('stopping on a crossing is explained even at green', () => {
+test('day 141 stops at the curb outside the stripes even on green', () => {
   const game = play(141)
   game.advanceUntil((l) => l.biome === 'city')
-  game.dispatch('right')
-  expect(game.model.warning).toBe('lightStop')
-  expect(game.model.legMoves).toBe(0)
+  game.clock(2000)
+  game.dispatch('down')
+  const before = game.model.state
+  game.dispatch('down')
+  expect(game.model.warning).toBe('useCrosswalk')
+  expect(game.model.state).toEqual(before)
+  expect(game.model.legMoves).toBe(1)
 })
 
 test('day 154 advances to the edge before a three-tile flood and undo restores the tide', () => {
