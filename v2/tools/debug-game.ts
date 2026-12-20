@@ -9,6 +9,7 @@ export function debugSave(levels: Level[], params: URLSearchParams) {
   const board = params.get('board')
   // Keep the original shared preview link working after the campaign migration.
   let key = board === 'raft-86' && first.id === 86 ? first.next?.key : board
+  if (board === 'sluice-146' && first.id === 146) key = first.next?.key
   if (board === 'tide-' + first.id || (first.id === 122 && board === 'morning-122-1l1mjo8-1')) {
     key = [...stages(first)].find((level) => level.tidalBank)?.key
   }

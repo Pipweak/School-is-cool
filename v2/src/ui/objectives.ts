@@ -77,7 +77,7 @@ export function objectives(m: Pick<Model, 'level' | 'state' | 'journey' | 'setti
   }
   if (level.id === 146 && level.biome === 'river') {
     const depth = basinDepth(state.bits)
-    label = t(depth === 1 ? 'poolsLevel' : depth === 0 ? 'pinkOpen' : 'yellowOpen')
+    label = t(depth === 1 ? 'rightBank' : 'leftBank')
     objectives.push(badge(146, label, true))
   }
   if (state.twin !== undefined) {

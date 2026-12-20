@@ -3,6 +3,7 @@ import { board } from '../art/landscape'
 import { hearth } from '../art/bakery'
 import { mikaAtlas } from '../art/mika'
 import { timberRaft } from '../art/ferry'
+import { drawSluice } from '../art/sluice'
 import { tideSign } from '../art/tidalBank'
 import { car, crossing } from '../art/transit'
 import { fox } from '../art/landmarks'
@@ -71,6 +72,7 @@ export function presentation(
   let hint: { strength: number; dir: Dir; move: Move } | undefined
   let dir: Dir = 'down'
   let action: 'idle' | 'bump' | 'stop' | 'win' | 'hint' | 'slide' = 'idle'
+  let transferStart = -Infinity
   let clock = 0
   let elapsed = 0
   let sincePaint = 0
@@ -126,6 +128,7 @@ export function presentation(
         dir = run.move.blockedTurn ?? interpolate(run.from, run.move, progress).dir
       if (run.move.entrance && !settings.reduced) paint()
       if (changesShore(run)) shore = { bits: run.from.bits, progress: 0 }
+      if (level.sluice && run.move.path.at(-1)?.tile === 'q') transferStart = clock
       player = run.move.state
       if (rink.shore) warnings = tideWarnings(level, player)
       carStart = clock
@@ -399,6 +402,18 @@ export function presentation(
     const entrance = motion?.move.entrance
     ctx.drawImage(rink.background(entrance ? bits & ~pickupBit(entrance) : bits), 0, 0)
     rink.current?.(ctx, effects() ? clock : 0)
+    if (level.sluice) {
+      // Catch up with rapid inputs before Mika enters the newly exposed ice.
+      if (motion?.move.accepted && motion.move.path.some((step) => 'QV'.includes(step.tile)))
+        transferStart = -Infinity
+      drawSluice(
+        ctx,
+        level.sluice,
+        player.bits,
+        effects() ? clock : 0,
+        effects() ? clock - transferStart : Infinity,
+      )
+    }
     if (rink.shore) {
       let progress = shore?.progress ?? 0
       if (!shore && motion?.move.accepted && effects() && !changesShore(motion)) {
@@ -463,6 +478,7 @@ export function presentation(
       pickups.length = 0
       motion = undefined
       shore = undefined
+      transferStart = -Infinity
       hint = undefined
       if (level !== next) {
         level = next

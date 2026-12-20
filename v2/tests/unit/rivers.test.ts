@@ -138,3 +138,26 @@ it('keeps the introduction and boarding lesson separate across a reload', () => 
     vi.unstubAllGlobals()
   }
 })
+
+it('keeps the V4 sluice exclusive to 146 and requires a transfer before boarding', () => {
+  const level = levels[145].next!
+  expect(rivers.filter((r) => r.sluice)).toEqual([level])
+  validate(level)
+  const { stats, removal } = review(level)
+  expect(stats).toMatchObject({ optimal: 15, optimalRoutes: 1, losing: 0, unused: [] })
+  expect(removal.find((t) => t.tile === 'Q')?.effect).toBe('required')
+  expect(removal.some((t) => t.effect === 'none')).toBe(false)
+  const save = debugSave(levels, new URLSearchParams('debug=146&board=sluice-146'))
+  expect(replayTrip(levels[145], save.route, save.branch)?.level).toBe(level)
+  const start = { ...initial(level), x: 8, y: 2 }
+  const first = simulateMove(level, start, 'left')
+  expect(first.path.map((p) => p.tile)).toEqual(['.', 'q'])
+  expect(first.state.bits & BITS.water).toBe(0)
+  expect(simulateMove(level, first.state, 'down').accepted).toBe(false)
+  const left = simulateMove(level, first.state, 'left').state
+  expect(simulateMove(level, left, 'down').path[0].tile).toBe('Q')
+  const back = simulateMove(level, left, 'right').state
+  expect(back.bits & BITS.water).toBeTruthy()
+  expect(simulateMove(level, { ...back, x: 5 }, 'down').accepted).toBe(false)
+  expect(simulateMove(level, { ...back, x: 8 }, 'down').path[0].tile).toBe('V')
+})

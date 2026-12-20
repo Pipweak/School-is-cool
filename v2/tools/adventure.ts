@@ -22,6 +22,8 @@ export function review(board: Level) {
     // The continuous waterway is terrain, checked by validate. Test the two
     // docks as one crossing by leaving the river in place without the boat.
     if (board.ferry && (tile === '~' || (tile === 'F' && i !== tiles.indexOf('F')))) return []
+    // Freeze both arms in their starting state, retaining the wheel stop.
+    if (board.sluice && /[QV]/.test(tile) && i !== tiles.indexOf('Q')) return []
     // The entire bank floods together. Test permanent ice in its place.
     if (board.tidalBank && tile === 'z' && i !== tiles.indexOf('z')) return []
     const y = Math.floor(i / board.rows.length),
@@ -38,6 +40,10 @@ export function review(board: Level) {
         startBits: 0,
         rows: board.rows.map((line) => line.replaceAll('z', '.')),
       }
+    if (board.sluice && tile === 'Q')
+      variant.rows = board.rows.map((line) =>
+        line.replaceAll('Q', '#').replaceAll('V', '.').replace('q', '*'),
+      )
     const alternate = solve(variant)
     let effect = 'none'
     if (!alternate) effect = 'required'

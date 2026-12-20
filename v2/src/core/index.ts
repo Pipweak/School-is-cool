@@ -236,7 +236,7 @@ function glide(
       break
     }
     if (tile === 'Q' && basinDepth(bits) !== 0) break
-    if (tile === 'V' && basinDepth(bits) !== 2) break
+    if (tile === 'V' && basinDepth(bits) !== (level.sluice ? 1 : 2)) break
     if (tile === (bits & BITS.diverted ? 'J' : 'H')) break
     if (tile === 'o' && state.fox === (id === board.first ? board.last : board.first)) break
     if (tile === 'I' || tile === 'f' || tile === 'X' || tile === '!') tile = '.'
@@ -253,7 +253,10 @@ function glide(
     bits &= ~BITS.web
     if (tile === '|') bits ^= BITS.horizontal
     if (tile === 'd') bits ^= BITS.diverted
-    if (tile === 'q') bits += (basinDepth(bits) === 2 ? -2 : 1) * BITS.water
+    if (tile === 'q' && level.sluice) {
+      bits ^= BITS.water
+      limit = 0
+    } else if (tile === 'q') bits += (basinDepth(bits) === 2 ? -2 : 1) * BITS.water
     if (tile === 'w') bits |= BITS.web
     const plate = switches[tile as keyof typeof switches]
     if (plate && !pressed.has(id)) {

@@ -358,10 +358,10 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     river: [
       tip(
         'q',
-        'Les bassins sont à niveau',
-        'The pools are level',
-        'Le levier a mis les deux bassins au même niveau. Passe sur la roue rouge pour vider un côté et ouvrir le passage.',
-        'The lever levelled the pools. Slide over the red wheel to drain one side and open a path.',
+        'L’écluse',
+        'The lock',
+        'Mika reconnaît la roue rouge du barrage. Glisse dessus pour envoyer l’eau de l’autre côté.',
+        'Mika recognizes the red wheel at the dam. Slide onto it to send the water to the other side.',
       ),
     ],
     forest: [
@@ -369,8 +369,8 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
         'c',
         'Le levier de l’écluse',
         'The lock lever',
-        'L’eau est trop haute sur une rive. Avant le bus, passe sur ce levier pour équilibrer les deux bassins.',
-        'The water is too high on one bank. Slide over this lever before boarding to balance the two pools.',
+        'Avant de prendre le bus, passe sur le levier pour débloquer la roue de l’écluse.',
+        'Slide over the lever before boarding the bus to unlock the wheel at the dam.',
       ),
     ],
   },

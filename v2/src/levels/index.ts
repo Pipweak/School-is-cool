@@ -88,6 +88,7 @@ export const levels: Level[] = plan.map((trip, i) => {
         }
       }
     }
+    if (id === 146 && biome === 'river') level.sluice = { x: 6, y: 2, width: 2, height: 2 }
     setTide(level)
     if (id === 162 && !j) {
       level.alternate = { ...fork[0], id, title, biome: 'river', stage: 2, key: key + '-river' }

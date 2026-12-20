@@ -8,6 +8,7 @@ export function trafficLight(elapsedMs: number) {
 }
 // . ice # rock S spawn G goal * snow ^>v< wind a,b switches A,B gates. Bits set = open.
 export interface Level {
+  sluice?: { x: number; y: number; width: number; height: number }
   id: number
   // Stable across insertions. Only standalone solver fixtures may omit this.
   key?: string
