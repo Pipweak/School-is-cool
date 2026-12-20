@@ -107,7 +107,7 @@ function validatedProgress(
   return completed
 }
 
-// Classroom visits finish the trip. Other shops resume the outdoor slide.
+// Classroom visits finish the trip. Other shops return to the street.
 export function visitFor(level: Level, before: State, after: State) {
   if (!level.interiors) return
   const gained = after.bits & ~before.bits

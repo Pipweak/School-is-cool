@@ -36,6 +36,8 @@ export interface Level {
   startBits?: number
   // Outdoor mission tile → playable interior. School opens at G after the bag pickup.
   interiors?: Record<string, Level & { room: Room }>
+  // Visiting a shop ends the outdoor glide on its own square.
+  stopAtDoor?: boolean
   room?: Room
   stage?: number
   alternate?: Level
@@ -147,7 +149,7 @@ export type Action = Command | { level: number } | { settings: Partial<Settings>
 export type Dispatch = (action: Action) => void
 export interface SceneView {
   clock?(elapsedMs: number, waiting?: Dir): void
-  transfer?(level: Level, state: State, settings: Settings, done: () => void): void
+  transfer?(level: Level, state: State, settings: Settings, done: () => void, irisFrom?: Pos): void
   show(level: Level, state: State, settings: Settings): void
   slide(move: Move, dir: Dir, onStep: (s: Step) => void, done: () => void): void
   hint(strength: number, dir?: Dir, move?: Move): void

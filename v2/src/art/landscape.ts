@@ -409,8 +409,15 @@ export function board(level: Level) {
             if (number >= 0) orderBadge(dynamic, x, y, number)
           } else {
             const { box, sprite } = painter(dynamic)
-            box(p.forest, x - 5, y - 5, 11, 11, 3)
-            sprite(['......ww', '.....ww.', 'ww..ww..', '.wwww...', '..ww....'], { w: p.jade }, x - 4, y - 2)
+            if (level.stopAtDoor) storefront(dynamic, x, y, visit)
+            const offset = level.stopAtDoor ? 7 : 0
+            box(p.forest, x + offset - 5, y - offset - 5, 11, 11, 3)
+            sprite(
+              ['......ww', '.....ww.', 'ww..ww..', '.wwww...', '..ww....'],
+              { w: p.jade },
+              x + offset - 4,
+              y - offset - 2,
+            )
           }
         } else if (symbol === 'c' && [114, 146].includes(level.id)) {
           if (!(bits & pickupBit('c'))) mission(dynamic, x, y, level.id)

@@ -171,7 +171,10 @@ test.each([65, 98, 140, 150, 159, 174, 176])(
       const exit = door + (id === 174 ? 1 : 0)
       const { x, y } = full.path[exit]
       expect(show.mock.calls[0][1]).toMatchObject({ x, y })
-      expect(slides.mock.calls.at(-1)![0].path).toEqual(full.path.slice(exit + 1))
+      if (id === 65) {
+        expect(full.path).toHaveLength(door + 1)
+        expect(slides).toHaveBeenCalledTimes(steps.length)
+      } else expect(slides.mock.calls.at(-1)![0].path).toEqual(full.path.slice(exit + 1))
       expect(resumed.model.moves).toBe(start + steps.length)
       expect(resumed.model.level).toBe(full.state.won ? street.next : street)
       if (!full.state.won) expect(resumed.model.state).toEqual(full.state)
@@ -369,6 +372,67 @@ test.each([65, 174])('pickup and opened door survive reload and can be undone on
   expect(resumed.model.state).toEqual(game.model.state)
   left.forEach(resumed.dispatch)
   expect(resumed.model.level).toBe(levels[id - 1])
+})
+
+test('day 65 stops at the bakery in both directions and waits for a new command', () => {
+  const level = levels[64]
+  expect(levels.flatMap((l) => [...stages(l)]).filter((l) => l.stopAtDoor)).toEqual([level])
+  const { stats, removal } = review(level)
+  expect(stats).toMatchObject({ optimal: 13, optimalRoutes: 1, losing: 0, unused: [] })
+  expect(removal.filter((r) => r.effect === 'none')).toEqual([])
+  expect(totalMoves(level)).toBe(21)
+  const run = debugSave(levels, new URLSearchParams('debug=65&start=entry'))
+  const game = play(65, run)
+  const { model, dispatch, ports } = game
+  let finish = () => {}
+  const door = { x: 6, y: 3 }
+  const mat = { x: 3, y: 4 }
+  ports.view.transfer = (next, state, _settings, done, from) => {
+    expect(from).toMatchObject(next.room ? door : mat)
+    expect(state).toMatchObject(next.room ? mat : door)
+    finish = done
+  }
+  expect(model.moves).toBe(8)
+  dispatch('right')
+  expect(model.transferring).toBe(true)
+  dispatch('up')
+  finish()
+  expect(model.moves).toBe(9)
+  expect(model.level.room).toBe('bakery')
+  const indoors = solve(model.level)!
+  indoors.slice(0, -1).forEach(dispatch)
+  expect(run.route).toEqual(debugSave(levels, new URLSearchParams('debug=65&start=exit')).route)
+  dispatch('down')
+  expect(model.transferring).toBe(true)
+  dispatch('right')
+  finish()
+  game.clock(3000)
+  expect(model.state).toMatchObject(door)
+  expect(model.moves).toBe(17)
+  const resumed = play(65, structuredClone(run))
+  expect(resumed.model.state).toEqual(model.state)
+  resumed.dispatch('hint')
+  expect(resumed.model.hintDir).toBe('right')
+  resumed.dispatch('right')
+  expect(resumed.model.moves).toBe(18)
+  resumed.dispatch('undo')
+  expect(resumed.model.state).toEqual(model.state)
+  solve(level, model.state)!.forEach(resumed.dispatch)
+  expect(resumed.model.screen).toBe('result')
+  expect(resumed.run.best[65]).toBe(21)
+})
+
+test('day 65 keeps the same doorway with reduced motion', () => {
+  const run = debugSave(levels, new URLSearchParams('debug=65&start=exit'))
+  run.settings.reduced = true
+  const game = play(65, run)
+  const transfer = vi.fn()
+  game.ports.view.transfer = transfer
+  game.dispatch('down')
+  expect(transfer).not.toHaveBeenCalled()
+  expect(game.model.state).toMatchObject({ x: 6, y: 3 })
+  expect(game.model.busy).toBe(false)
+  expect(game.model.moves).toBe(17)
 })
 
 test('undoing an interrupted entrance does not erase the previous glide', () => {

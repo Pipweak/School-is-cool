@@ -280,6 +280,10 @@ function glide(
         bits |= item
         // One command can open only one room, even on a route crossing two doors.
         visiting = !!level.interiors?.[tile]
+        if (visiting && level.stopAtDoor) {
+          path.push({ x, y, bits, tile })
+          break
+        }
         leaveShop = tile === 'k' && board.exit >= 0
         redirects.clear()
       }

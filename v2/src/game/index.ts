@@ -1,7 +1,42 @@
 import Phaser from 'phaser'
-import type { SceneView } from '../contracts'
+import type { Pos, SceneView } from '../contracts'
 import { rim, tile } from '../art/pixels'
 import { presentation } from './presentation'
+
+// The two canvases can have different grid sizes and different CSS zooms.
+// Anchor each half of the iris to Mika on its own canvas.
+function doorIris(host: HTMLElement, old: HTMLCanvasElement, live: HTMLCanvasElement, from: Pos, to: Pos) {
+  const shade = document.createElement('div')
+  const side = Math.max(old.clientWidth, live.clientWidth) + 'px'
+  Object.assign(shade.style, {
+    position: 'absolute',
+    width: side,
+    height: side,
+    background: '#182443',
+    zIndex: '-1',
+    pointerEvents: 'none',
+  })
+  host.prepend(shade)
+  const timing = { duration: 940, fill: 'both' as const }
+  const mask = (canvas: HTMLCanvasElement, pos: Pos, radius: number, offset: number) => {
+    const at = (cell: number) => ((rim + (cell + 0.5) * tile) / canvas.width) * 100 + '%'
+    return { clipPath: `circle(${radius}% at ${at(pos.x)} ${at(pos.y)})`, offset, easing: 'ease-in-out' }
+  }
+  const dark = shade.animate(
+    [{ opacity: 0 }, { opacity: 1, offset: 0.24 }, { opacity: 1, offset: 0.76 }, { opacity: 0 }],
+    timing,
+  )
+  const exit = old.animate([mask(old, from, 145, 0), mask(old, from, 0, 0.46), mask(old, from, 0, 1)], timing)
+  const entry = live.animate([mask(live, to, 0, 0), mask(live, to, 0, 0.54), mask(live, to, 145, 1)], timing)
+  return {
+    entry,
+    cleanup: () => {
+      exit.cancel()
+      dark.cancel()
+      shade.remove()
+    },
+  }
+}
 
 /** One Phaser instance and one reusable canvas texture, even after a restart.
  * The playable surface changes size only when the next puzzle has a new grid.
@@ -51,7 +86,7 @@ export function createScene(host: HTMLElement): Promise<SceneView> {
             cancelTrip?.()
             stage.show(level, state, settings)
           },
-          transfer(level, state, settings, ready) {
+          transfer(level, state, settings, ready, irisFrom) {
             // Snapshot the painted texture, not the DOM at the end of the
             // frame (Phaser will already have presented the second rink).
             const live = game.canvas
@@ -66,12 +101,14 @@ export function createScene(host: HTMLElement): Promise<SceneView> {
             const distance = host.clientWidth
             const timing = { duration: 690, easing: 'cubic-bezier(.58,0,.22,1)', fill: 'both' as const }
             const slide = (x: number) => ({ transform: 'translateX(' + x + 'px)' })
-            const exit = old.animate([slide(0), slide(-distance)], timing)
-            const entry = live.animate([slide(distance), slide(0)], timing)
+            const iris = irisFrom && doorIris(host, old, live, irisFrom, state)
+            const exit = !iris && old.animate([slide(0), slide(-distance)], timing)
+            const entry = iris?.entry ?? live.animate([slide(distance), slide(0)], timing)
             cancelTrip = () => {
               cancelTrip = undefined
               entry.onfinish = null
-              exit.cancel()
+              if (exit) exit.cancel()
+              iris?.cleanup()
               entry.cancel()
               old.remove()
             }

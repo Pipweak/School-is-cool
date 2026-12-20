@@ -21,7 +21,9 @@ function badge(name: Room | 'bus' | 'S' | 'E' | 'locker' | number, label: string
   return `<span class="token${done ? ' collected' : ''}" title="${label}" aria-label="${label}${done ? ' ✓' : ''}" role="img"><img src="${sprites.get(k)}" alt="">${done ? icon('check') : ''}</span>`
 }
 
-export function objectives(m: Pick<Model, 'level' | 'state' | 'journey' | 'settings' | 'transferring'>) {
+export function objectives(
+  m: Pick<Model, 'level' | 'state' | 'journey' | 'settings' | 'transferring'> & { busy?: boolean },
+) {
   const { level, state, journey } = m
   const { t, local } = copy(m.settings.lang)
   const items = requiredItems(level)
@@ -84,7 +86,10 @@ export function objectives(m: Pick<Model, 'level' | 'state' | 'journey' | 'setti
     const arrived = Number(state.twin < 0) + Number(level.rows[state.y][state.x] === 'G')
     objectives.push(`<span class="twins">${t('twins')} ${arrived}/2</span>`)
   }
-  if (m.transferring) return route + ' ' + t(level.room ? 'indoors' : 'ride')
+  if (m.transferring)
+    return route + ' ' + t(level.room ? 'indoors' : level.stopAtDoor ? 'backOutside' : 'ride')
+  if (level.stopAtDoor && !m.busy && level.rows[state.y][state.x] === 'k' && state.bits & items)
+    label = t('nextGlide')
   if (!route && !objectives.length) return ''
   const target = level.room ? '' : icon(destinationIcon) + ' ' + destination
   const path = objectives.join(level.ordered ? ' → ' : '')

@@ -191,9 +191,10 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     navigate('result')
     sound('win')
   }
-  function changeBoard(ready: () => void) {
+  function changeBoard(ready: () => void, irisFrom?: State) {
     updateSignal()
-    if (view.transfer && !run.settings.reduced) view.transfer(model.level, model.state, run.settings, ready)
+    if (view.transfer && !run.settings.reduced)
+      view.transfer(model.level, model.state, run.settings, ready, irisFrom)
     else {
       view.show(model.level, model.state, run.settings)
       ready()
@@ -245,6 +246,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     }
     run.route.push(dir)
     pending = undefined
+    const irisFrom = transition === 'visit' && model.journey.stopAtDoor ? model.state : undefined
     history = next.history
     checkpoint = next.checkpoint
     model.legMoves = 0
@@ -268,7 +270,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
       draw()
     }
     if (transition === 'resumed') ready()
-    else changeBoard(ready)
+    else changeBoard(ready, irisFrom)
   }
   function step(s: Step) {
     if ('abpr|dq'.includes(s.tile)) sound('switch')

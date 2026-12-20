@@ -2,7 +2,7 @@
 
 Ce suivi reprend les priorités du rapport initial sur `Tests-campagne-B.csv` et les décisions prises pendant les essais. Le fonctionnement déjà livré et les liens de test sont détaillés dans [CAMPAGNE-B.md](CAMPAGNE-B.md).
 
-**Prochain lot P1** — Revoir les entrées et sorties des bâtiments au niveau 65 et reproduire la sortie involontaire du 76.
+**À tester** — Boulangerie du niveau 65, [entrée](http://127.0.0.1:4173/?debug=65&start=entry) et [sortie](http://127.0.0.1:4173/?debug=65&start=exit). Attendre la validation du prototype avant de modifier les autres bâtiments.
 
 ## P1 — Mécaniques fondamentales
 
@@ -14,7 +14,7 @@ La numérotation suit le rapport initial. Les marées et les écluses ont été 
 | 2. Routes | 137 | **Cinq configurations validées sur 33 grilles.** Minima conservés, deux passages obligatoires par rue et reprise manuelle au vert. [Essais par niveau](ROUTES-B.md). |
 | 3. Marées | 122 | Validé sur 25 grilles. Cycle de trois glissades, dimensions variables, vagues progressives, déplacement pendant la transition et arrêt sur la dernière case sûre. PR #7 fusionnée. |
 | 4. Écluses | 141 prévu, 146 retenu | Validé sur 17 grilles. Roue activée par glissade, bras de 1 à 3 cases, transfert réversible et raccords avec la rivière. Introduction au 141. [PR #8](https://github.com/Pipweak/School-is-cool/pull/8) ouverte en brouillon au dernier suivi. |
-| 5. Bâtiments | 65 | À faire. Arrêter Mika à la façade, entrer, accomplir l’objectif intérieur et revenir à la façade. Attendre une nouvelle direction pour repartir. Reproduire également la sortie involontaire du 76. |
+| 5. Bâtiments | 65 | Prototype au 65 uniquement. Fondu circulaire dans les deux sens, arrêt à la façade et reprise manuelle. Le signalement du 76 reste à identifier. Sa grille actuelle ne contient aucun bâtiment à visiter. |
 | 6. Impasses | 75 | À faire. Reconcevoir les départs à gauche et à droite, conserver le minimum de 11 glissades. Après validation, réexaminer les 47 grilles signalées dans l’audit initial. Recompter les grilles encore concernées après les refontes. |
 | 7. Cartable | 30 | À faire après les bâtiments. Créer l’intérieur de la maison de Mika, récupérer le cartable et ressortir. |
 

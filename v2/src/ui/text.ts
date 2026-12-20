@@ -45,6 +45,8 @@ const lexicon = {
   book: ['Rends le livre', 'Return the book'],
   twins: ['Jumeaux', 'Twins'],
   indoors: ['Entrons !', 'Going inside!'],
+  backOutside: ['Retour au village', 'Back to the village'],
+  nextGlide: ['À toi de glisser !', 'Your move!'],
   entrance: ['Reviens à la porte verte', 'Return to the green door'],
   sideExit: ['Sors par la porte bleue', 'Exit through the blue door'],
   twoBuses: ['Deux lignes', 'Two routes'],
