@@ -450,10 +450,14 @@ test('day 137 alone uses the road, with two required crossings and one shortest 
   const red = play(137, debugSave(levels, new URLSearchParams('debug=137&board=road-137&start=red')))
   expect(red.model.state).toMatchObject({ x: 7, y: 4 })
   red.dispatch('down')
-  expect(red.model.warning).toBe('waitingGreen')
-  const restored = play(137, structuredClone(red.run))
-  expect(restored.model.moves).toBe(33)
+  expect(red.model.warning).toBe('redLight')
+  expect(red.run.waiting).toBeUndefined()
+  // A waiting direction saved by the earlier prototype cannot start a slide.
+  const restored = play(137, { ...structuredClone(red.run), waiting: 'down' })
   restored.clock(2000)
+  expect(restored.model.moves).toBe(33)
+  expect(restored.model.state).toMatchObject({ x: 7, y: 4 })
+  restored.dispatch('down')
   expect(restored.model.moves).toBe(34)
   expect(restored.model.state).toMatchObject({ x: 7, y: 8 })
 })
@@ -466,7 +470,7 @@ function atCrosswalk() {
   return game
 }
 
-test('day 137 waits at the curb for free, accepts a new direction and finishes in 42 moves', () => {
+test('day 137 requires another input at both lights and still finishes in 42 moves', () => {
   const { model, dispatch, clock, run } = atCrosswalk()
   const count = model.moves
   const before = model.state
@@ -474,38 +478,39 @@ test('day 137 waits at the curb for free, accepts a new direction and finishes i
   expect(model.hintDir).toBe('down')
   dispatch('down')
   dispatch('down')
-  dispatch('left')
-  expect(model.warning).toBe('waitingGreen')
+  expect(model.warning).toBe('redLight')
+  expect(model.busy).toBe(false)
   expect(model.moves).toBe(count)
-  expect(run.waiting).toBe('down')
-  dispatch('right')
   expect(run.waiting).toBeUndefined()
+  dispatch('right')
   expect(model.moves).toBe(count + 1)
   dispatch('down')
   expect(model.warning).toBe('useCrosswalk')
   expect(model.moves).toBe(count + 1)
   dispatch('undo')
   dispatch('down')
-  dispatch('undo')
-  expect(model.state).toEqual(before)
-  expect(run.waiting).toBeUndefined()
-  dispatch('down')
   clock(1999)
-  expect(model.moves).toBe(count)
   clock(2000)
+  expect(model.state).toEqual(before)
+  expect(model.moves).toBe(count)
+  expect(model.warning).toBeUndefined()
+  dispatch('down')
   expect(model.moves).toBe(count + 1)
   expect(model.state).toMatchObject({ x: 7, y: 8 })
   const rest = solve(model.level, model.state)!
   rest.slice(0, -1).forEach(dispatch)
   clock(6000)
   dispatch('up')
-  expect(model.warning).toBe('waitingGreen')
+  expect(model.warning).toBe('redLight')
   clock(8000)
+  expect(model.screen).toBe('play')
+  expect(model.moves).toBe(41)
+  dispatch('up')
   expect(model.screen).toBe('result')
   expect(run.best[137]).toBe(42)
 })
 
-test('day 137 decides at the curb and keeps cars stopped for a committed crossing', () => {
+test('day 137 checks the signal on arrival and protects an active crossing through amber', () => {
   const { model, dispatch, clock, ports } = atCrosswalk()
   dispatch('up')
   clock(5900)
@@ -516,9 +521,12 @@ test('day 137 decides at the curb and keeps cars stopped for a committed crossin
   dispatch('down')
   clock(6100)
   finish!()
-  expect(model.warning).toBe('waitingGreen')
+  expect(model.warning).toBe('redLight')
   clock(8000)
-  expect(model.warning).toBeUndefined()
+  expect(model.busy).toBe(false)
+  expect(model.state).toMatchObject({ x: 7, y: 4 })
+  clock(11900)
+  dispatch('down')
   clock(12100)
   expect(model.roadMs).toBe(15999)
   expect(model.elapsed).toBe(12100)
@@ -528,20 +536,22 @@ test('day 137 decides at the curb and keeps cars stopped for a committed crossin
   expect(model.busy).toBe(false)
 })
 
-test('day 137 pauses before red and automatically finishes one slide on green', () => {
-  const { model, dispatch, clock, run } = atCrosswalk()
-  dispatch('up')
+test('day 137 saves a real curb stop and undoes crossing and approach separately', () => {
+  const { model, dispatch, clock, run } = play(
+    137,
+    debugSave(levels, new URLSearchParams('debug=137&board=road-137&start=approach')),
+  )
   const before = model.state
+  expect(before).toMatchObject({ x: 7, y: 0 })
   const expected = simulateMove(model.level, before, 'down')
-  const route = run.route.slice()
+  const count = model.moves
   clock(500)
   dispatch('down')
-  expect(model.state).toMatchObject({ x: 7, y: 4 })
-  expect(model.warning).toBe('waitingGreen')
-  expect(model.moves).toBe(route.length + 1)
-  dispatch('right')
-  expect(run.route).toEqual(route)
-  expect(run.waiting).toBe('down')
+  const curb = model.state
+  expect(curb).toMatchObject({ x: 7, y: 4 })
+  expect(model.warning).toBe('redLight')
+  expect(model.moves).toBe(count + 1)
+  expect(run.waiting).toBeUndefined()
   dispatch('pause')
   clock(10000)
   expect(model.elapsed).toBe(500)
@@ -553,24 +563,66 @@ test('day 137 pauses before red and automatically finishes one slide on green', 
   try {
     expect(write(run, levels)).toBe(true)
     const restored = play(137, load(levels).save)
-    expect(restored.model.state).toEqual(model.state)
-    restored.clock(1499)
-    expect(restored.model.warning).toBe('waitingGreen')
+    expect(restored.model.state).toEqual(curb)
     restored.clock(1500)
+    restored.clock(7500)
+    expect(restored.model.state).toEqual(curb)
+    expect(restored.model.moves).toBe(count + 1)
+    restored.dispatch('down')
     expect(restored.model.state).toEqual(expected.state)
-    expect(restored.run.waiting).toBeUndefined()
-    expect(restored.run.route).toEqual([...route, 'down'])
+    expect(restored.model.moves).toBe(count + 2)
+    expect(replayTrip(model.journey, restored.run.route)?.state).toEqual(expected.state)
+    restored.dispatch('undo')
+    expect(restored.model.state).toEqual(curb)
     restored.dispatch('undo')
     expect(restored.model.state).toEqual(before)
   } finally {
     vi.unstubAllGlobals()
   }
   dispatch('pause')
+  dispatch('right')
+  expect(model.state).toMatchObject({ x: 8, y: 4 })
+  dispatch('undo')
   dispatch('undo')
   clock(11500)
-  expect(model.state).toEqual(before)
-  expect(model.moves).toBe(route.length)
-  expect(run.waiting).toBeUndefined()
+  dispatch('down')
+  expect(model.state).toEqual(expected.state)
+  expect(model.moves).toBe(count + 1)
+})
+
+test('day 137 replays a northbound stop only when the crossing is ahead', () => {
+  const { model, dispatch, clock, run } = atCrosswalk()
+  clock(2000)
+  dispatch('down')
+  clock(6000)
+  dispatch('up')
+  expect(model.state).toMatchObject({ x: 7, y: 6 })
+  expect(replayTrip(model.journey, run.route)?.state).toEqual(model.state)
+  expect(replayTrip(model.journey, [...run.route, 'curbUp'])).toBeUndefined()
+  expect(replayTrip(model.journey, ['curbDown'])).toBeUndefined()
+  clock(8000)
+  expect(model.state).toMatchObject({ x: 7, y: 6 })
+  dispatch('up')
+  expect(model.state).toMatchObject({ x: 7, y: 0 })
+})
+
+test('day 156 still resumes automatically when the light turns green', () => {
+  const game = play(156)
+  game.advanceUntil((l) => l.biome === 'city')
+  const { model, dispatch, clock } = game
+  for (const dir of solve(model.level)!) {
+    const move = simulateMove(model.level, model.state, dir)
+    if (move.path.findIndex((step) => step.tile === 'L') > 0) {
+      clock(4500)
+      dispatch(dir)
+      expect(model.warning).toBe('waitingGreen')
+      clock(6000)
+      expect(model.state).toEqual(move.state)
+      return
+    }
+    dispatch(dir)
+  }
+  throw Error('Missing approach from a distance')
 })
 
 test('already adjacent to red, a blocked attempt is free and does not auto-start', () => {

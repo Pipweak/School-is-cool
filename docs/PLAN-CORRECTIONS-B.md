@@ -81,9 +81,9 @@ Repères pour les tutoriels signalés comme absents ou difficiles à retrouver
 
 La route traverse la sixième ligne de la [grille Ville](http://127.0.0.1:4173/?debug=137&board=road-137). Les deux passages sont obligatoires. La solution optimale traverse à droite vers le bas au sixième coup, puis à gauche vers l’école au quatorzième. La Forêt et la Rivière conservent leurs 14 glissades chacune.
 
-- **[Essai au feu rouge](http://127.0.0.1:4173/?debug=137&board=road-137&start=red)** — Glisser immédiatement vers le bas. La flèche indique la direction mémorisée. Mika attend gratuitement et repart au vert. Avant de bouger, elle peut changer de direction.
-- **Depuis une case éloignée** — Mika vérifie le feu en arrivant au trottoir. Elle termine sa glissade dans la même direction et en un seul coup. Annuler ramène au départ de cette glissade. Hors passage, elle s’arrête sur la dernière case de glace.
+- **[Essai au feu rouge](http://127.0.0.1:4173/?debug=137&board=road-137&start=red)** — Glisser immédiatement vers le bas. Mika est déjà au trottoir. Au rouge, cette tentative est gratuite. Même au vert, Mika reste immobile jusqu’à la prochaine direction.
+- **[Arrivée de loin](http://127.0.0.1:4173/?debug=137&board=road-137&start=approach)** — Glisser immédiatement vers le bas. Si le feu est rouge à l’arrivée, la glissade se termine au trottoir. Glisser à nouveau au vert pour traverser. Les deux glissades se comptent et s’annulent séparément. Si le passage est libre dès l’arrivée, une seule glissade suffit. Hors passage, elle s’arrête sur la dernière case de glace.
 - **Circulation** — Deux secondes de rouge, trois secondes de vert et une seconde d’orange encore franchissable. Une traversée engagée retarde le départ des voitures. Le chronomètre de la journée continue.
-- **Contrôles** — Une seule solution optimale en 14 glissades, 34 positions accessibles sans impasse, 42 glissades sur la journée. Les essais locaux en mode debug ne modifient pas la sauvegarde normale.
+- **Contrôles** — Une seule solution optimale en 14 glissades, 35 positions accessibles sans impasse en incluant les arrêts au rouge, 42 glissades sur la journée. Les essais locaux en mode debug ne modifient pas la sauvegarde normale.
 
 Attendre le retour de Vincent avant de traiter les autres grilles et les déviations jaunes.

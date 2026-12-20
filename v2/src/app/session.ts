@@ -46,7 +46,10 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
   let onRoad = false
   const signalTime = () => model.roadMs ?? model.elapsed
   function updateSignal() {
-    view.clock?.(signalTime(), crossing?.stopped ? crossing.dir : undefined)
+    const road = model.level.road
+    const arrow =
+      road !== undefined && model.warning === 'redLight' ? (model.state.y < road ? 'down' : 'up') : undefined
+    view.clock?.(signalTime(), arrow)
   }
   let checkpoint = 0
   let boarding: Dir | undefined
@@ -96,16 +99,8 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
       sound('school')
       save()
     }
-    if (crossing?.stopped && trafficLight(signalTime()) !== 'red') {
-      const { before, dir, remaining } = crossing
-      crossing = undefined
-      delete run.waiting
-      updateSignal()
-      // Commit the original command once, with its original undo point.
-      model.state = before
-      model.warning = undefined
-      present(remaining, dir)
-    }
+    if (model.level.road === undefined && crossing?.stopped && trafficLight(signalTime()) !== 'red')
+      continueCrossing()
   }
   function navigate(screen: Screen, push = false) {
     const prev = model.screen
@@ -280,45 +275,63 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     if (s.teleport) sound('tunnel')
     if ('^v<>/%h'.includes(s.tile)) sound('wind')
   }
-  // The stop is temporary. Turning here would introduce shortcuts that neither
-  // the solver nor a replay of the direction alone can reproduce.
+  function continueCrossing() {
+    if (!crossing) return
+    const { before, dir, remaining } = crossing
+    crossing = undefined
+    delete run.waiting
+    // A continuous crossing has only one undo point.
+    model.state = before
+    present(remaining, dir)
+  }
+  function stopAtCurb() {
+    if (!crossing) return
+    const { before, dir } = crossing
+    crossing = undefined
+    delete run.waiting
+    history.push(before)
+    run.route.push(dir === 'up' ? 'curbUp' : 'curbDown')
+    model.busy = false
+    model.warning = trafficLight(signalTime()) === 'red' ? 'redLight' : undefined
+  }
   function approachLight(move: Move, dir: Dir, restoring = false) {
     const index = move.path.findIndex((s) => s.tile === 'L')
-    if (index < 0 || (index === 0 && model.level.road === undefined)) return false
+    if (index <= 0) return false
     const before = model.state
-    const { x, y, bits } = move.path[index - 1] ?? before
-    const state = index ? { ...before, x, y, bits } : before
+    const { x, y, bits } = move.path[index - 1]
+    const state = { ...before, x, y, bits }
     const remaining = { ...move, path: move.path.slice(index) }
-    crossing = { before, dir, remaining, stopped: restoring || index === 0 }
+    crossing = { before, dir, remaining, stopped: restoring }
     run.waiting = dir
     model.state = state
-    model.warning = crossing.stopped || model.roadMs === undefined ? 'waitingGreen' : undefined
+    const road = model.level.road !== undefined
+    model.warning = road ? undefined : 'waitingGreen'
     model.exits = undefined
     model.hint = 0
     model.hintDir = undefined
     model.busy = true
-    model.moves = run.route.length + Number(index > 0)
-    model.legMoves = history.length + Number(index > 0)
-    if (!restoring) {
-      const token = ++revision
+    model.moves = run.route.length + 1
+    model.legMoves = history.length + 1
+    if (restoring) {
+      if (road) stopAtCurb()
+      return true
+    }
+    const token = ++revision
+    save()
+    draw()
+    sound('slide', index)
+    view.slide({ accepted: true, path: move.path.slice(0, index), state, stop: 'wall' }, dir, step, () => {
+      if (token !== revision || !crossing) return
+      crossing.stopped = true
+      tick()
+      if (!road) return
+      // Only a slide still in motion can continue through an open crossing.
+      if (trafficLight(signalTime()) !== 'red') return continueCrossing()
+      stopAtCurb()
+      updateSignal()
       save()
       draw()
-      if (!index) {
-        view.hint(0)
-        updateSignal()
-        return true
-      }
-      sound('slide', index)
-      view.slide({ accepted: true, path: move.path.slice(0, index), state, stop: 'wall' }, dir, step, () => {
-        if (token !== revision || !crossing) return
-        crossing.stopped = true
-        tick()
-        if (crossing && !model.warning) {
-          model.warning = 'waitingGreen'
-          draw()
-        }
-      })
-    }
+    })
     return true
   }
   function present(move: Move, dir: Dir) {
@@ -389,16 +402,8 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     )
   }
   function direction(dir: Dir) {
-    if (model.screen !== 'play' || model.state.won) return
-    // Only an unstarted intention at the curb may be replaced.
-    if (crossing && (crossing.before !== model.state || dir === crossing.dir)) return
+    if (model.screen !== 'play' || model.state.won || crossing) return
     const move = simulateMove(model.level, model.state, dir)
-    if (crossing) {
-      if (!move.accepted || (!move.state.won && !solve(model.level, move.state))) return
-      crossing = undefined
-      delete run.waiting
-      model.busy = false
-    }
     if (model.busy) {
       if (model.level.ferry && model.level.rows[model.state.y][model.state.x] === 'F') return
       if (move.accepted || move.path.length) pending = dir
@@ -433,6 +438,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     model.hint = 0
     model.hintDir = undefined
     view.bump(dir)
+    if (model.level.road !== undefined) updateSignal()
     sound('blocked')
     draw()
   }

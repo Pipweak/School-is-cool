@@ -37,8 +37,9 @@ export function debugSave(levels: Level[], params: URLSearchParams) {
     }
     const replay = replayTrip(first, save.route, save.branch)
     if (replay?.level.key === key) {
-      // Reproduce the V5 red-light shortcut using real, undoable commands.
-      if (first.id === 137 && replay.level.road !== undefined && params.get('start') === 'red') {
+      // Both red-light previews use normal, undoable moves.
+      const start = params.get('start')
+      if (first.id === 137 && replay.level.road !== undefined && (start === 'red' || start === 'approach')) {
         let approach = replay.state
         for (const dir of solve(replay.level) ?? []) {
           const move = simulateMove(replay.level, approach, dir)
@@ -46,6 +47,7 @@ export function debugSave(levels: Level[], params: URLSearchParams) {
           save.route.push(dir)
           approach = move.state
         }
+        if (start === 'approach') save.route.push('up')
       }
       return save
     }

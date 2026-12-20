@@ -7,7 +7,9 @@ export type Save = {
   best: Record<number, number>
   id: number
   started: boolean
-  route: Dir[]
+  // A red light can end a slide at the curb. Replay must reproduce
+  // that stop without consulting the current phase of the signal.
+  route: (Dir | 'curbUp' | 'curbDown')[]
   // The command waiting at a crossing is not part of the completed route yet.
   waiting?: Dir
   roadMs?: number
@@ -141,7 +143,7 @@ export function visitMotion(level: Level, before: State, move: Move) {
 // The bus is a checkpoint in the same sequence of inputs. Derive its
 // position, inventory and move count from the replay instead of trusting a
 // saved leg number or a copy of the game state.
-export function replayTrip(level: Level, route: Dir[], branch?: Save['branch'], allowFinish = false) {
+export function replayTrip(level: Level, route: Save['route'], branch?: Save['branch'], allowFinish = false) {
   const history: State[] = []
   let state = initial(level)
   let checkpoint = 0
@@ -149,7 +151,18 @@ export function replayTrip(level: Level, route: Dir[], branch?: Save['branch'], 
     | { level: Level; state: State; checkpoint: number; dir: Dir; motion?: ReturnType<typeof visitMotion> }
     | undefined
   let returning: typeof outside
-  for (const [index, dir] of route.entries()) {
+  for (const [index, command] of route.entries()) {
+    if (command === 'curbUp' || command === 'curbDown') {
+      if (level.road === undefined) return
+      const move = simulateMove(level, state, command === 'curbUp' ? 'up' : 'down')
+      const light = move.path.findIndex((step) => step.tile === 'L')
+      if (!move.accepted || light <= 0) return
+      const { x, y, bits } = move.path[light - 1]
+      history.push(state)
+      state = { ...state, x, y, bits }
+      continue
+    }
+    const dir = command
     if (dir !== 'up' && dir !== 'right' && dir !== 'down' && dir !== 'left') return
     const move = simulateMove(level, state, dir)
     if (!move.accepted) return
