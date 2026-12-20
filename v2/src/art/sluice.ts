@@ -40,8 +40,8 @@ export function drawSluice(
   const seconds = clock / 1000
   const surge = Math.sin(flow * Math.PI)
   const direction = leftFull ? -1 : 1
-  // Leave the join with the permanent river clear. Short, broken ripples
-  // appear on the river side only while the mint ice is exposed.
+  // Mirror the incoming tide along the exposed edge of the left arm.
+  const phase = seconds * 0.38 * Math.PI * 2
   for (let y = 0; y < height; y++) {
     const swell = Math.sin(y * 0.33 + seconds * 3.05)
     const chop = Math.cos(y * 0.52 - seconds * 2.37)
@@ -52,6 +52,22 @@ export function drawSluice(
     const depth = Math.min(y, height - 1 - y)
     const color = depth < 6 ? '#1d75b0' : depth < 16 ? '#196aab' : '#175390'
     r(color, start, y, end - start)
+    if (start > -span) {
+      const gap = start + span
+      const wave = Math.sin(y * 0.39 + phase) + 0.53 * Math.cos(y * 0.7 - phase)
+      const corner = 4 * (1 - Math.sqrt(1 - ((2 * y) / (height - 1) - 1) ** 2))
+      const reach = Math.min(gap, Math.round(2 + wave + corner))
+      const edge = -span + reach
+      r('#3592c6', -span - 2, y, reach + 2)
+      r('#82d1ed', edge - 2, y, 2)
+      const crest = Math.sin(y * 0.46 + phase)
+      if (crest > -0.5 && reach + 1 < gap) {
+        r('#b2f8ff', edge, y)
+        r('#efffff', edge + 1, y)
+      }
+      if (crest > 0.2 && reach + 2 < gap) r('#d2ffff', edge + 2, y)
+      if (Math.cos(y * 0.4 - phase) > 0.1) r('#a6effc', edge - 4 - Math.round(swell), y)
+    }
     if (depth < 4) {
       for (let x = start; x < end; x++) {
         const lip = Math.round(Math.sin(x * 0.23) + 0.65 * Math.cos(x * 0.57))
@@ -60,11 +76,7 @@ export function drawSluice(
       }
       continue
     }
-    if (start > -span) {
-      const edge = -span - 2 + Math.round(swell + 0.6 * chop)
-      r('#3592c6', edge, y, -span - edge)
-      ripple(edge, y, -1, 0.68, swell, chop)
-    } else if (depth >= 6) {
+    if (start === -span && depth >= 6) {
       // Feather the horizontal current into the deeper vertical channel.
       r(color, -span - 5 - Math.round(swell), y, 7)
     }

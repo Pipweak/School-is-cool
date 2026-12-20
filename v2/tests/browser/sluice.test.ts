@@ -45,11 +45,14 @@ test('sluice 146 keeps the river mouth open and ripples on both moving edges', (
   expect(highlights(36, 5)).toBeGreaterThan(0)
   expect(highlights(84, 5)).toBeGreaterThan(0)
   stage.update(0, 510)
-  const edge = strip(-8, 8)
+  const edge = strip(0, 6)
+  // The crest spills onto the first mint tile, leaving the rest playable.
+  expect(edge.some((c, i) => i % 4 === 0 && c < 100)).toBe(true)
+  expect(edge.some((c, i) => i % 4 === 0 && c > 220)).toBe(true)
   // Blue foam is visible, but no white ice cap separates the two surfaces.
-  expect(edge.some((c, i) => i % 4 === 0 && c > 200)).toBe(false)
+  expect(strip(-8, 8).some((c, i) => i % 4 === 0 && c > 200)).toBe(false)
   stage.update(0, 350)
-  expect(strip(-8, 8)).not.toEqual(edge)
+  expect(strip(0, 6)).not.toEqual(edge)
   const otherSide = { ...move.state, x: 5 }
   stage.show(level, otherSide, settings)
   stage.slide(simulateMove(level, otherSide, 'right'), 'right', vi.fn(), vi.fn())
