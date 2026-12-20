@@ -1,3 +1,4 @@
+import { roadLayout, validateRoad } from './roads'
 import type { Dir, Level, Move, Pos, State, Step } from '../contracts'
 
 // This order breaks ties between equally short solutions, including hints.
@@ -68,6 +69,7 @@ function rules(level: Level) {
   const layout = level.rows.join('')
   return {
     items: items(layout),
+    street: roadLayout(level)?.axes,
     traffic: /[tuC]/.test(layout),
     first: layout.indexOf('o'),
     last: layout.lastIndexOf('o'),
@@ -211,7 +213,8 @@ function glide(
     const nx = x + delta.x
     const ny = y + delta.y
     let tile = level.rows[ny]?.[nx]
-    if (ny === level.road && (tile !== 'L' || delta.x)) {
+    const axis = tile && board.street?.get(ny * width + nx)
+    if (axis && (tile !== 'L' || axis !== (delta.x ? 'vertical' : 'horizontal'))) {
       if (!path.length) return { ...reject('blocked'), refusal: 'useCrosswalk' }
       break
     }
@@ -534,26 +537,7 @@ export function validate(level: Level): void {
   }
   if (board.includes('o') && board.split('o').length !== 3) throw Error('Expected two tunnel mouths')
   if (board.includes('F') && board.split('F').length !== 3) throw Error('Expected two raft landings')
-  if (level.road !== undefined) {
-    const y = level.road
-    const line = rows[y] ?? ''
-    const left = line.indexOf('L'),
-      right = line.lastIndexOf('L')
-    if (
-      rows.length !== 9 ||
-      y < 2 ||
-      y > 6 ||
-      !/^\.+L\.{2,}L\.+$/.test(line) ||
-      board.split('L').length !== 3 ||
-      [left, right].some(
-        (x) => !'.G'.includes(rows[y - 1][x]) || rows[y + 1][x] !== '.' || rows.some((row) => row[x] === 'k'),
-      ) ||
-      rows[y + 1][left + 1] !== '.' ||
-      rows[y - 1][right + 1] !== '.'
-    ) {
-      throw Error('Invalid road or blocked crosswalk')
-    }
-  }
+  validateRoad(level)
   if (level.ferry) {
     const { row, left, right } = level.ferry
     if (!/^F~+F$/.test(rows[row]?.slice(left, right + 1) ?? '')) throw Error('Invalid ferry channel')

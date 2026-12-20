@@ -2,7 +2,7 @@ import type { Action, Dir, Level, Model, Move, SceneView, Screen, Settings, Step
 import { initial, pickupBit, safeExits, simulateMove, solve } from '../core'
 import { classTime, trafficLight } from '../contracts'
 import { atRaft, lessonFor, lessonKey } from './lessons'
-import { fresh, defaults, replayTrip, visitFor, visitMotion, type Save } from './save'
+import { curbCommands, fresh, defaults, replayTrip, visitFor, visitMotion, type Save } from './save'
 
 export interface Ports {
   view: SceneView
@@ -45,10 +45,10 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
   let crossing: { before: State; dir: Dir; remaining: Move; stopped: boolean } | undefined
   let onRoad = false
   const signalTime = () => model.roadMs ?? model.elapsed
+  let stoppedDir: Dir | undefined
   function updateSignal() {
     const road = model.level.road
-    const arrow =
-      road !== undefined && model.warning === 'redLight' ? (model.state.y < road ? 'down' : 'up') : undefined
+    const arrow = road !== undefined && model.warning === 'redLight' ? stoppedDir : undefined
     view.clock?.(signalTime(), arrow)
   }
   let checkpoint = 0
@@ -290,7 +290,8 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     crossing = undefined
     delete run.waiting
     history.push(before)
-    run.route.push(dir === 'up' ? 'curbUp' : 'curbDown')
+    run.route.push(curbCommands[dir])
+    stoppedDir = dir
     model.busy = false
     model.warning = trafficLight(signalTime()) === 'red' ? 'redLight' : undefined
   }
@@ -431,6 +432,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
   }
   function warn(dir: Dir, warning: NonNullable<Model['warning']>) {
     model.warning = warning
+    if (warning === 'redLight') stoppedDir = dir
     model.exits =
       warning === 'redLight' || warning === 'useCrosswalk'
         ? undefined

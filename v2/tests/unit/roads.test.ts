@@ -1,3 +1,4 @@
+import { roadLayout } from '../../src/core/roads'
 import { expect, test } from 'vitest'
 import { levels, stages } from '../../src/levels'
 import { review, reviewRoad } from '../../tools/adventure'
@@ -44,18 +45,28 @@ const minima: Record<number, number> = {
 test('only the 33 city boards with lights have a boulevard', () => {
   expect(roads.map((l) => l.id)).toEqual(Object.keys(minima).map(Number))
   expect(levels.flatMap((l) => [...stages(l)]).filter((l) => l.road !== undefined)).toEqual(roads)
-  expect(new Set(roads.map((l) => l.road)).size).toBe(5)
+  const types = roads.map(({ road }) =>
+    typeof road === 'number'
+      ? 'horizontal'
+      : road!.length === 2
+        ? 'double'
+        : ['', '', 'vertical', 'L', 'S'][road![0].length],
+  )
+  expect(types.filter((t) => t === 'horizontal')).toHaveLength(6)
+  expect(types.filter((t) => t === 'double')).toHaveLength(6)
+  for (const k of ['L', 'S', 'vertical']) expect(types.filter((t) => t === k)).toHaveLength(7)
 })
 test.each(roads)(
-  'road $id preserves the minimum and requires both crossings, including curb stops',
+  'road $id preserves the minimum and requires all crossings, including curb stops',
   (level) => {
     validate(level)
     const { stats, removal, moves } = review(level)
     const minimum = minima[level.id]
     expect(stats).toMatchObject({ optimal: minimum, optimalRoutes: 1, losing: 0, unused: [], cycles: 0 })
-    // Closing either crossing must still block the route even with extra stops at red.
+    // Closing any crossing must still block the route even with extra stops at red.
     const crossings = removal.filter((r) => r.tile === 'L')
-    expect(crossings).toHaveLength(2)
+    const layout = roadLayout(level)!
+    expect(crossings).toHaveLength(2 * layout.tracks.length)
     for (const { x, y } of crossings) {
       const rows = [...level.rows]
       rows[y - 1] = rows[y - 1].slice(0, x - 1) + '.' + rows[y - 1].slice(x)
@@ -72,7 +83,8 @@ test.each(roads)(
     for (const dir of moves) {
       const move = simulateMove(level, state, dir)
       path += move.path.map((s) => s.tile).join('')
-      expect(move.state.y).not.toBe(level.road)
+      expect(layout.axes.has(move.state.y * 9 + move.state.x)).toBe(false)
+      expect(move.path.filter((p) => p.tile === 'L').length).toBeLessThanOrEqual(1)
       state = move.state
     }
     expect(state.won).toBe(true)

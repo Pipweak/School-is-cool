@@ -628,8 +628,11 @@ test.each(roadDays)('road day %i waits for a fresh input after red, including af
   const light = move.path.findIndex((step) => step.tile === 'L')
   expect(light).toBeGreaterThanOrEqual(0)
   const count = model.moves
+  const signal = vi.fn()
+  game.ports.view.clock = signal
   dispatch(dir)
   expect(model.warning).toBe('redLight')
+  expect(signal).toHaveBeenCalledWith(expect.any(Number), dir)
   expect(model.busy).toBe(false)
   expect(model.moves).toBe(count + Number(light > 0))
   const stopped = model.state

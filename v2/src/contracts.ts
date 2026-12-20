@@ -8,8 +8,8 @@ export function trafficLight(elapsedMs: number) {
 }
 // . ice # rock S spawn G goal * snow ^>v< wind a,b switches A,B gates. Bits set = open.
 export interface Level {
-  // A horizontal road can only be crossed at L tiles.
-  road?: number
+  // Legacy horizontal row, or ordered paths of cell indices (ends and bends).
+  road?: number | readonly (readonly number[])[]
   sluice?: {
     x: number
     y: number

@@ -2,7 +2,7 @@
 
 Ce suivi reprend les priorités du rapport initial sur `Tests-campagne-B.csv` et les décisions prises pendant les essais. Le fonctionnement déjà livré et les liens de test sont détaillés dans [CAMPAGNE-B.md](CAMPAGNE-B.md).
 
-**Prochaine vérification** — Tester les [32 nouvelles grilles de circulation](ROUTES-B.md), en particulier les retours sur un même passage et les croisements avec une déviation.
+**Prochaine vérification** — Tester les [cinq configurations de routes](ROUTES-B.md), en particulier les retours sur un même passage et les croisements avec une déviation.
 
 ## P1 — Mécaniques fondamentales
 
@@ -11,7 +11,7 @@ La numérotation suit le rapport initial. Les marées et les écluses ont été 
 | Lot | Pilote | Travail et état |
 | --- | --- | --- |
 | 1. Rivières | 86 | Validé sur 71 grilles. Chenal continu, pontons, radeau animé, banquise fine et reflets. [PR #7](https://github.com/Pipweak/School-is-cool/pull/7) fusionnée. |
-| 2. Routes | 137 | **V5 validée au 137 et étendue aux 32 autres grilles.** Minima conservés, deux passages obligatoires et reprise manuelle au vert. [Essais par niveau](ROUTES-B.md). |
+| 2. Routes | 137 | **V5 validée au 137 et étendue aux 32 autres grilles.** Cinq tracés, minima conservés, deux passages obligatoires par rue et reprise manuelle au vert. [Essais par niveau](ROUTES-B.md). |
 | 3. Marées | 122 | Validé sur 25 grilles. Cycle de trois glissades, dimensions variables, vagues progressives, déplacement pendant la transition et arrêt sur la dernière case sûre. PR #7 fusionnée. |
 | 4. Écluses | 141 prévu, 146 retenu | Validé sur 17 grilles. Roue activée par glissade, bras de 1 à 3 cases, transfert réversible et raccords avec la rivière. Introduction au 141. [PR #8](https://github.com/Pipweak/School-is-cool/pull/8) ouverte en brouillon au dernier suivi. |
 | 5. Bâtiments | 65 | À faire. Arrêter Mika à la façade, entrer, accomplir l’objectif intérieur et revenir à la façade. Attendre une nouvelle direction pour repartir. Reproduire également la sortie involontaire du 76. |

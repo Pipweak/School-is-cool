@@ -2,6 +2,8 @@ import { totalMoves, type Dir, type Level, type Move, type Settings, type State 
 import { initial, pickupBit, simulateMove } from '../core'
 import { chapters } from '../levels/classicChapters'
 
+export const curbCommands = { up: 'curbUp', down: 'curbDown', left: 'curbLeft', right: 'curbRight' } as const
+
 export type Save = {
   settings: Settings
   best: Record<number, number>
@@ -9,7 +11,7 @@ export type Save = {
   started: boolean
   // A red light can end a slide at the curb. Replay must reproduce
   // that stop without consulting the current phase of the signal.
-  route: (Dir | 'curbUp' | 'curbDown')[]
+  route: (Dir | (typeof curbCommands)[Dir])[]
   // The command waiting at a crossing is not part of the completed route yet.
   waiting?: Dir
   roadMs?: number
@@ -152,9 +154,10 @@ export function replayTrip(level: Level, route: Save['route'], branch?: Save['br
     | undefined
   let returning: typeof outside
   for (const [index, command] of route.entries()) {
-    if (command === 'curbUp' || command === 'curbDown') {
+    if (command === 'curbUp' || command === 'curbDown' || command === 'curbLeft' || command === 'curbRight') {
       if (level.road === undefined) return
-      const move = simulateMove(level, state, command === 'curbUp' ? 'up' : 'down')
+      const dir = (Object.keys(curbCommands) as Dir[]).find((d) => curbCommands[d] === command)!
+      const move = simulateMove(level, state, dir)
       const light = move.path.findIndex((step) => step.tile === 'L')
       if (!move.accepted || light <= 0) return
       const { x, y, bits } = move.path[light - 1]
