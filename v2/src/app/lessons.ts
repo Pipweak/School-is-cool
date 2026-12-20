@@ -66,10 +66,10 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     village: [
       tip(
         '!',
-        'Une barrière fragile',
-        'A fragile fence',
-        'Avec le gel, la barrière se fendille. Elle arrête Mika au premier choc, puis se brise.',
-        'The frost has cracked the fence. It stops Mika once, then breaks apart.',
+        'Un drôle de bonhomme',
+        'A wobbly snowman',
+        'Un choc suffit à faire tomber le bonhomme de neige. Mika doit reprendre son élan pour continuer.',
+        'One bump knocks the snowman down. Mika stops, then needs another push to keep going.',
       ),
     ],
   },
@@ -126,10 +126,10 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     village: [
       tip(
         '=',
-        'Garde la porte ouverte',
-        'Hold the door',
-        'Mika ne peut pas rester sur la plaque et franchir la porte en même temps ! Pousse la caisse dessus pour garder la porte ouverte.',
-        'Mika can’t stand on the plate and go through the gate at the same time! Push the crate onto the plate to keep the gate open.',
+        'Le monte-charge',
+        'The lift',
+        'Pousse la caisse sur la plaque. Son poids fait remonter un plancher au-dessus du puits. La caisse reste en place.',
+        'Push the crate onto the plate. Its weight raises a wooden floor over the pit. The crate stays in place.',
       ),
     ],
   },
@@ -442,10 +442,10 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     city: [
       tip(
         'T',
-        'Les jumeaux',
-        'Twins',
-        'Deux enfants, une glissade ! Le premier arrivé attend l’autre à l’école. Seule Mika peut faire les courses.',
-        'Two children, one slide! The first to arrive waits at school. Only Mika can run the errands.',
+        'Salut, Miko !',
+        'Hi, Miko!',
+        'Mika a retrouvé son ami Miko ! Une même direction fait glisser les deux enfants. Guide-les jusqu’à l’école. Le premier arrivé attend l’autre.',
+        'Mika has found her friend Miko! One direction moves both children. Guide them to school. Whoever arrives first waits for the other.',
       ),
     ],
   },

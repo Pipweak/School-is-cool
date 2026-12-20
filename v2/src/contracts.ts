@@ -8,6 +8,7 @@ export function trafficLight(elapsedMs: number) {
 }
 // . ice # rock S spawn G goal * snow ^>v< wind a,b switches A,B gates. Bits set = open.
 export interface Level {
+  trial?: 'snowman' | 'lift' | 'log' | 'web' | 'ice' | 'fox' | 'duo'
   // Legacy horizontal row, or ordered paths of cell indices (ends and bends).
   road?: number | readonly (readonly number[])[]
   sluice?: {
@@ -148,6 +149,7 @@ export type Command =
 export type Action = Command | { level: number } | { settings: Partial<Settings> }
 export type Dispatch = (action: Action) => void
 export interface SceneView {
+  greet?(): void
   clock?(elapsedMs: number, waiting?: Dir): void
   transfer?(level: Level, state: State, settings: Settings, done: () => void, irisFrom?: Pos): void
   show(level: Level, state: State, settings: Settings): void

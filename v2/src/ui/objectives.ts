@@ -91,7 +91,9 @@ export function objectives(
   }
   if (state.twin !== undefined) {
     const arrived = Number(state.twin < 0) + Number(level.rows[state.y][state.x] === 'G')
-    objectives.push(`<span class="twins">${t('twins')} ${arrived}/2</span>`)
+    objectives.push(
+      `<span class="twins">${t(level.trial === 'duo' ? 'friends' : 'twins')} ${arrived}/2</span>`,
+    )
   }
   const tile = level.rows[state.y][state.x]
   const outsideDoor = level.stopAtDoor && (tile === 'E' || !!(state.bits & pickupBit(tile)))

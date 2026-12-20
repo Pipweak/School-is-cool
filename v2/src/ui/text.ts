@@ -45,6 +45,7 @@ const lexicon = {
   leftBank: ['Passage à gauche', 'Left path open'],
   book: ['Rends le livre', 'Return the book'],
   twins: ['Jumeaux', 'Twins'],
+  friends: ['Amis', 'Friends'],
   indoors: ['Entrons !', 'Going inside!'],
   backOutside: ['De retour dehors !', 'Back outside!'],
   nextGlide: ['À toi de glisser !', 'Your move!'],

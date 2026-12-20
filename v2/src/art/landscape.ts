@@ -323,6 +323,14 @@ export function board(level: Level) {
       const x = rim + i * tile + tile / 2,
         y = rim + j * tile + tile / 2
       if (level.ferry && (symbol === '~' || symbol === 'F')) return
+      // These pieces are animated by the scene instead of baked into the ice.
+      if (
+        (level.trial === 'snowman' && symbol === '!') ||
+        (level.trial === 'lift' && '=D'.includes(symbol)) ||
+        (level.trial === 'log' && '/%'.includes(symbol)) ||
+        (level.trial === 'web' && symbol === 'w')
+      )
+        return
       const gate = level.sluice
       if (
         gate &&

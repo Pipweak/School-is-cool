@@ -69,6 +69,17 @@ function setSluice(level: Level) {
   level.startBits = riverOnRight ? 0 : BITS.water
 }
 
+// Visual trials belong to individual outdoor boards, never to the whole day.
+const trials: Record<string, Level['trial']> = {
+  '24-village': 'snowman',
+  '55-village': 'lift',
+  '60-forest': 'log',
+  '94-forest': 'web',
+  '106-river': 'ice',
+  '118-forest': 'fox',
+  '169-city': 'duo',
+}
+
 export const levels: Level[] = plan.map((trip, i) => {
   const id = i + 1
   const title = titleOf(id)
@@ -81,13 +92,15 @@ export const levels: Level[] = plan.map((trip, i) => {
   for (let j = trip.length - 1; j >= 0; j--) {
     const leg = trip[j]
     const biome = leg.biome as Biome
+    const trial = trials[id + '-' + biome]
     const visit = ('room' in leg ? leg.room : undefined) as Room | undefined
     const level: Level = {
       ...boards[i][j],
       id,
       key: j ? key + '-' + j : key,
-      title,
+      title: trial === 'duo' ? ['Sur le chemin de l’école', 'The way to school'] : title,
       biome,
+      trial,
       stage: j + 1,
       next,
       target: leg.moves,

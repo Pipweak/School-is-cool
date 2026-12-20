@@ -11,6 +11,8 @@ import { fox } from '../art/landmarks'
 import { crate, floe } from '../art/terrain'
 import { BITS, carAt, pickupBit, tidePhase, tideWarnings } from '../core'
 import { ink as p, painter, rim, tile } from '../art/pixels'
+import { trialScene } from './trialScene'
+import { webPullMs, webReleaseMs, foxTravel } from './trialTiming'
 
 const px = (tileCoord: number) => rim + (tileCoord + 0.5) * tile
 const sign = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
@@ -39,6 +41,8 @@ const entranceMs = 180
 const shoreMs = 620
 
 interface Slide {
+  pulling: boolean
+  input: Dir
   impactAt?: number
   move: Move
   from: State
@@ -62,6 +66,9 @@ export function presentation(
   const mika = mikaAtlas()
   let withoutBag: ReturnType<typeof mikaAtlas> | undefined
   let partner: ReturnType<typeof mikaAtlas> | undefined
+  let miko: ReturnType<typeof mikaAtlas> | undefined
+  let trial: ReturnType<typeof trialScene> | undefined
+  let greeting = -Infinity
   let trafficMs = 0
   let waitingDir: Dir | undefined
   let signalStamp = 0
@@ -118,6 +125,8 @@ export function presentation(
     while (run.passed < Math.floor(progress)) {
       const before = run.passed ? run.move.path[run.passed - 1].bits : run.from.bits
       const step = run.move.path[run.passed++]
+      if (run.pulling && run.passed === 1) trial?.release()
+      trial?.step(run.move, run.passed - 1, step)
       if (effects() && !run.move.entrance && (before ^ step.bits) & (pickupBit(step.tile) | BITS.visit))
         pickups.push({ step, start: clock })
       run.onStep(step)
@@ -132,6 +141,7 @@ export function presentation(
       if (run.move.entrance && !settings.reduced) paint()
       if (changesShore(run)) shore = { bits: run.from.bits, progress: 0 }
       if (level.sluice && run.move.path.at(-1)?.tile === 'q') transferStart = clock
+      trial?.finish(run.from, run.move, sign[run.input])
       player = run.move.state
       if (rink.shore) warnings = tideWarnings(level, player)
       carStart = clock
@@ -143,6 +153,12 @@ export function presentation(
     }
   }
   function distance(run: Slide) {
+    if (run.pulling) {
+      const ms = Math.max(0, elapsed - run.delay)
+      if (ms < webPullMs) return Math.min(0.999, 1 - (1 - Math.min(1, ms / (webPullMs - 35))) ** 2.25)
+      const k = Math.min(1, (ms - webPullMs) / webReleaseMs)
+      return Math.min(run.move.path.length, 1 + k * k * (3 - 2 * k))
+    }
     if (run.impactAt !== undefined && elapsed >= run.impactAt) return run.move.path.length
     const t = Math.max(0, Math.min(1, (elapsed - run.delay) / run.travel))
     if (run.move.sailing) return run.move.path.length * t * t * (3 - 2 * t)
@@ -300,15 +316,18 @@ export function presentation(
       const next = position(target?.crate ?? player.crate)
       const t =
         motion?.impactAt === undefined ? 0 : Math.max(0, (elapsed - motion.impactAt - impactMs) / shoveMs)
-      crate(ctx, px(old.x + (next.x - old.x) * t), px(old.y + (next.y - old.y) * t), !!(bits & BITS.plate))
+      const x = px(old.x + (next.x - old.x) * t),
+        y = px(old.y + (next.y - old.y) * t)
+      if (level.trial === 'lift') trial?.crate(x, y, !!(bits & BITS.plate))
+      else crate(ctx, x, y, !!(bits & BITS.plate))
     }
-    if (player.ice !== undefined) {
+    if (player.ice !== undefined && level.trial !== 'ice') {
       const pos = position(player.ice)
       const canDrift = '.S'.includes(level.rows[pos.y][pos.x + 1] ?? '#')
       const t = target?.ice === player.ice + 1 && effects() ? Math.min(1, d) : 0
       floe(ctx, px(pos.x + t), px(pos.y), canDrift)
     }
-    if (player.fox !== undefined) {
+    if (player.fox !== undefined && level.trial !== 'fox') {
       const pos = position(player.fox)
       const t = motion && effects() && target?.fox !== player.fox ? d / motion.move.path.length : 0
       // The fox takes over the previous stop. Swap with a short dip
@@ -323,7 +342,7 @@ export function presentation(
     }
   }
   function skaterSprite(twin: boolean, bits: number) {
-    if (twin) return partner!
+    if (twin) return level.trial === 'duo' ? miko! : partner!
     const missing =
       level.room === 'home'
         ? !(bits & BITS.visit)
@@ -379,7 +398,10 @@ export function presentation(
     ctx.globalAlpha = 0.76 * alpha
     box(level.room ? '#ad7977' : p.deep, x - 8, y + 5, 17, 6, 3)
     ctx.globalAlpha = alpha
-    if (motion && location && path) {
+    const wave = clock - greeting - (twin ? 60 : 510)
+    if (!motion && wave >= 0 && wave < 580 && effects())
+      draw(ctx, x, y, 'down', 'salute', Math.floor(wave / 73))
+    else if (motion && location && path) {
       const i = Math.min(path.length - 1, Math.floor(d))
       const prev = path[i - 1] ?? start
       const still = prev.x === path[i].x && prev.y === path[i].y
@@ -406,7 +428,7 @@ export function presentation(
       if (action === 'win') spray(x, y, p.gold)
       if (action === 'stop' || action === 'bump') spray(x, y, p.snow)
     }
-    if (player.bits & BITS.web && !motion) {
+    if (player.bits & BITS.web && !motion && level.trial !== 'web') {
       box(p.grape, x + 4, y + 2, 8, 10, 2)
       sprite(['.www.', 'ww.ww', '...ww', '..ww.', '.ww..', 'ww...', 'wwwww'], { w: p.snow }, x + 5, y + 3)
     }
@@ -458,6 +480,10 @@ export function presentation(
     } else for (const { x, y } of rink.crossings) crossing(ctx, x, y, trafficMs, settings.reduced)
     const d = motion ? distance(motion) : 0
     movingProps(bits, d)
+    const hero =
+      trial && (motion ? interpolate(player, motion.move, d) : { x: px(player.x), y: px(player.y) })
+    const progress = motion ? Math.max(0, Math.min(1, (elapsed - motion.delay) / motion.travel)) : 0
+    if (hero) trial?.draw(player, hero, motion?.move, progress, false)
     // The school pennant and its sparkles stay behind the players.
     if (effects()) drawAir(bits)
     if (motion?.move.unsafeStop) {
@@ -486,6 +512,7 @@ export function presentation(
       skater(player, false, d)
       if (companion && companion.y >= player.y) skater(companion, true, d)
     }
+    if (hero && level.trial === 'web') trial?.draw(player, hero, motion?.move, progress, true)
     if (effects() && pickups.length) collected()
     upload()
     sincePaint = 0
@@ -498,8 +525,13 @@ export function presentation(
       if (waiting && level?.road !== undefined) dir = waiting
       if (rink?.crossings.length && settings.reduced) paint()
     },
+    greet() {
+      if (level.trial === 'duo') greeting = clock
+    },
     show(next, state, options) {
-      if (state.twin !== undefined) partner ??= mikaAtlas(true)
+      greeting = -Infinity
+      if (next.trial === 'duo') miko ??= mikaAtlas(true, true, true)
+      else if (state.twin !== undefined) partner ??= mikaAtlas(true)
       carStart = -Infinity
       pickups.length = 0
       motion = undefined
@@ -514,11 +546,14 @@ export function presentation(
       player = state
       warnings = tideWarnings(level, state)
       settings = options
+      trial = level.trial ? trialScene(ctx, level, state, effects()) : undefined
+      trial?.update(clock)
       dir = level.road !== undefined && waitingDir ? waitingDir : 'down'
       begin('idle')
       paint()
     },
     slide(move, d, onStep, done) {
+      greeting = -Infinity
       hint = undefined
       dir = d
       const tunnels = move.path.flatMap((step, index) => (step.teleport ? [index] : []))
@@ -533,15 +568,24 @@ export function presentation(
           : 0
       // A brief bounce, or a longer stop while Mika takes or stores her bag.
       const pauseLength = pauseAt ? (move.path[contact].tile === 'h' ? 2 : 5) : 0
+      const pulling = level.trial === 'web' && !!(player.bits & BITS.web) && !settings.reduced
       const travel = settings.reduced
         ? 90
-        : move.sailing
-          ? Math.min(900, 200 + move.path.length * 100)
-          : Math.min(1000, 102 + (move.path.length + 3 * tunnels.length + pauseLength) * 42)
-      const delay = settings.reduced ? 0 : 35
+        : pulling
+          ? webPullMs + (move.path.length > 1 ? webReleaseMs : 0)
+          : level.trial === 'fox'
+            ? foxTravel(move)
+            : level.trial === 'ice' && player.ice !== move.state.ice
+              ? 380
+              : move.sailing
+                ? Math.min(900, 200 + move.path.length * 100)
+                : Math.min(1000, 102 + (move.path.length + 3 * tunnels.length + pauseLength) * 42)
+      const delay = settings.reduced || pulling ? 0 : 35
       const pushing = !settings.reduced && move.state.crate !== player.crate
       const adjacent = move.path.length === 1 && move.state.x === player.x && move.state.y === player.y
       motion = {
+        pulling,
+        input: d,
         move,
         from: player,
         onStep,
@@ -577,6 +621,7 @@ export function presentation(
       elapsed += delta
       sincePaint += delta
       clock += delta
+      trial?.update(clock)
       advanceShore(delta)
       advance()
       if (

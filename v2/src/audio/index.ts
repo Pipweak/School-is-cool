@@ -1,6 +1,7 @@
 import type { Model } from '../contracts'
 import { chapterOf } from '../levels/chapters'
 import { isEffect, soundBank } from './foley'
+import { trialSound } from './trials'
 
 // A: morning bells, B: snowfall, C: a waltzing river, D: the walk to school.
 // Quarter-tone-free MIDI pitches, zero denotes a breath between phrases.
@@ -185,6 +186,7 @@ export function soundtrack() {
   }
   function sound(name: string, distance = 1) {
     if (!ctx || model?.settings.mute || document.hidden) return
+    if (name.startsWith('trial:')) return trialSound(ctx, fx, noise, name.slice(6), distance)
     const now = ctx.currentTime + 0.005
     if (name === 'sail') {
       const duration = model?.settings.reduced ? 0.09 : 0.6

@@ -76,7 +76,8 @@ const colors = {
 
 // A lavender hat and mint mittens keep the two skaters legible in motion.
 const partnerColors = { ...colors, g: p.violet, t: p.iris, l: p.grape, w: p.snow }
-const poses = ['idle', 'blink', 'lean', 'slide', 'wobble', 'stop', 'bump', 'hint', 'win'] as const
+const mikoColors = { ...partnerColors, g: p.jade, t: p.mint, l: p.pine }
+const poses = ['idle', 'blink', 'lean', 'slide', 'wobble', 'stop', 'bump', 'hint', 'win', 'salute'] as const
 type Pose = (typeof poses)[number]
 const frames: Record<Pose, number> = {
   idle: 4,
@@ -88,6 +89,7 @@ const frames: Record<Pose, number> = {
   bump: 4,
   hint: 4,
   win: 8,
+  salute: 8,
 }
 const directions: Dir[] = ['down', 'right', 'up', 'left']
 // Keep the highest jump and the longest scarf inside their own atlas cell.
@@ -105,6 +107,7 @@ function paintMika(
   k: number,
   twin: boolean,
   hasBag: boolean,
+  miko: boolean,
 ) {
   const { r, box, sprite } = painter(ctx)
   const sliding = pose === 'slide' || pose === 'wobble'
@@ -144,8 +147,8 @@ function paintMika(
       const y = chest + dy - 2
       r(p.night, dx, y, 1, 5)
       if (i === length) continue
-      r(i === length - 2 ? p.cream : p.coral, dx, y + 1, 1, 2)
-      r(p.brick, dx, y + 3)
+      r(i === length - 2 ? p.cream : miko ? p.gold : p.coral, dx, y + 1, 1, 2)
+      r(miko ? p.saffron : p.brick, dx, y + 3)
     }
   }
   if (!up) scarf()
@@ -160,10 +163,17 @@ function paintMika(
     r(p.frost, x - 2, y + 2, 4)
   }
   function mitten(side: number) {
-    const wave = celebrate && k > 1 && k < 7
+    const saluting = pose === 'salute' && side === (twin ? -1 : 1)
+    const wave = saluting || (celebrate && k > 1 && k < 7)
     const out = sliding || wave || impact
-    const x = side * (out ? 9 : 6)
-    const y = wave ? 13 : sliding ? 17 + (side > 0 ? bob : -bob) : chest + 2
+    const x = side * (saluting ? 10 + Math.round(2 * Math.sin(k * 1.6)) : out ? 9 : 6)
+    const y = saluting
+      ? 11 + Math.round(Math.cos(k * 1.6) * 2)
+      : wave
+        ? 13
+        : sliding
+          ? 17 + (side > 0 ? bob : -bob)
+          : chest + 2
     box(p.night, side > 0 ? 4 : x, Math.min(chest, y), out ? 6 : 4, Math.abs(y - chest) + 4)
     r(p.slate, side > 0 ? 5 : x + 1, Math.min(chest, y) + 1, out ? 4 : 2, Math.abs(y - chest) + 2)
     box(p.night, x - 2, y, 5, 5)
@@ -207,21 +217,21 @@ function paintMika(
   }
   if (!profileView && !up && (sliding || impact)) r(p.wine, drift - 1, 15 + head, 2, 2)
   if (!profileView && !up && celebrate) r(p.coral, drift - 2, 15 + head, 4, 1)
-  sprite(cap, twin ? partnerColors : colors, drift - 9, head - 1)
+  sprite(cap, miko ? mikoColors : twin ? partnerColors : colors, drift - 9, head - 1)
   // Ivory stitched six-point snow emblem.
   const patchX = drift + (profileView ? 4 : -5)
   r(p.brick, patchX - 1, 7 + head, 3, 3)
   r(p.snow, patchX - 1, 8 + head, 3)
   r(p.snow, patchX, 7 + head, 1, 3)
   box(p.night, -7, 16 + squat, 14, 4)
-  r(p.coral, -6, 17 + squat, 12, 2)
-  r(p.redLight, -5, 17 + squat, 6)
-  r(p.brick, 2, 18 + squat, 4)
+  r(miko ? p.gold : p.coral, -6, 17 + squat, 12, 2)
+  r(miko ? p.glow : p.redLight, -5, 17 + squat, 6)
+  r(miko ? p.saffron : p.brick, 2, 18 + squat, 4)
   if (up) scarf()
   ctx.restore()
 }
 
-export function mikaAtlas(twin = false, hasBag = true) {
+export function mikaAtlas(twin = false, hasBag = true, miko = false) {
   const c = surface(rowSize * frameSize, directions.length * frameSize)
   const start = {} as Record<Pose, number>
   let col = 0
@@ -234,7 +244,7 @@ export function mikaAtlas(twin = false, hasBag = true) {
         c.beginPath()
         c.rect(0, 0, frameSize, frameSize)
         c.clip()
-        paintMika(c, d, pose, k, twin, hasBag)
+        paintMika(c, d, pose, k, twin, hasBag, miko)
         c.restore()
       })
   }

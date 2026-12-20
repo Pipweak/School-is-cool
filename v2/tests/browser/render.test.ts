@@ -116,6 +116,30 @@ test('a round trip visibly reaches the mushroom before playing the return path',
   expect(done).toHaveBeenCalledOnce()
 })
 
+test('web tension ends on the first tile before the same glide accelerates to the second', () => {
+  const level = levels[93]
+  const caught = simulateMove(level, { ...initial(level), x: 0, y: 5 }, 'down').state
+  expect(caught.bits & BITS.web).toBeTruthy()
+  const move = simulateMove(level, caught, 'up')
+  const stage = presentation(surface(254), vi.fn(), vi.fn())
+  const step = vi.fn(),
+    done = vi.fn()
+  stage.show(level, caught, { ...fresh().settings, reduced: false, effects: true })
+  stage.slide(move, 'up', step, done)
+  stage.update(0, 359)
+  expect(step).not.toHaveBeenCalled()
+  stage.update(0, 1)
+  expect(step).toHaveBeenCalledExactlyOnceWith(move.path[0])
+  expect(done).not.toHaveBeenCalled()
+  stage.update(0, 148)
+  expect(step).toHaveBeenCalledTimes(2)
+  expect(done).toHaveBeenCalledOnce()
+  stage.show(level, caught, { ...fresh().settings, reduced: true })
+  stage.slide(move, 'up', step, done)
+  stage.update(0, 90)
+  expect(done).toHaveBeenCalledTimes(2)
+})
+
 test('a blocked log turns Mika towards the edge and holds before releasing input', () => {
   const level = levels[59]
   const start = { ...initial(level), x: 0, y: 5 }
@@ -239,13 +263,14 @@ test('animate every board on a real canvas and render the matching menus', async
   const save = fresh()
   Object.assign(save.settings, { lang: 'fr', reduced: false })
   const audio = soundtrack()
+  let now = 0
   let dispatch: Dispatch = () => {}
   const ui = createUI(root, levels, (a) => dispatch(a))
   const app = session(
     levels,
     save,
     {
-      now: () => 0,
+      now: () => now,
       sound: audio.sound,
       music: audio.update,
       render: ui.render,
@@ -304,6 +329,12 @@ test('animate every board on a real canvas and render the matching menus', async
     for (let n = 0; n < 130 && app.model.screen !== 'result'; n++) {
       if (app.model.screen === 'route') act('toForest')
       for (let i = 0; i < 10 && app.model.screen === 'tutorial'; i++) act('advance')
+      // Rendering frames alone doesn't advance the session's traffic clock.
+      const road = app.model.roadMs
+      if (road !== undefined && road % 6000 >= 4000) {
+        now += 6000 - (road % 6000)
+        app.tick()
+      }
       const dir = solve(app.model.level, app.model.state)![0]
       if (level.id % 4 === 0) {
         for (let count = 1; count <= 3; count++) {

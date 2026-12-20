@@ -20,21 +20,21 @@ La numérotation suit le rapport initial. Les marées et les écluses ont été 
 
 ## P2 — Mécaniques à enrichir ou simplifier
 
-Les pistes ci-dessous restent à valider individuellement. Les décisions ultérieures priment sur les idées initiales.
+La maquette des sept prototypes est validée. Chaque lien de test ouvre la grille de référence juste avant l'interaction en rejouant les glissades précédentes. Les prototypes restent limités à ces grilles jusqu'à validation en jeu.
 
 | Niveau | Piste | État |
 | --- | --- | --- |
-| 24 | Remplacer la barrière fragile par un bonhomme de neige destructible. | À proposer |
-| 55 | Conserver la plaque de pression. Étudier un pont rétractable à la place de la porte. | À discuter |
-| 60 | Rendre la déviation du rondin physiquement compréhensible. | À proposer |
-| 94 | Montrer la tension des fils sur la première case puis leur rupture sur la seconde. | À proposer |
-| 106 | Varier la direction de dérive de la banquise selon la grille. La montrer et la garder prévisible pendant la partie. | À proposer |
+| [24](http://127.0.0.1:4173/?debug=24&start=trial) | Bonhomme de neige, poudreuse légère et arrêt au premier choc. | Prototype à tester ↓ |
+| [55](http://127.0.0.1:4173/?debug=55&start=trial) | Monte-charge à contrepoids. La caisse reste bloquante et le plancher distant remonte au bruit de la chaîne. | Prototype à tester → |
+| [60](http://127.0.0.1:4173/?debug=60&start=trial) | Demi-tronc givré et déviation à angle droit. La sortie de gauche est bloquée. | Prototype à tester ↓ |
+| [94](http://127.0.0.1:4173/?debug=94&start=trial) | Tension sur la première case, rupture et accélération vers la seconde en une glissade. | Prototype à tester ↓ puis ↑ |
+| [106](http://127.0.0.1:4173/?debug=106&start=trial) | Courant, sillage et flèche bleue en relief. Dérive à droite sur cette grille. Les autres directions restent pour la généralisation. | Prototype à tester ↑ puis ↑ |
 | 114 | Réévaluer l’utilité de la clé et du portail, y compris leur éventuel retrait. | En pause sur décision de Vincent |
-| 118 | Animer le déplacement du renard jusqu’à la position précédente de Mika. | À proposer |
+| [118](http://127.0.0.1:4173/?debug=118&start=trial) | Le renard suit le trajet précédent de Mika avec des empreintes et des pas feutrés. | Prototype à tester ← puis ↓ |
 | 146 | Le levier existant en forêt débloque la roue. Le transfert se commande sur la roue. | Traité avec les écluses. Pas de nouveau levier prévu. |
 | 157, 163 | Repenser la déviation jaune autour de la nouvelle route. Montrer quel passage ferme et lequel s’ouvre. | Les 14 déviations fonctionnent sur les nouvelles routes. Leur refonte visuelle reste à faire. |
 | 162 | Étudier la suppression du choix de bus au profit d’un trajet cohérent. | À décider avant de modifier les branches |
-| 169 | Présenter le second personnage comme un ami de Mika. Miko est un nom proposé. | À discuter |
+| [169](http://127.0.0.1:4173/?debug=169&start=trial) | Miko, ami de Mika. Salut, deux notes sans voix et tutoriel bilingue. Les deux enfants rejoignent l'école. | Prototype à tester après OK puis ↑ |
 
 ## P3 — Tutoriels et narration
 

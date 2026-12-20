@@ -1,10 +1,10 @@
-import { fresh, replayTrip, visitFor } from '../src/app/save'
+import { fresh, replayTrip, visitFor, type Save } from '../src/app/save'
 import type { Level } from '../src/contracts'
-import { initial, simulateMove, solve } from '../src/core'
+import { BITS, initial, simulateMove, solve } from '../src/core'
 import { stages } from '../src/levels'
 
 // Build a real resume point so undo, visits and return trips use the normal session.
-export function debugSave(levels: Level[], params: URLSearchParams) {
+export function debugSave(levels: Level[], params: URLSearchParams): Save {
   const first = levels[Number(params.get('debug')) - 1] ?? levels[0]
   const board = params.get('board')
   // Keep the original shared preview link working after the campaign migration.
@@ -22,6 +22,27 @@ export function debugSave(levels: Level[], params: URLSearchParams) {
   const start = params.get('start')
   const preview = start === 'entry' || start === 'exit'
   let visit = Number(params.get('visit') ?? 1)
+  // Replay the normal solution up to the move that demonstrates the trial.
+  if (start === 'trial') {
+    const target = [...stages(first)].find((level) => level.trial)
+    if (target) {
+      const resume = debugSave(levels, new URLSearchParams({ debug: String(first.id), board: target.key! }))
+      let state = initial(target)
+      for (const dir of solve(target) ?? []) {
+        const move = simulateMove(target, state, dir)
+        if (
+          target.trial === 'duo' ||
+          target.trial === 'fox' ||
+          move.state.crate !== state.crate ||
+          (target.trial === 'snowman' && (state.bits ^ move.state.bits) & BITS.broken) ||
+          move.path.some((step) => '/wI'.includes(step.tile))
+        )
+          return resume
+        resume.route.push(dir)
+        state = move.state
+      }
+    }
+  }
   if (!preview && (!key || key === first.key)) return save
 
   if (first.alternate) save.branch = key === first.alternate.key ? 'river' : 'forest'
