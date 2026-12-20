@@ -10,6 +10,7 @@ export type Save = {
   route: Dir[]
   // The command waiting at a crossing is not part of the completed route yet.
   waiting?: Dir
+  roadMs?: number
   branch?: 'forest' | 'river'
   elapsed?: number
   seen?: (number | string)[]
@@ -370,6 +371,9 @@ function decode(raw: string | null, levels: Level[]) {
       levels.length > keys.length
     )
       save.id = active.id + 1
+    const roadMs = envelope.save.roadMs
+    if (started && typeof roadMs === 'number' && Number.isSafeInteger(roadMs) && roadMs >= 0)
+      save.roadMs = roadMs
     const elapsed = envelope.save.elapsed
     if (started && typeof elapsed === 'number' && Number.isSafeInteger(elapsed) && elapsed > 0)
       save.elapsed = elapsed

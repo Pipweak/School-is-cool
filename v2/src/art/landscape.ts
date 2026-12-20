@@ -1,3 +1,4 @@
+import { paintStreet } from './road'
 import type { Biome, Level } from '../contracts'
 import { chapterOf } from '../levels/chapters'
 import { dice, ink as p, painter, rim, surface, tile } from './pixels'
@@ -370,6 +371,7 @@ export function board(level: Level) {
       if ('aAbBpPrRckmtu!=D|FzqQVdHJ'.includes(symbol)) mechanics.push({ x, y, symbol })
     }),
   )
+  if (level.road !== undefined) paintStreet(ctx)
   // Repaint the stateful sprites only when a plate fires, a pickup is
   // collected or the traffic changes. The car animation is composited last.
   const dock = mechanics.find((a) => a.symbol === 'F')

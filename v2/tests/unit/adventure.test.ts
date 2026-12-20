@@ -1,3 +1,5 @@
+import { review } from '../../tools/adventure'
+import { debugSave } from '../../tools/debug-game'
 import { expect, test, vi } from 'vitest'
 import { session, type Ports } from '../../src/app/session'
 import { fresh, load, replayTrip, write, type Save } from '../../src/app/save'
@@ -427,33 +429,142 @@ test('the route choice survives a restart of the second board only', () => {
   expect(model.level).toBe(model.journey.next)
 })
 
-test('day 137 pauses before red and automatically finishes one slide on green', () => {
+test('day 137 alone uses the road, with two required crossings and one shortest path', () => {
+  const boards = levels.flatMap((day) => [...stages(day)])
+  const city = levels[136].next!.next!
+  expect(boards.filter((level) => level.road !== undefined)).toEqual([city])
+  const { stats, removal } = review(city)
+  expect(stats).toMatchObject({ optimal: 14, optimalRoutes: 1, losing: 0 })
+  expect(removal.some((item) => item.effect === 'none')).toBe(false)
+  expect(removal.filter((item) => item.tile === 'L').map((item) => item.effect)).toEqual([
+    'required',
+    'required',
+  ])
+  const save = debugSave(levels, new URLSearchParams('debug=137&board=road-137'))
+  const game = play(137, save)
+  expect(game.model.level).toBe(city)
+  expect(game.model.screen).toBe('tutorial')
+  game.dispatch('advance')
+  expect(game.model.screen).toBe('play')
+  expect(game.model.moves).toBe(28)
+  const red = play(137, debugSave(levels, new URLSearchParams('debug=137&board=road-137&start=red')))
+  expect(red.model.state).toMatchObject({ x: 7, y: 4 })
+  red.dispatch('down')
+  expect(red.model.warning).toBe('waitingGreen')
+  const restored = play(137, structuredClone(red.run))
+  expect(restored.model.moves).toBe(33)
+  restored.clock(2000)
+  expect(restored.model.moves).toBe(34)
+  expect(restored.model.state).toMatchObject({ x: 7, y: 8 })
+})
+
+function atCrosswalk() {
   const game = play(137)
   game.advanceUntil((l) => l.biome === 'city')
-  const { model, dispatch, clock, run } = game
-  solve(model.level)!.slice(0, 9).forEach(dispatch)
+  solve(game.model.level)!.slice(0, 5).forEach(game.dispatch)
+  expect(game.model.state).toMatchObject({ x: 7, y: 4 })
+  return game
+}
+
+test('day 137 waits at the curb for free, accepts a new direction and finishes in 42 moves', () => {
+  const { model, dispatch, clock, run } = atCrosswalk()
+  const count = model.moves
   const before = model.state
-  const expected = simulateMove(model.level, before, 'left')
-  const route = run.route.slice()
-  clock(4500)
+  dispatch('hint')
+  expect(model.hintDir).toBe('down')
+  dispatch('down')
+  dispatch('down')
   dispatch('left')
-  expect(model.state).toMatchObject({ x: 3, y: 5 })
+  expect(model.warning).toBe('waitingGreen')
+  expect(model.moves).toBe(count)
+  expect(run.waiting).toBe('down')
+  dispatch('right')
+  expect(run.waiting).toBeUndefined()
+  expect(model.moves).toBe(count + 1)
+  dispatch('down')
+  expect(model.warning).toBe('useCrosswalk')
+  expect(model.moves).toBe(count + 1)
+  dispatch('undo')
+  dispatch('down')
+  dispatch('undo')
+  expect(model.state).toEqual(before)
+  expect(run.waiting).toBeUndefined()
+  dispatch('down')
+  clock(1999)
+  expect(model.moves).toBe(count)
+  clock(2000)
+  expect(model.moves).toBe(count + 1)
+  expect(model.state).toMatchObject({ x: 7, y: 8 })
+  const rest = solve(model.level, model.state)!
+  rest.slice(0, -1).forEach(dispatch)
+  clock(6000)
+  dispatch('up')
+  expect(model.warning).toBe('waitingGreen')
+  clock(8000)
+  expect(model.screen).toBe('result')
+  expect(run.best[137]).toBe(42)
+})
+
+test('day 137 decides at the curb and keeps cars stopped for a committed crossing', () => {
+  const { model, dispatch, clock, ports } = atCrosswalk()
+  dispatch('up')
+  clock(5900)
+  let finish: () => void
+  ports.view.slide = (_move, _dir, _step, done) => {
+    finish = done
+  }
+  dispatch('down')
+  clock(6100)
+  finish!()
+  expect(model.warning).toBe('waitingGreen')
+  clock(8000)
+  expect(model.warning).toBeUndefined()
+  clock(12100)
+  expect(model.roadMs).toBe(15999)
+  expect(model.elapsed).toBe(12100)
+  finish!()
+  clock(12200)
+  expect(model.roadMs).toBe(16099)
+  expect(model.busy).toBe(false)
+})
+
+test('day 137 pauses before red and automatically finishes one slide on green', () => {
+  const { model, dispatch, clock, run } = atCrosswalk()
+  dispatch('up')
+  const before = model.state
+  const expected = simulateMove(model.level, before, 'down')
+  const route = run.route.slice()
+  clock(500)
+  dispatch('down')
+  expect(model.state).toMatchObject({ x: 7, y: 4 })
   expect(model.warning).toBe('waitingGreen')
   expect(model.moves).toBe(route.length + 1)
-  dispatch('down')
+  dispatch('right')
   expect(run.route).toEqual(route)
-  expect(run.waiting).toBe('left')
+  expect(run.waiting).toBe('down')
   dispatch('pause')
   clock(10000)
-  expect(model.elapsed).toBe(4500)
-  const restored = play(137, structuredClone(run))
-  expect(restored.model.state).toEqual(model.state)
-  restored.clock(1500)
-  expect(restored.model.state).toEqual(expected.state)
-  expect(restored.run.waiting).toBeUndefined()
-  expect(restored.run.route).toEqual([...route, 'left'])
-  restored.dispatch('undo')
-  expect(restored.model.state).toEqual(before)
+  expect(model.elapsed).toBe(500)
+  const data = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => data.set(k, v),
+  })
+  try {
+    expect(write(run, levels)).toBe(true)
+    const restored = play(137, load(levels).save)
+    expect(restored.model.state).toEqual(model.state)
+    restored.clock(1499)
+    expect(restored.model.warning).toBe('waitingGreen')
+    restored.clock(1500)
+    expect(restored.model.state).toEqual(expected.state)
+    expect(restored.run.waiting).toBeUndefined()
+    expect(restored.run.route).toEqual([...route, 'down'])
+    restored.dispatch('undo')
+    expect(restored.model.state).toEqual(before)
+  } finally {
+    vi.unstubAllGlobals()
+  }
   dispatch('pause')
   dispatch('undo')
   clock(11500)

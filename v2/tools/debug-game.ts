@@ -9,6 +9,8 @@ export function debugSave(levels: Level[], params: URLSearchParams) {
   const board = params.get('board')
   // Keep the original shared preview link working after the campaign migration.
   let key = board === 'raft-86' && first.id === 86 ? first.next?.key : board
+  if (first.id === 137 && board === 'road-137')
+    key = [...stages(first)].find((level) => level.road !== undefined)?.key
   if (board === 'sluice-' + first.id) key = [...stages(first)].find((level) => level.sluice)?.key
   if (board === 'tide-' + first.id || (first.id === 122 && board === 'morning-122-1l1mjo8-1')) {
     key = [...stages(first)].find((level) => level.tidalBank)?.key
@@ -34,7 +36,19 @@ export function debugSave(levels: Level[], params: URLSearchParams) {
       state = next
     }
     const replay = replayTrip(first, save.route, save.branch)
-    if (replay?.level.key === key) return save
+    if (replay?.level.key === key) {
+      // Reproduce the V5 red-light shortcut using real, undoable commands.
+      if (first.id === 137 && replay.level.road !== undefined && params.get('start') === 'red') {
+        let approach = replay.state
+        for (const dir of solve(replay.level) ?? []) {
+          const move = simulateMove(replay.level, approach, dir)
+          if (move.path.some((step) => step.tile === 'L')) break
+          save.route.push(dir)
+          approach = move.state
+        }
+      }
+      return save
+    }
     if (!replay) break
   }
   // An old link may reference a board that has since been redesigned.

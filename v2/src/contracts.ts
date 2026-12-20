@@ -8,6 +8,8 @@ export function trafficLight(elapsedMs: number) {
 }
 // . ice # rock S spawn G goal * snow ^>v< wind a,b switches A,B gates. Bits set = open.
 export interface Level {
+  // A horizontal road can only be crossed at L tiles.
+  road?: number
   sluice?: {
     x: number
     y: number
@@ -59,7 +61,7 @@ export interface Move {
   accepted: boolean
   state: State
   path: Step[]
-  refusal?: 'lightStop' | 'tideRising' | 'tideClosed'
+  refusal?: 'useCrosswalk' | 'lightStop' | 'tideRising' | 'tideClosed'
   // First flooded square ahead, whether Mika can advance to the edge or not.
   unsafeStop?: Pos
   blockedTurn?: Dir
@@ -104,6 +106,7 @@ export interface Model {
   best: Record<number, number>
   times: Record<number, number>
   elapsed: number
+  roadMs?: number
   faster: boolean
   unlocked: number
   settings: Settings
@@ -143,7 +146,7 @@ export type Command =
 export type Action = Command | { level: number } | { settings: Partial<Settings> }
 export type Dispatch = (action: Action) => void
 export interface SceneView {
-  clock?(elapsedMs: number): void
+  clock?(elapsedMs: number, waiting?: Dir): void
   transfer?(level: Level, state: State, settings: Settings, done: () => void): void
   show(level: Level, state: State, settings: Settings): void
   slide(move: Move, dir: Dir, onStep: (s: Step) => void, done: () => void): void

@@ -316,7 +316,7 @@ async function skate(p: Page, level: Level) {
   for (const dir of solve(level)!) {
     const move = simulateMove(level, state, dir)
     const key = 'Arrow' + dir[0].toUpperCase() + dir.slice(1)
-    let approached = false
+    let sent = false
     if (move.path.some((s) => s.tile === 'L')) {
       if (level.id === 137 && !checkedRed) {
         // Observe a full phase change so this input lands at the start of red.
@@ -324,16 +324,17 @@ async function skate(p: Page, level: Level) {
         await waitLight(p, 'red')
         const count = await p.locator('[data-moves]').getAttribute('data-moves')
         await p.keyboard.press(key)
-        approached = move.path[0].tile !== 'L'
+        sent = true
+        await expect(p.locator('#app')).toHaveAttribute('data-busy', 'true')
         await expect(p.locator('[data-moves]')).toHaveAttribute(
           'data-moves',
-          String(Number(count) + Number(approached)),
+          String(Number(count) + Number(move.path[0].tile !== 'L')),
         )
         checkedRed = true
       }
       await waitLight(p, 'green')
     }
-    if (!approached) await p.keyboard.press(key)
+    if (!sent) await p.keyboard.press(key)
     await idle(p)
     if (atRaft(level, move.state)) await tips(p, 1)
     if (move.stop === 'pickup') {

@@ -2,7 +2,7 @@
 
 Ce suivi reprend les priorités du rapport initial sur `Tests-campagne-B.csv` et les décisions prises pendant les essais. Le fonctionnement déjà livré et les liens de test sont détaillés dans [CAMPAGNE-B.md](CAMPAGNE-B.md).
 
-**Prochaine décision** — Valider le concept des routes sur la troisième grille du [niveau 137, Au feu vert](http://127.0.0.1:4173/atlas.html?level=137), avant tout développement. La proposition figure [en fin de document](#pilote-routes). Aucun autre niveau ne doit changer pendant le prototype.
+**Prochaine décision** — Tester la [Ville du niveau 137](http://127.0.0.1:4173/?debug=137&board=road-137) et valider la [V5 en jeu](#pilote-routes) avant toute généralisation.
 
 ## P1 — Mécaniques fondamentales
 
@@ -11,7 +11,7 @@ La numérotation suit le rapport initial. Les marées et les écluses ont été 
 | Lot | Pilote | Travail et état |
 | --- | --- | --- |
 | 1. Rivières | 86 | Validé sur 71 grilles. Chenal continu, pontons, radeau animé, banquise fine et reflets. [PR #7](https://github.com/Pipweak/School-is-cool/pull/7) fusionnée. |
-| 2. Routes | 137 | **Proposition à valider.** Route de bord à bord, circulation, passages piétons et feux. 33 grilles Ville avec feu à examiner après validation du pilote. |
+| 2. Routes | 137 | **Prototype V5 intégré au 137.** Validation en jeu attendue. Les 32 autres grilles avec feu restent inchangées. |
 | 3. Marées | 122 | Validé sur 25 grilles. Cycle de trois glissades, dimensions variables, vagues progressives, déplacement pendant la transition et arrêt sur la dernière case sûre. PR #7 fusionnée. |
 | 4. Écluses | 141 prévu, 146 retenu | Validé sur 17 grilles. Roue activée par glissade, bras de 1 à 3 cases, transfert réversible et raccords avec la rivière. Introduction au 141. [PR #8](https://github.com/Pipweak/School-is-cool/pull/8) ouverte en brouillon au dernier suivi. |
 | 5. Bâtiments | 65 | À faire. Arrêter Mika à la façade, entrer, accomplir l’objectif intérieur et revenir à la façade. Attendre une nouvelle direction pour repartir. Reproduire également la sortie involontaire du 76. |
@@ -77,38 +77,13 @@ Repères pour les tutoriels signalés comme absents ou difficiles à retrouver
 7. Mettre à jour le suivi, enregistrer les changements et publier les lots validés selon le mandat de Vincent. Distinguer validation, publication et fusion.
 
 <a id="pilote-routes"></a>
-## Proposition à valider — Au feu vert, niveau 137
+## Au feu vert — Prototype V5 du niveau 137
 
-### Point de départ
+La route traverse la sixième ligne de la [grille Ville](http://127.0.0.1:4173/?debug=137&board=road-137). Les deux passages sont obligatoires. La solution optimale traverse à droite vers le bas au sixième coup, puis à gauche vers l’école au quatorzième. La Forêt et la Rivière conservent leurs 14 glissades chacune.
 
-La troisième grille, Ville, fait 9 × 9. La Forêt et la Rivière demandent chacune 14 glissades. La Ville en demande 14 également, avec une seule solution optimale et aucune position accessible insoluble. Le trajet actuel passe sur la case de feu en ligne 6, colonne 3, vers la gauche au dixième coup puis vers le haut au dernier coup. Une chaussée horizontale rendrait le premier passage longitudinal.
+- **[Essai au feu rouge](http://127.0.0.1:4173/?debug=137&board=road-137&start=red)** — Glisser immédiatement vers le bas. La flèche indique la direction mémorisée. Mika attend gratuitement et repart au vert. Avant de bouger, elle peut changer de direction.
+- **Depuis une case éloignée** — Mika vérifie le feu en arrivant au trottoir. Elle termine sa glissade dans la même direction et en un seul coup. Annuler ramène au départ de cette glissade. Hors passage, elle s’arrête sur la dernière case de glace.
+- **Circulation** — Deux secondes de rouge, trois secondes de vert et une seconde d’orange encore franchissable. Une traversée engagée retarde le départ des voitures. Le chronomètre de la journée continue.
+- **Contrôles** — Une seule solution optimale en 14 glissades, 34 positions accessibles sans impasse, 42 glissades sur la journée. Les essais locaux en mode debug ne modifient pas la sauvegarde normale.
 
-### Plan de principe
-
-Conserver Mika en ligne 4, colonne 5, et l’école en ligne 5, colonne 3. Proposer une rue horizontale d’une case d’épaisseur en ligne 6, deux passages en colonnes 3 et 8 et un détour par le trottoir sud. Les obstacles du haut doivent séparer l’accès à l’école de la zone de départ. Les voitures entrent par le bord gauche et sortent à droite.
-
-~~~text
-Colonnes        1 2 3 4 5 6 7 8 9
-Ligne 4         · · · · M · · · ·
-Ligne 5         · · E · · · · ↓ ·
-Ligne 6         ─ ─ ╫ ─ ─ ─ ─ ╫ ─
-Ligne 7         · · ↑ · · · · ↓ ·
-Lignes 8 et 9      ← détour sur la glace
-~~~
-
-Ce schéma situe les deux traversées. Les flèches indiquent le trajet souhaité, pas des tuiles à sens unique. L’emplacement des immeubles, la tuile à sens unique existante et les points d’arrêt restent à régler au solveur. Les deux passages doivent être utiles et accessibles dans les deux sens.
-
-### Règles et animation proposées
-
-- Glisser vers la chaussée hors passage arrête Mika sur la dernière case de glace. Si elle est déjà contre le trottoir, le refus est gratuit. Une commande parallèle à la route reste sur la glace.
-- Une traversée valide continue tout droit jusqu’au prochain arrêt normal. Aucun arrêt sur les bandes. Prévoir un dégagement sur chaque rive et éviter toute trajectoire qui se terminerait sur la chaussée.
-- Les deux feux piétons sont synchronisés. Conserver le cycle de six secondes en temps de jeu, avec trois secondes de vert fixe, une seconde de vert clignotant et deux secondes de rouge. Les passages sont réservés aux piétons pendant tout le vert.
-- Au rouge, Mika attend avant les bandes et repart automatiquement au vert. Si elle est déjà au bord, proposer de mémoriser la direction au lieu d’exiger une deuxième saisie. Une autre direction valide annule cette intention. Une attente sans mouvement ne coûte rien.
-- Une glissade commencée reste une seule action. Une traversée déjà engagée se termine avant le redémarrage des voitures. Annuler restaure le départ de l’action. Pause et reprise conservent la phase et l’attente.
-- Les voitures suivent une seule file, avec des silhouettes, couleurs et espacements variés. Prévoir les freinages et la place après les bandes. Une voiture qui ne peut pas dégager le passage attend avant la ligne. Aucun véhicule ne doit masquer Mika, stationner sur les bandes ou modifier une solution.
-- Chaussée bleu ardoise bordée de neige, zébras crème, feux sur le trottoir et symboles distincts pour le rouge et le vert. Faire entrer et sortir les voitures par des ouvertures du décor. En mouvements réduits, conserver les états et signaux lisibles.
-- Une seule bulle à la première arrivée en Ville au 137, avec les deux passages mis en évidence. Valider le déclenchement réel avant de décider d’un rappel au 138.
-
-### Conditions de validation du prototype
-
-Viser 14 glissades en Ville et 42 sur la journée, une solution optimale unique et aucune impasse. Vérifier les deux traversées, les départs au bord et à distance, les changements de feu en plein mouvement, la pause, l’annulation, la reprise et les indices. Comparer clavier et balayage sur écran étroit. Vérifier visuellement le trafic aux deux passages. Garder les 32 autres grilles et les déviations jaunes hors du prototype.
+Attendre le retour de Vincent avant de traiter les autres grilles et les déviations jaunes.

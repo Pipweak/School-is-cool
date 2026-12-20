@@ -48,7 +48,7 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
   let changingVolume = false
   let renderedHud = ''
   function updateClock(m: Model) {
-    root.dataset.light = trafficLight(m.elapsed)
+    root.dataset.light = trafficLight(m.roadMs ?? m.elapsed)
     const timer = controls.querySelector('[data-elapsed]')
     const status = controls.querySelector('[data-bell]')
     if (!timer || !status) return

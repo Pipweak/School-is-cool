@@ -35,17 +35,25 @@ export function showTutorial(overlay: HTMLElement, host: HTMLElement, model: Mod
   const rows = model.level.rows
   const row = rows.findIndex((line) => line.includes(step.target))
   const col = rows[row].indexOf(step.target)
+  const road = row === model.level.road && step.target === 'L'
+  const span = channel
+    ? channel.right - channel.left
+    : bank
+      ? bank.width - 1
+      : road
+        ? rows[row].lastIndexOf('L') - col
+        : 0
   const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(v, max))
   function layout() {
     const box = canvas!.getBoundingClientRect()
     const area = overlay.getBoundingClientRect()
     const scale = box.width / (2 * rim + tile * rows.length)
     const hero = step.target === 'S'
-    const half = ((channel ? channel.right - channel.left : bank ? bank.width - 1 : 0) * tile * scale) / 2
+    const half = (span * tile * scale) / 2
     const x = box.left - area.left + (rim + (col + 0.5) * tile) * scale + half
     const y =
       box.top - area.top + (rim + (row + (bank?.height ?? 1) / 2) * tile - (hero || channel ? 5 : 0)) * scale
-    const radius = (channel ? 19 : hero ? 17 : 13) * scale + 4
+    const radius = (road ? 29 : channel ? 19 : hero ? 17 : 13) * scale + 4
     const vertical = radius + (((bank?.height ?? 1) - 1) * tile * scale) / 2
     Object.assign(spot.style, {
       left: x - radius - half + 'px',

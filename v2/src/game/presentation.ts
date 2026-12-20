@@ -1,3 +1,4 @@
+import { streetTraffic, waitingArrow } from '../art/road'
 import type { Dir, Level, Move, Pos, SceneView, Settings, State, Step } from '../contracts'
 import { board } from '../art/landscape'
 import { hearth } from '../art/bakery'
@@ -62,6 +63,8 @@ export function presentation(
   let withoutBag: ReturnType<typeof mikaAtlas> | undefined
   let partner: ReturnType<typeof mikaAtlas> | undefined
   let trafficMs = 0
+  let waitingDir: Dir | undefined
+  let signalStamp = 0
   let level: Level
   let rink: ReturnType<typeof board>
   let player: State
@@ -433,7 +436,13 @@ export function presentation(
       const t = effects() ? Math.min(1, (clock - carStart) / 130) : 1
       car(ctx, x, y, right, right ? t : 1 - t)
     }
-    for (const { x, y } of rink.crossings) crossing(ctx, x, y, trafficMs, settings.reduced)
+    if (level.road !== undefined) {
+      // Interpolate car positions between clock ticks, never the change of light.
+      const phase = trafficMs % 6000
+      const between = phase >= 4000 ? Math.min(clock - signalStamp, 100, 5999 - phase) : 0
+      streetTraffic(ctx, trafficMs + Math.max(0, between), settings.reduced)
+      if (waitingDir && !motion) waitingArrow(ctx, player, waitingDir, effects() ? clock : 0)
+    } else for (const { x, y } of rink.crossings) crossing(ctx, x, y, trafficMs, settings.reduced)
     const d = motion ? distance(motion) : 0
     movingProps(bits, d)
     // The school pennant and its sparkles stay behind the players.
@@ -469,8 +478,11 @@ export function presentation(
     sincePaint = 0
   }
   return {
-    clock(ms) {
+    clock(ms, waiting) {
+      signalStamp = clock
+      waitingDir = waiting
       trafficMs = ms
+      if (waiting && level?.road !== undefined) dir = waiting
       if (rink?.crossings.length && settings.reduced) paint()
     },
     show(next, state, options) {
@@ -489,7 +501,7 @@ export function presentation(
       player = state
       warnings = tideWarnings(level, state)
       settings = options
-      dir = 'down'
+      dir = level.road !== undefined && waitingDir ? waitingDir : 'down'
       begin('idle')
       paint()
     },
@@ -560,7 +572,7 @@ export function presentation(
         elapsed < 220 ||
         hint ||
         action === 'win' ||
-        (!settings.reduced && sincePaint >= 50)
+        (!settings.reduced && (sincePaint >= 50 || (level.road !== undefined && trafficMs % 6000 >= 4000)))
       )
         paint()
     },

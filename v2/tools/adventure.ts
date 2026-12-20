@@ -63,6 +63,13 @@ export function review(board: Level) {
     else {
       const options = analyze(variant)
       if (options.optimalRoutes !== stats.optimalRoutes) effect = 'choice'
+      // A curbside obstacle or one-way street can change the available
+      // detours even when the shortest path through both crossings is unchanged.
+      else if (
+        board.road !== undefined &&
+        (options.reachable !== stats.reachable || options.branches !== stats.branches)
+      )
+        effect = 'detour'
       else if (board.ferry && tile === '#' && options.reachable > stats.reachable) effect = 'detour'
       // A backstop can also make additional stops reachable at low tide.
       else if ((board.tidalBank || wall) && options.reachable !== stats.reachable) effect = 'reachability'

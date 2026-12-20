@@ -211,6 +211,10 @@ function glide(
     const nx = x + delta.x
     const ny = y + delta.y
     let tile = level.rows[ny]?.[nx]
+    if (ny === level.road && (tile !== 'L' || delta.x)) {
+      if (!path.length) return { ...reject('blocked'), refusal: 'useCrosswalk' }
+      break
+    }
     if (!tile || tile === '#' || tile === '~') break
     const required = gate[tile]
     if (required && !(bits & required)) break
@@ -530,6 +534,17 @@ export function validate(level: Level): void {
   }
   if (board.includes('o') && board.split('o').length !== 3) throw Error('Expected two tunnel mouths')
   if (board.includes('F') && board.split('F').length !== 3) throw Error('Expected two raft landings')
+  if (level.road !== undefined) {
+    const y = level.road
+    if (
+      rows[y] !== '..L....L.' ||
+      rows.length !== 9 ||
+      y !== 5 ||
+      [2, 7].some((x) => !'.G'.includes(rows[y - 1][x]) || rows[y + 1][x] !== '.')
+    ) {
+      throw Error('Invalid road or blocked crosswalk')
+    }
+  }
   if (level.ferry) {
     const { row, left, right } = level.ferry
     if (!/^F~+F$/.test(rows[row]?.slice(left, right + 1) ?? '')) throw Error('Invalid ferry channel')

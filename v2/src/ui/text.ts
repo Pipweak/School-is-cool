@@ -101,6 +101,7 @@ const lexicon = {
   or: ['ou', 'or'],
   redLight: ['Feu rouge. Attends le vert pour partir.', 'Red light. Wait for green to move.'],
   waitingGreen: ['Mika repartira au vert.', 'Mika will continue on green.'],
+  useCrosswalk: ['Traverse sur les bandes blanches.', 'Cross on the white stripes.'],
   lightStop: ['Arrêt interdit sur le feu.', 'No stopping on the crossing.'],
   tideRising: ['L’eau monte, aucun arrêt ici.', 'Rising tide, no stopping here.'],
   tideClosed: ['Passage sous l’eau.', 'Crossing underwater.'],
