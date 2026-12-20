@@ -86,10 +86,10 @@ export function objectives(
     const arrived = Number(state.twin < 0) + Number(level.rows[state.y][state.x] === 'G')
     objectives.push(`<span class="twins">${t('twins')} ${arrived}/2</span>`)
   }
-  if (m.transferring)
-    return route + ' ' + t(level.room ? 'indoors' : level.stopAtDoor ? 'backOutside' : 'ride')
-  if (level.stopAtDoor && !m.busy && level.rows[state.y][state.x] === 'k' && state.bits & items)
-    label = t('nextGlide')
+  const tile = level.rows[state.y][state.x]
+  const outsideDoor = level.stopAtDoor && (tile === 'E' || !!(state.bits & pickupBit(tile)))
+  if (m.transferring) return route + ' ' + t(level.room ? 'indoors' : outsideDoor ? 'backOutside' : 'ride')
+  if (outsideDoor && !m.busy && !label) label = t('nextGlide')
   if (!route && !objectives.length) return ''
   const target = level.room ? '' : icon(destinationIcon) + ' ' + destination
   const path = objectives.join(level.ordered ? ' → ' : '')

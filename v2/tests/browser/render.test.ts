@@ -64,7 +64,7 @@ test('Mika leaves home without her bag only on day 30 and stores it before every
 
 test('the locker pauses a passing slide once and reduced motion skips the pause', () => {
   const city = levels[165].next!.next!.next!
-  const level = { ...city, rows: ['S.k.', '....', '....', '...G'] }
+  const level = { ...city, road: undefined, rows: ['S.k.', '....', '....', '...G'] }
   const start = initial(level)
   const move = simulateMove(level, start, 'right')
   const stage = presentation(surface(254), vi.fn(), vi.fn())

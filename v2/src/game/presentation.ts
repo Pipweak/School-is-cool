@@ -138,7 +138,7 @@ export function presentation(
       motion = undefined
       begin(pushing ? 'idle' : 'stop')
       // The bus transition captures this texture synchronously in done().
-      if (player.won && (level.next || level.room) && !settings.reduced) paint()
+      if (player.won && (level.next || level.room || level.interiors) && !settings.reduced) paint()
       run.done()
     }
   }
@@ -337,10 +337,10 @@ export function presentation(
     let alpha = location?.alpha ?? 1
     let x = location?.x ?? px(start.x)
     let y = location?.y ?? px(start.y)
-    if (level.stopAtDoor && level.rows[start.y][start.x] === 'k') {
+    if (!twin && level.stopAtDoor && level.interiors?.[level.rows[start.y][start.x]]) {
       y += Math.round(5 * Math.max(0, 1 - d))
     }
-    if (level.stopAtDoor && motion?.move.entrance && d === path?.length && !settings.reduced) {
+    if (!twin && motion?.move.entrance && d === path?.length && !settings.reduced) {
       // Leave the lit storefront visible in the frame that the iris closes on.
       const entering = Math.min(1, Math.max(0, (elapsed - motion.delay - motion.travel) / entranceMs))
       box(p.glow, x - 2, y + 1, 5, 7)
@@ -382,8 +382,7 @@ export function presentation(
       const still = prev.x === path[i].x && prev.y === path[i].y
       if (!still && !twin) dir = turn || location.dir
       if (turn) draw(ctx, x, y, turn, 'bump', 1)
-      else if (motion.move.entrance && d === path.length)
-        draw(ctx, x, y, level.stopAtDoor ? 'up' : dir, 'stop', 0)
+      else if (!twin && motion.move.entrance && d === path.length) draw(ctx, x, y, 'up', 'stop', 0)
       else if (impact >= 0) draw(ctx, x, y, dir, 'bump', Math.min(3, Math.floor(impact / 40)))
       else if (still) draw(ctx, x, y, dir, 'idle', 0)
       else if (elapsed < motion.delay) draw(ctx, x, y, dir, 'lean', Math.floor(elapsed / 20))

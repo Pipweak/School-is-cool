@@ -20,40 +20,35 @@ export function debugSave(levels: Level[], params: URLSearchParams) {
   save.started = true
   save.importedUnlock = levels.length
   const start = params.get('start')
-  // Starting mid-visit implies the village introduction was already seen.
-  if (first.stopAtDoor && (key === first.interiors?.k.key || start === 'entry' || start === 'exit'))
-    save.seen = [first.id]
-  if (first.stopAtDoor && (start === 'entry' || start === 'exit')) {
-    let state = initial(first)
-    for (const dir of solve(first) ?? []) {
-      const move = simulateMove(first, state, dir)
-      const room = visitFor(first, state, move.state)
-      if (room) {
-        if (start === 'exit') save.route.push(dir, ...(solve(room) ?? []).slice(0, -1))
-        return save
-      }
-      save.route.push(dir)
-      state = move.state
-    }
-    save.route = []
-  }
-  if (!key || key === first.key) return save
+  const preview = start === 'entry' || start === 'exit'
+  let visit = Number(params.get('visit') ?? 1)
+  if (!preview && (!key || key === first.key)) return save
 
   if (first.alternate) save.branch = key === first.alternate.key ? 'river' : 'forest'
   for (let leg: Level | undefined = first; leg; leg = leg.next) {
     let state = initial(leg)
     for (const dir of solve(leg) ?? []) {
       const next = simulateMove(leg, state, dir).state
-      save.route.push(dir)
       const room = visitFor(leg, state, next)
+      if (room && preview && --visit === 0) {
+        save.seen = [first.id]
+        if (start === 'entry' && leg.road !== undefined) save.roadMs = 0
+        if (start === 'exit') save.route.push(dir, ...(solve(room) ?? []).slice(0, -1))
+        return save
+      }
+      save.route.push(dir)
       if (room) {
-        if (room.key === key) break
+        if (room.key === key) {
+          save.seen = [first.id]
+          return save
+        }
         save.route.push(...(solve(room) ?? []))
       }
       state = next
     }
     const replay = replayTrip(first, save.route, save.branch)
-    if (replay?.level.key === key) {
+    if (!replay) break
+    if (replay.level.key === key) {
       // Follow the actual route up to the first crossing, including library visits.
       if (
         replay.level.road !== undefined &&
@@ -72,7 +67,6 @@ export function debugSave(levels: Level[], params: URLSearchParams) {
       }
       return save
     }
-    if (!replay) break
   }
   // An old link may reference a board that has since been redesigned.
   save.route = []

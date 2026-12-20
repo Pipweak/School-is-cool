@@ -116,30 +116,21 @@ export function visitFor(level: Level, before: State, after: State) {
   }
 }
 
-// A visit interrupts one command. Keep the full endpoint for saves and search,
-// but play the two halves on opposite sides of the interior.
+// Show the entrance even when the saved outdoor stop is a side exit.
 export function visitMotion(level: Level, before: State, move: Move) {
   const room = visitFor(level, before, move.state)
   if (!room || room.room === 'school') return
-  const index = move.path.findIndex((step) => level.interiors?.[step.tile] === room)
-  const door = move.path[index]
-  const twin = move.twinPath?.[index]
-  const state: State = { ...before, x: door.x, y: door.y, bits: door.bits }
-  if (twin) state.twin = twin.tile === 'G' ? -1 : twin.y * level.rows[0].length + twin.x
+  const side = move.path.at(-1)?.tile === 'E'
+  const path = side ? move.path.slice(0, -1) : move.path
+  const door = path.at(-1)!
   const approach: Move = {
-    accepted: true,
+    ...move,
     entrance: door.tile,
     stop: 'pickup',
-    state,
-    path: move.path.slice(0, index + 1),
-    twinPath: move.twinPath?.slice(0, index + 1),
+    state: { ...move.state, x: door.x, y: door.y },
+    path,
   }
-  const exit = move.path[index + 1]
-  const side = exit?.teleport && exit.tile === 'E'
-  const start = side ? { ...state, x: exit.x, y: exit.y } : state
-  const offset = index + (side ? 2 : 1)
-  const remaining = { ...move, path: move.path.slice(offset), twinPath: move.twinPath?.slice(offset) }
-  return { approach, start, remaining }
+  return { approach }
 }
 
 // The bus is a checkpoint in the same sequence of inputs. Derive its
@@ -149,10 +140,7 @@ export function replayTrip(level: Level, route: Save['route'], branch?: Save['br
   const history: State[] = []
   let state = initial(level)
   let checkpoint = 0
-  let outside:
-    | { level: Level; state: State; checkpoint: number; dir: Dir; motion?: ReturnType<typeof visitMotion> }
-    | undefined
-  let returning: typeof outside
+  let outside: { level: Level; state: State; checkpoint: number } | undefined
   for (const [index, command] of route.entries()) {
     if (command === 'curbUp' || command === 'curbDown' || command === 'curbLeft' || command === 'curbRight') {
       if (level.road === undefined) return
@@ -177,7 +165,7 @@ export function replayTrip(level: Level, route: Save['route'], branch?: Save['br
     }
     history.length = 0
     if (entered) {
-      outside = { level, state: move.state, checkpoint, dir, motion: visitMotion(level, state, move) }
+      outside = { level, state: move.state, checkpoint }
       checkpoint = index + 1
       level = entered
       state = initial(level)
@@ -185,17 +173,16 @@ export function replayTrip(level: Level, route: Save['route'], branch?: Save['br
     }
     const departure = outside?.state ?? move.state
     if (outside) {
-      if (index === route.length - 1) returning = outside
       level = outside.level
       state = outside.state
       checkpoint = outside.checkpoint
       outside = undefined
-      // The entrance and the bus may be on the same glide.
+      // Only the classroom ends the journey instead of returning to the street.
       if (!state.won) continue
     }
     if (!level.next) {
       if (allowFinish && index === route.length - 1)
-        return { level, state: departure, history, checkpoint, outside, returning, finished: true }
+        return { level, state: departure, history, checkpoint, outside, finished: true }
       return
     }
     // These two journeys have a compulsory action before boarding. Never
@@ -211,7 +198,7 @@ export function replayTrip(level: Level, route: Save['route'], branch?: Save['br
     state = initial(level)
     checkpoint = index + 1
   }
-  return { level, state, history, checkpoint, outside, returning, finished: false }
+  return { level, state, history, checkpoint, outside, finished: false }
 }
 
 // The catalogue records the exact assignment of keys to ordinals at save time.

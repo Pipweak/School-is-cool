@@ -171,10 +171,9 @@ test.each([65, 98, 140, 150, 159, 174, 176])(
       const exit = door + (id === 174 ? 1 : 0)
       const { x, y } = full.path[exit]
       expect(show.mock.calls[0][1]).toMatchObject({ x, y })
-      if (id === 65) {
-        expect(full.path).toHaveLength(door + 1)
-        expect(slides).toHaveBeenCalledTimes(steps.length)
-      } else expect(slides.mock.calls.at(-1)![0].path).toEqual(full.path.slice(exit + 1))
+      expect(full.path).toHaveLength(exit + 1)
+      expect(slides).toHaveBeenCalledTimes(steps.length)
+      expect(full.path[exit].tile).toBe(id === 174 ? 'E' : 'k')
       expect(resumed.model.moves).toBe(start + steps.length)
       expect(resumed.model.level).toBe(full.state.won ? street.next : street)
       if (!full.state.won) expect(resumed.model.state).toEqual(full.state)
@@ -247,9 +246,9 @@ test('the side door lesson targets the bakery exit, not the outdoor street', () 
 })
 
 test.each([
-  [80, '→↑←↑←↓←↑→↓←', ['bakery', 'cafe'], 34],
-  [80, '→↑←↓←→↑←↓←↓↓→↓', ['cafe', 'bakery'], 37],
-  [110, '↑←↓↓→↓←↑→↑↑→↓', ['cafe', 'bakery', 'grandma'], 57],
+  [80, '↑←↑←↑↓←↑→↓←', ['bakery', 'cafe'], 34],
+  [80, '↑←↓←↓→↑←↓↓→↓', ['cafe', 'bakery'], 35],
+  [110, '↑←↓→↓↓→↑←↑→↓↓', ['cafe', 'bakery', 'grandma'], 57],
 ] as const)('day %i plays each visit once along %s, even after reloading', (id, path, order, score) => {
   const arrows = { '↑': 'up', '←': 'left', '→': 'right', '↓': 'down' } as const
   let game = play(id)
@@ -374,9 +373,55 @@ test.each([65, 174])('pickup and opened door survive reload and can be undone on
   expect(resumed.model.level).toBe(levels[id - 1])
 })
 
+const buildingDays = levels.filter((day) => [...stages(day)].some((leg) => leg.interiors))
+
+test.each(buildingDays)(
+  'day $id completes every visit at the original minimum with an iris only at doors',
+  (day) => {
+    const game = play(day.id)
+    const { model, ports, run } = game
+    const rooms = [...stages(day)].filter((leg) => leg.room)
+    const visits: Level[] = []
+    const minimum = totalMoves(day)
+    let returns = 0
+    for (const leg of stages(day)) if (leg.interiors) expect(leg.optimal).toBe(leg.target)
+    ports.view.transfer = (next, state, _settings, done, from) => {
+      if (next.room) {
+        const outside = replayTrip(day, run.route)!.outside!
+        const tile = outside.level.rows[from!.y][from!.x]
+        if (next.room === 'school') expect(tile).toBe('G')
+        else expect(outside.level.interiors![tile]).toBe(next)
+        expect(state).toEqual(initial(next))
+        visits.push(next)
+      } else if (from) {
+        returns++
+        const room = visits.at(-1)!
+        const side = day.id === 174
+        expect(room.rows[from.y][from.x]).toBe(side ? 'E' : 'S')
+        const tile = next.rows[state.y][state.x]
+        if (side) expect(tile).toBe('E')
+        else expect(next.interiors![tile]).toBe(room)
+        expect(play(day.id, structuredClone(run)).model.state).toEqual(state)
+      }
+      done()
+    }
+    for (let i = 0; i < minimum; i++) {
+      const before = model.level
+      game.optimalSlide()
+      expect(model.moves).toBe(i + 1)
+      if (before.room && before !== model.level) expect(model.level.stopAtDoor).toBe(true)
+    }
+    expect(model.screen).toBe('result')
+    expect(run.best[day.id]).toBe(minimum)
+    expect(returns).toBe(rooms.filter((room) => room.room !== 'school').length)
+    expect(visits).toHaveLength(rooms.length)
+    for (const room of rooms) expect(visits).toContain(room)
+  },
+)
+
 test('day 65 stops at the bakery in both directions and waits for a new command', () => {
   const level = levels[64]
-  expect(levels.flatMap((l) => [...stages(l)]).filter((l) => l.stopAtDoor)).toEqual([level])
+  expect(level.stopAtDoor).toBe(true)
   const { stats, removal } = review(level)
   expect(stats).toMatchObject({ optimal: 13, optimalRoutes: 1, losing: 0, unused: [] })
   expect(removal.filter((r) => r.effect === 'none')).toEqual([])

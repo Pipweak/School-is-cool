@@ -102,12 +102,7 @@ function bindInput(model: Model) {
   let swipeLevel: Model['level']
   ui.host.style.touchAction = 'none'
   ui.host.addEventListener('pointerdown', (e) => {
-    if (
-      model.screen !== 'play' ||
-      !e.isPrimary ||
-      e.button !== 0 ||
-      (model.journey.stopAtDoor && model.transferring)
-    ) {
+    if (model.screen !== 'play' || !e.isPrimary || e.button !== 0 || model.transferring) {
       swipe = undefined
       return
     }
@@ -123,7 +118,7 @@ function bindInput(model: Model) {
     const x = e.clientX - swipe.clientX,
       y = e.clientY - swipe.clientY
     swipe = undefined
-    if (model.journey.stopAtDoor && swipeLevel !== model.level) return
+    if (swipeLevel !== model.level) return
     const long = Math.max(Math.abs(x), Math.abs(y))
     if (long < 20 || long < 1.1 * Math.min(Math.abs(x), Math.abs(y))) return
     send(Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : y < 0 ? 'up' : 'down')

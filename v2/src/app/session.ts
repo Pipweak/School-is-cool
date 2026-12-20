@@ -210,43 +210,13 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
       return
     }
     const visiting = !!(model.level.room || next.level.room)
-    const returning = next.returning
-    const motion = returning?.motion
-    if (returning && motion?.remaining.path.length) {
-      // Finish the interrupted slide before boarding a bus or accepting input.
-      // The last indoor command stays provisional until the street is settled.
-      const token = ++revision
-      model.transferring = model.busy = true
-      model.level = returning.level
-      model.state = motion.start
-      model.legMoves = 0
-      draw()
-      changeBoard(() => {
-        if (token !== revision) return
-        view.slide(motion.remaining, returning.dir, step, () => {
-          if (token !== revision) return
-          model.state = returning.state
-          arrive(next, dir, next.level === returning.level ? 'resumed' : 'bus')
-        })
-      })
-      return
-    }
-    arrive(next, dir, visiting ? 'visit' : 'bus')
-  }
-  function arrive(
-    next: NonNullable<ReturnType<typeof replayTrip>>,
-    dir: Dir,
-    transition: 'resumed' | 'visit' | 'bus',
-  ) {
     if (next.finished) {
-      if (model.transferring) since = ports.now()
-      model.transferring = model.busy = false
       won()
       return
     }
     run.route.push(dir)
     pending = undefined
-    const irisFrom = transition === 'visit' && model.journey.stopAtDoor ? model.state : undefined
+    const irisFrom = visiting ? model.state : undefined
     history = next.history
     checkpoint = next.checkpoint
     model.legMoves = 0
@@ -256,7 +226,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     model.state = next.state
     model.transferring = model.busy = true
     save()
-    if (transition !== 'resumed') sound(transition === 'visit' ? 'pickup' : 'bus')
+    sound(visiting ? 'pickup' : 'bus')
     draw()
     const token = ++revision
     const ready = () => {
@@ -269,8 +239,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
       }
       draw()
     }
-    if (transition === 'resumed') ready()
-    else changeBoard(ready, irisFrom)
+    changeBoard(ready, irisFrom)
   }
   function step(s: Step) {
     if ('abpr|dq'.includes(s.tile)) sound('switch')
