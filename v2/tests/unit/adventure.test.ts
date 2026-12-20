@@ -329,7 +329,7 @@ test('only the replaced errands lose their active records and unfinished command
   }
 })
 
-test('all 37 errands require a second leg after pickup, including the side door', () => {
+test('all 38 errands require a second leg after pickup, including the side door', () => {
   const exits: string[] = []
   for (const day of levels)
     for (let l: Level | undefined = day; l; l = l.next)
@@ -355,7 +355,7 @@ test('all 37 errands require a second leg after pickup, including the side door'
         expect(exit).toBe(day.id === 174 ? 'E' : 'S')
         exits.push(exit)
       }
-  expect(exits).toHaveLength(37)
+  expect(exits).toHaveLength(38)
 })
 
 test.each([65, 174])('pickup and opened door survive reload and can be undone on day %i', (id) => {
@@ -426,6 +426,42 @@ test.each(buildingDays)(
     for (const room of rooms) expect(visits).toContain(room)
   },
 )
+
+test('day 30 retrieves the bag by the bed and resumes outside on a fresh command', () => {
+  const day = levels[29]
+  const bedroom = day.interiors!.c
+  for (const level of [day, bedroom]) {
+    const { stats, removal } = review(level)
+    expect(stats).toMatchObject({ optimalRoutes: 1, losing: 0, unused: [] })
+    expect(removal.filter((r) => r.effect === 'none')).toEqual([])
+  }
+  expect(totalMoves(day)).toBe(11)
+  const game = play(30)
+  const { model, dispatch, run } = game
+  const street = solve(day)!
+  expect(street).toHaveLength(7)
+  street.slice(0, 5).forEach(dispatch)
+  expect(model.level).toBe(bedroom)
+  expect(model.state.bits & BITS.visit).toBe(0)
+  expect(solve(bedroom)).toEqual(['up', 'right', 'left', 'down'])
+  dispatch('up')
+  dispatch('right')
+  expect(model.state.bits & BITS.visit).toBeTruthy()
+  const resumed = play(30, structuredClone(run))
+  expect(resumed.model.state).toEqual(model.state)
+  resumed.dispatch('undo')
+  expect(resumed.model.state.bits & BITS.visit).toBe(0)
+  resumed.dispatch('right')
+  resumed.dispatch('left')
+  resumed.dispatch('down')
+  resumed.clock(3000)
+  expect(resumed.model.level).toBe(day)
+  expect(resumed.model.state).toMatchObject({ x: 6, y: 0 })
+  expect(resumed.model.state.bits & pickupBit('c')).toBeTruthy()
+  expect(resumed.model.moves).toBe(9)
+  street.slice(5).forEach(resumed.dispatch)
+  expect(resumed.run.best[30]).toBe(11)
+})
 
 test('day 65 stops at the bakery in both directions and waits for a new command', () => {
   const level = levels[64]

@@ -324,7 +324,10 @@ export function presentation(
   }
   function skaterSprite(twin: boolean, bits: number) {
     if (twin) return partner!
-    const missing = level.id === 30 && !(bits & pickupBit('c'))
+    const missing =
+      level.room === 'home'
+        ? !(bits & BITS.visit)
+        : level.interiors?.c?.room === 'home' && (motion?.move.entrance || !(bits & pickupBit('c')))
     const stored = level.room === 'school' || (level.interiors?.k?.room === 'school' && bits & pickupBit('k'))
     return missing || stored ? (withoutBag ??= mikaAtlas(false, false)) : mika
   }
@@ -519,7 +522,7 @@ export function presentation(
       hint = undefined
       dir = d
       const tunnels = move.path.flatMap((step, index) => (step.teleport ? [index] : []))
-      const bagTile = level.id === 30 ? 'c' : level.interiors?.k?.room === 'school' ? 'k' : undefined
+      const bagTile = level.interiors?.k?.room === 'school' ? 'k' : undefined
       const contact = move.path.findIndex(
         (step) =>
           step.tile === 'h' || (step.tile === bagTile && (step.bits ^ player.bits) & pickupBit(step.tile)),

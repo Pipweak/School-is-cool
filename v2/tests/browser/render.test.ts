@@ -20,6 +20,10 @@ test('mission text follows the active room, the open exit and the water level', 
     el.innerHTML = objectives({ level, state, journey: levels[level.id - 1], settings, transferring: false })
     return el.querySelector('.goal-name')?.textContent
   }
+  const home = levels[29].interiors!.c
+  expect(label(levels[29])).toBe('Maison de Mika')
+  expect(label(home)).toBe('Prends ton cartable')
+  expect(label(home, BITS.visit)).toBe('Reviens à la porte verte')
   const cafe = levels[79].interiors!.c
   expect(label(cafe)).toBe('Prends la tasse')
   expect(label(cafe, BITS.visit)).toBe('Reviens à la porte verte')
@@ -42,7 +46,7 @@ test('Mika leaves home without her bag only on day 30 and stores it before every
   const settings = { ...fresh().settings, reduced: true, effects: false }
   function straps(level: (typeof levels)[number], item?: string) {
     const state = initial(level)
-    if (item) state.bits |= pickupBit(item)
+    if (item) state.bits |= item === 'G' ? BITS.visit : pickupBit(item)
     stage.show(level, state, settings)
     return Array.from(
       ctx.getImageData(rim + (state.x + 0.5) * tile - 5, rim + (state.y + 0.5) * tile, 10, 3).data,
@@ -51,6 +55,9 @@ test('Mika leaves home without her bag only on day 30 and stores it before every
   const wearing = straps(levels[0])
   const empty = straps(levels[29])
   expect(empty).not.toEqual(wearing)
+  const bedroom = levels[29].interiors!.c
+  expect(straps(bedroom)).toEqual(empty)
+  expect(straps(bedroom, 'G')).toEqual(wearing)
   expect(straps(levels[29], 'c')).toEqual(wearing)
   for (const id of [166, 168, 170, 172, 173, 175, 177, 180]) {
     let city = levels[id - 1]

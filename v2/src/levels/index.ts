@@ -14,8 +14,9 @@ export function* stages(first: Level): Generator<Level> {
   }
 }
 
-// Short interiors for mornings with multiple visits, keyed by outdoor mission tile.
+// Short interiors keyed by outdoor mission tile.
 const errands: Record<number, Record<string, { room: Room; rows: string[]; optimal: number }>> = {
+  30: { c: { room: 'home', rows: ['..#..', '.#.G.', '...#.', '.....', '..S..'], optimal: 4 } },
   80: {
     c: { room: 'cafe', rows: ['.....', '.G#..', '#..#.', '.#...', '..S..'], optimal: 6 },
     k: { room: 'bakery', rows: ['...G#', '.##..', '#....', '.....', '.S...'], optimal: 6 },

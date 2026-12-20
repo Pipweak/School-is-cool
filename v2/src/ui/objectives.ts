@@ -1,7 +1,7 @@
 import { basinDepth, BITS, pickupBit, requiredItems, roomExit } from '../core'
 import type { Level, Model, Room } from '../contracts'
 import { surface } from '../art/pixels'
-import { bagStop, insideGoal, mission, roomDoor } from '../art/interiors'
+import { locker, insideGoal, mission, roomDoor } from '../art/interiors'
 import { bus } from '../art/transit'
 import { icon } from './art'
 import { copy, type Key } from './text'
@@ -12,7 +12,7 @@ function badge(name: Room | 'bus' | 'S' | 'E' | 'locker' | number, label: string
   if (!sprites.has(k)) {
     const ctx = surface(28)
     if (typeof name === 'number') mission(ctx, 14, 14, name)
-    else if (name === 'locker') bagStop(ctx, 14, 14, true, false)
+    else if (name === 'locker') locker(ctx, 14, 14, false)
     else if (name === 'bus') bus(ctx, 14, 14)
     else if (name === 'S' || name === 'E') roomDoor(ctx, 14, 14, true, name === 'E')
     else insideGoal(ctx, 14, 14, name)
@@ -35,6 +35,7 @@ export function objectives(
       ? `<span class="leg" aria-label="${t('leg')} ${stage}/${places.length}">${stage}/${places.length}</span>`
       : ''
   const roomNames: Record<Room, Key> = {
+    home: 'schoolbag',
     bakery: 'croissant',
     cafe: 'coffee',
     grandma: 'grandma',
@@ -61,11 +62,17 @@ export function objectives(
     for (const [i, item] of [...'ckm'].entries()) {
       const bit = pickupBit(item)
       if (!(items & bit)) continue
-      const special =
-        level.id === 30 ? 'schoolbag' : level.id === 114 ? 'key' : level.id === 146 ? 'lockControl' : null
+      const special = level.id === 114 ? 'key' : level.id === 146 ? 'lockControl' : null
       const interior = level.interiors?.[item]
       const bag = interior?.room === 'school'
-      const text = bag ? t('locker') : interior ? local(interior.title) : t(special ?? roomNames[goals[i]])
+      const text =
+        interior?.room === 'home'
+          ? t('mikaHome')
+          : bag
+            ? t('locker')
+            : interior
+              ? local(interior.title)
+              : t(special ?? roomNames[goals[i]])
       const done = !!(state.bits & bit)
       objectives.push(badge(bag ? 'locker' : special ? level.id : (interior?.room ?? goals[i]), text, done))
       if (!label && !done) label = text

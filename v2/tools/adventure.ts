@@ -162,7 +162,7 @@ export function audit() {
       }
       for (const tile of Object.keys(board.interiors ?? {})) assert(shape.includes(tile), where)
       for (const tile of 'ckm') {
-        if (!shape.includes(tile) || (tile === 'c' && [30, 114, 146].includes(board.id))) continue
+        if (!shape.includes(tile) || (tile === 'c' && [114, 146].includes(board.id))) continue
         assert(board.interiors?.[tile], 'Missing interior ' + where + ' ' + tile)
       }
       if (board.alternate) assert.equal(board.alternate.optimal, board.next?.optimal)
@@ -177,10 +177,15 @@ export function audit() {
         assert(!roomRoutes.has(route), 'Repeated interior solution ' + where)
         roomRoutes.add(route)
         const furniture = removal.filter((item) => item.tile === '#')
-        assert(furniture.length >= 4 && furniture.length <= 6, 'Furniture count ' + where)
+        const bedroom = board.room === 'home'
+        assert(
+          bedroom ? furniture.length === 3 : furniture.length >= 4 && furniture.length <= 6,
+          'Furniture count ' + where,
+        )
         assert.equal(shape.includes('E'), board.id === 174, where)
         assert(
-          furniture.every((item) => item.without !== board.optimal),
+          // The bed changes the route while keeping the same distance.
+          furniture.every((item) => item.without !== board.optimal || (bedroom && item.effect === 'route')),
           'Superfluous furniture ' + where,
         )
       }
@@ -195,7 +200,7 @@ export function audit() {
   }
   assert.deepEqual([...firstVisit.values()], [1, 46, 86, 126])
   assert.deepEqual(lengths, [70, 62, 38, 10])
-  assert.deepEqual([primary, visits, branches], [348, 45, 1])
+  assert.deepEqual([primary, visits, branches], [348, 46, 1])
   console.log({ primary, visits, branches, checked, crossings, boardsWithDeadEnds: traps.length, concerns })
   assert.deepEqual(traps, [], 'Boards with unrecoverable states: ' + traps.join(', '))
   assert.deepEqual(concerns, [])

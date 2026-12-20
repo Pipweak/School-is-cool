@@ -1,7 +1,7 @@
 import type { Room } from '../contracts'
 import { ink as p, painter, rim, tile } from './pixels'
 
-type Interior = Exclude<Room, 'bakery'>
+type Interior = Exclude<Room, 'bakery' | 'home'>
 type Context = CanvasRenderingContext2D
 
 const colors = {

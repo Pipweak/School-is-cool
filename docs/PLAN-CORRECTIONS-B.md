@@ -2,7 +2,7 @@
 
 Ce suivi reprend les priorités du rapport initial sur `Tests-campagne-B.csv` et les décisions prises pendant les essais. Le fonctionnement déjà livré et les liens de test sont détaillés dans [CAMPAGNE-B.md](CAMPAGNE-B.md).
 
-**À tester** — [Les 36 grilles corrigées contre les impasses](IMPASSES-B.md). Commencer par les niveaux 45, 100, 119, 124, 147, 163 et 175.
+**À tester** — [Maison de Mika au niveau 30](http://127.0.0.1:4173/?debug=30). Les [essais des impasses](IMPASSES-B.md) restent prévus en fin de campagne.
 
 ## P1 — Mécaniques fondamentales
 
@@ -16,7 +16,7 @@ La numérotation suit le rapport initial. Les marées et les écluses ont été 
 | 4. Écluses | 141 prévu, 146 retenu | Validé sur 17 grilles. Roue activée par glissade, bras de 1 à 3 cases, transfert réversible et raccords avec la rivière. Introduction au 141. [PR #8](https://github.com/Pipweak/School-is-cool/pull/8) ouverte en brouillon au dernier suivi. |
 | 5. Bâtiments | 65 | 65 validé. Fondu généralisé à 45 intérieurs, dont 37 avec retour manuel et 8 classes. Les 19 tracés rééquilibrés conservent les minima. Le signalement du 76 reste à identifier. Sa grille actuelle ne contient aucun bâtiment à visiter. |
 | 6. Impasses | [75](http://127.0.0.1:4173/?debug=75) | 75 validé. Les 36 grilles encore concernées ont été corrigées. Aucune impasse détectée sur les 394 grilles. Minima conservés, validation en jeu à poursuivre. |
-| 7. Cartable | 30 | À faire après les bâtiments. Créer l’intérieur de la maison de Mika, récupérer le cartable et ressortir. |
+| 7. Cartable | 30 | Maquette validée et intégrée. Chambre 5 × 5, cartable près du lit, retour manuel après fondu. Minimum de 11 glissades. |
 
 ## P2 — Mécaniques à enrichir ou simplifier
 

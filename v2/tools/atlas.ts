@@ -49,6 +49,7 @@ const mechanics: [RegExp, string][] = [
 function note(level: Level) {
   if (level.room) {
     const task = {
+      home: 'Prendre le cartable',
       bakery: 'Attraper le croissant',
       cafe: 'Trouver la tasse',
       grandma: 'Rejoindre mamie',
@@ -69,15 +70,7 @@ function note(level: Level) {
     labels.push(stops.join(level.ordered ? ' → ' : ' et '))
     if (stops.length > 1 && !level.ordered) labels.push('Ordre libre')
   } else if (map.includes('c'))
-    labels.push(
-      level.id === 30
-        ? 'Cartable à la maison'
-        : level.id === 114
-          ? 'Clé'
-          : level.id === 146
-            ? 'Écluse'
-            : 'Courses',
-    )
+    labels.push(level.id === 114 ? 'Clé' : level.id === 146 ? 'Écluse' : 'Courses')
   return labels.join(' · ') || 'Glissade et obstacles fixes'
 }
 

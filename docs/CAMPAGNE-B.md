@@ -86,7 +86,7 @@ Les rivières des niveaux 125, 128, 129, 131, 134, 137, 154, 157, 165 et 167 ont
 | IV | 126–165 | Sens unique en ville au 126, circulation au 137, écluse au 141, levier en forêt au 146, bibliothèque au 150, quatre étapes au 154, déviation au 157 et deux bus au 162. |
 | V | 166–180 | Première classe au 166, jumeaux au 169, porte latérale au 174 et dernier trajet au 180. |
 
-Les 70 journées à une étape, 62 à deux, 38 à trois et 10 à quatre donnent **348 grilles principales**. La branche alternative du 162 et les 45 intérieurs portent le total à **394 grilles distinctes**. Les deux lignes du 162 ont le même minimum. Chaque journée rapporte jusqu’à trois cloches, soit 540 au total.
+Les 70 journées à une étape, 62 à deux, 38 à trois et 10 à quatre donnent **348 grilles principales**. La branche alternative du 162 et les 46 intérieurs portent le total à **395 grilles distinctes**. Les deux lignes du 162 ont le même minimum. Chaque journée rapporte jusqu’à trois cloches, soit 540 au total.
 
 ## Rythme de la campagne
 
@@ -116,16 +116,17 @@ Les leçons d’une même journée sont mémorisées séparément par grille. Le
 
 ## Missions et sorties
 
-- Au 30, Mika part sans son cartable et le reprend chez elle. Aux 166, 168, 170, 172, 173, 175, 177 et 180, elle le porte jusqu’au casier avant d’entrer à l’école. La maison et le casier sont des arrêts sur la grille extérieure. La glissade reprend automatiquement sans coup supplémentaire. Le mode à mouvements réduits supprime la pause visuelle.
+- Au [30](http://127.0.0.1:4173/?debug=30), Mika entre chez elle sans cartable. Elle le prend près du lit, revient à la porte verte et attend une nouvelle direction devant la maison. Le minimum passe de 7 à 11 glissades, dont 4 dans la chambre. La sonnerie passe à 1 min 50 s. L’ancien record est archivé et une journée 30 en cours reprend au départ.
+- Aux 166, 168, 170, 172, 173, 175, 177 et 180, Mika porte son cartable jusqu’au casier avant d’entrer à l’école. La glissade reprend automatiquement après le casier, sans coup supplémentaire. Le mode à mouvements réduits supprime la pause visuelle.
 
-- Dans 36 pièces, Mika glisse jusqu’à l’objectif, puis revient à la porte d’entrée éclairée en vert. Au [65](http://127.0.0.1:4173/atlas.html?level=65), il faut au minimum cinq glissades pour le croissant, puis trois pour retrouver la porte.
+- Dans 37 pièces, Mika glisse jusqu’à l’objectif, puis revient à la porte d’entrée éclairée en vert. Au [65](http://127.0.0.1:4173/atlas.html?level=65), il faut au minimum cinq glissades pour le croissant, puis trois pour retrouver la porte.
 - Au [80](http://127.0.0.1:4173/atlas.html?level=80), le café et la boulangerie se visitent dans l’ordre de son choix. Le minimum de la journée est de 34 glissades, dont 12 en intérieur.
 - Au [110](http://127.0.0.1:4173/atlas.html?level=110), les façades numérotées indiquent l’ordre du petit déjeuner de mamie. Visiter le café, puis la boulangerie et enfin sa maison. Le minimum est de 57 glissades, dont 18 en intérieur.
 - Les cinq pièces de ces deux journées sont définies dans `errands` dans [levels/index.ts](../v2/src/levels/index.ts). Les anciens records du 80 et du 110 sont archivés. Une partie sauvegardée au milieu d’une de ces deux anciennes journées reprend au début de la journée, avec les niveaux débloqués et les réglages conservés.
 - Au [174](http://127.0.0.1:4173/atlas.html?level=174), la sortie bleue sur le côté mène à une autre rue du village. Le minimum dans la boulangerie est de sept glissades à l’aller et quatre jusqu’à la sortie.
 - Dans les huit écoles, l’arrivée en classe termine la journée. Le [166](http://127.0.0.1:4173/atlas.html?level=166) propose une première classe en cinq glissades.
-- Dans les [45 intérieurs des 42 journées concernées](BATIMENTS-B.md), la première entrée déclenche un fondu circulaire, sauf en mouvement réduit. Les huit classes terminent la journée. Le casier du cartable reste une étape extérieure.
-- Pour les 37 visites avec retour, Mika s’arrête à la façade. Après l’objectif, rejoindre la porte déclenche le fondu inverse. Mika attend une nouvelle direction devant le bâtiment, ou dans l’autre rue au 174. Une façade cochée reste visible et peut être traversée. Les trajets en bus gardent leur transition latérale.
+- Dans les [46 intérieurs des 43 journées concernées](BATIMENTS-B.md), la première entrée déclenche un fondu circulaire, sauf en mouvement réduit. Les huit classes terminent la journée. Le casier du cartable reste une étape extérieure.
+- Pour les 38 visites avec retour, Mika s’arrête à la façade. Après l’objectif, rejoindre la porte déclenche le fondu inverse. Mika attend une nouvelle direction devant le bâtiment, ou dans l’autre rue au 174. Une façade cochée reste visible et peut être traversée. Les trajets en bus gardent leur transition latérale.
 - Au 65, [entrer à droite](http://127.0.0.1:4173/?debug=65&start=entry) ou [sortir vers le bas](http://127.0.0.1:4173/?debug=65&start=exit). Après la sortie, le compteur reste à 17 jusqu’au prochain geste. Le minimum demeure de 21 glissades, dont 13 au village et 8 à l’intérieur.
 - Un aller-retour sur un champignon ou un tronc qui rétablit exactement l’état initial est animé sans ajouter de coup ni d’action à annuler. Si la sortie du tronc est bloquée, Mika se tourne vers l’obstacle et reste sur le tronc.
 - Les [33 grilles de circulation](ROUTES-B.md) proposent cinq tracés. Chaque rue comporte deux passages obligatoires, soit quatre sur les doubles routes. Les voitures suivent les virages. Mika traverse perpendiculairement à la chaussée. Hors des bandes, Mika s’arrête au bord de la route.
@@ -138,7 +139,7 @@ Les leçons d’une même journée sont mémorisées séparément par grille. Le
 
 Depuis `v2`, lancer `npm run audit:levels -- 65` pour afficher les tracés, les solutions et le résultat du retrait de chaque obstacle. Pour voir les deux lignes de bus, remplacer 65 par 162. Le build vérifie la structure, les cibles et l’unicité de la solution minimale de chaque grille.
 
-Les 238 meubles des intérieurs ont chacun un effet sur le minimum. Aucune pièce ne comporte d’impasse. Les 25 rivières à marée, y compris celles du 151 et du 154, restent solubles depuis chaque position accessible. L’audit compare la zone inondable entière à une rive de glace permanente. Le [contrôle des impasses](IMPASSES-B.md) vérifie que chaque état accessible permet de finir sur les 394 grilles, avant intervention de la protection du moteur.
+Les 238 meubles des autres intérieurs et deux meubles de la chambre modifient le minimum. Le lit du 30 modifie le chemin optimal à distance égale. Aucune pièce ne comporte d’impasse. Les 25 rivières à marée, y compris celles du 151 et du 154, restent solubles depuis chaque position accessible. L’audit compare la zone inondable entière à une rive de glace permanente. Le [contrôle des impasses](IMPASSES-B.md) vérifie que chaque état accessible permet de finir sur les 395 grilles, avant intervention de la protection du moteur.
 
 Le [dashboard](game-design/dashboard/index.html) conserve la référence à 150 niveaux et les deux simulations. Les principales de B sont à une glissade ou moins de leur cible. Le solveur vérifie les déplacements en supposant que le joueur peut attendre le vert. La difficulté ressentie et la lisibilité en conditions réelles restent à évaluer avec des joueurs.
 

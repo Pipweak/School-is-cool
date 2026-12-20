@@ -1,3 +1,4 @@
+import { objectiveCorners } from './bedroom'
 import { paintStreet, streetLayout } from './road'
 import type { Biome, Level } from '../contracts'
 import { chapterOf } from '../levels/chapters'
@@ -10,7 +11,7 @@ import {
   storefront,
   furniture,
   sideDoor,
-  bagStop,
+  locker,
   mission,
   roomDoor,
   visitedGoal,
@@ -375,6 +376,8 @@ export function board(level: Level) {
   if (street) paintStreet(ctx, street)
   // Repaint the stateful sprites only when a plate fires, a pickup is
   // collected or the traffic changes. The car animation is composited last.
+  const house =
+    level.interiors?.c?.room === 'home' ? mechanics.find((point) => point.symbol === 'c') : undefined
   const dock = mechanics.find((a) => a.symbol === 'F')
   const dynamic = mechanics.length ? surface(size) : undefined
   let lastBits: number | undefined
@@ -396,8 +399,8 @@ export function board(level: Level) {
         else if ('qQV'.includes(symbol)) basin(dynamic, x, y, symbol, bits)
         else if (symbol === 'z') tide(dynamic, x, y, bits)
         else if (symbol === 'F') raft(dynamic, x, y, (dock === point) !== !!(bits & BITS.raft))
-        else if (visit === 'school' || (symbol === 'c' && level.id === 30)) {
-          bagStop(dynamic, x, y, visit === 'school', !!(bits & pickupBit(symbol)))
+        else if (visit === 'school') {
+          locker(dynamic, x, y, !!(bits & pickupBit(symbol)))
         } else if (visit) {
           if (!(bits & pickupBit(symbol))) {
             const number = order.indexOf(symbol)
@@ -424,6 +427,16 @@ export function board(level: Level) {
         } else transit(dynamic, x, y, symbol, bits, order.indexOf(symbol))
       }
       if ((required & bits) !== required) lock(dynamic, school.x, school.y)
+      if (level.room === 'home' || house) {
+        const target = house
+          ? bits & pickupBit('c')
+            ? school
+            : house
+          : bits & BITS.visit
+            ? threshold
+            : school
+        objectiveCorners(dynamic, target.x, target.y)
+      }
       lastBits = bits
     }
     return dynamic.canvas

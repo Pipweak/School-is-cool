@@ -1,9 +1,10 @@
 # Campagne B — Essais des bâtiments
 
-42 journées comprennent 45 intérieurs. Le numéro du niveau lance la journée entière. Les raccourcis locaux placent Mika à une glissade du passage indiqué, sans tutoriel. Suivre la flèche et attendre le vert si la route traverse le trajet. Les liens utilisent le serveur local du jeu sur le port 4173.
+43 journées comprennent 46 intérieurs. Le numéro du niveau lance la journée entière. Les raccourcis locaux placent Mika à une glissade du passage indiqué, sans tutoriel. Suivre la flèche et attendre le vert si la route traverse le trajet. Les liens utilisent le serveur local du jeu sur le port 4173.
 
 ## À vérifier en priorité
 
+- **30** — Entrer sans cartable, glisser vers le haut puis à droite. Vérifier le cartable sur le dos, revenir à gauche puis en bas et attendre devant la maison.
 - **65** — Référence validée. Le cercle se referme sur Mika puis se rouvre à destination. Une touche maintenue ou un geste commencé pendant le fondu ne doit pas la faire repartir. En mouvement réduit, la transition est immédiate.
 - **80 et 110** — Au 80, essayer aussi le café en premier (35 coups au mieux, contre 34 en commençant par la boulangerie). Au 110, les numéros imposent le café, la boulangerie puis Mamie. Vérifier que chaque visite validée reste cochée et que le bandeau indique la suivante.
 - **140 et 150** — Vérifier le retour chez Mamie en forêt et à la bibliothèque en ville après le bus. Un trajet en bus garde son défilement latéral.
@@ -11,7 +12,7 @@
 - **174** — La porte bleue ramène Mika dans une autre rue, où elle attend une direction.
 - **176** — Seule Mika entre dans la bibliothèque. Au retour, vérifier que son camarade est resté à sa dernière position.
 
-Dans les 37 visites avec retour, récupérer l’objectif puis rejoindre la porte. La glissade se termine devant la façade ou à la sortie bleue. Vérifier que le compteur reste fixe jusqu’au geste suivant, y compris après rechargement en partie normale. Les liens de débogage recréent leur point de départ à chaque actualisation.
+Dans les 38 visites avec retour, récupérer l’objectif puis rejoindre la porte. La glissade se termine devant la façade ou à la sortie bleue. Vérifier que le compteur reste fixe jusqu’au geste suivant, y compris après rechargement en partie normale. Les liens de débogage recréent leur point de départ à chaque actualisation.
 
 ## Parcours et minima
 
@@ -19,6 +20,7 @@ Les colonnes donnent les minima de la grille extérieure concernée, de la pièc
 
 | Niveau | Étape | Lieu | Raccourcis | Extérieur | Pièce | Journée | Tracé ajusté |
 | --- | ---: | --- | --- | ---: | ---: | ---: | --- |
+| [30](http://127.0.0.1:4173/?debug=30) | 1 | Chambre de Mika | [Entrée →](http://127.0.0.1:4173/?debug=30&start=entry) · [Sortie ↓](http://127.0.0.1:4173/?debug=30&start=exit) | 7 | 4 | 11 | Oui |
 | [65](http://127.0.0.1:4173/?debug=65) | 1 | Boulangerie | [Entrée →](http://127.0.0.1:4173/?debug=65&start=entry) · [Sortie ↓](http://127.0.0.1:4173/?debug=65&start=exit) | 13 | 8 | 21 | — |
 | [77](http://127.0.0.1:4173/?debug=77) | 1 | Boulangerie | [Entrée →](http://127.0.0.1:4173/?debug=77&start=entry) · [Sortie ←](http://127.0.0.1:4173/?debug=77&start=exit) | 12 | 9 | 32 | Oui |
 | [80](http://127.0.0.1:4173/?debug=80) | 1 | Boulangerie | [Entrée ↑](http://127.0.0.1:4173/?debug=80&start=entry) · [Sortie ←](http://127.0.0.1:4173/?debug=80&start=exit) | 11 | 6 | 34 | Oui |
@@ -67,6 +69,8 @@ Les colonnes donnent les minima de la grille extérieure concernée, de la pièc
 
 ## Contrôles et sauvegardes
 
-Les 157 grilles des 42 journées ont chacune une solution minimale unique. Le minimum de chaque journée reste identique à celui de la version validée au 65. Les 19 tracés ajustés sont tous extérieurs. Les 45 intérieurs restent inchangés et sans impasse. Les huit grilles extérieures encore concernées à cette étape ont depuis été corrigées dans le [lot impasses](IMPASSES-B.md).
+Avant l’ajout de la chambre du 30, les 157 grilles des 42 journées ont chacune une solution minimale unique. Le minimum de chaque journée reste identique à celui de la version validée au 65. Les 19 tracés ajustés sont tous extérieurs. Les 45 intérieurs restent inchangés et sans impasse. Les huit grilles extérieures encore concernées à cette étape ont depuis été corrigées dans le [lot impasses](IMPASSES-B.md).
 
-La nouvelle règle d’arrêt change la clé de sauvegarde de 33 journées. Le jeu archive leurs anciens records et reprend au début de la journée si elle était en cours. Les niveaux débloqués et les réglages sont conservés. Le lot bâtiments seul a conservé la clé du 65 et celles des huit journées qui se terminent en classe.
+Au 30, le nouveau tracé et la chambre remplacent la prise du cartable sur la grille extérieure. Le minimum de la journée passe à 11.
+
+Pour les autres visites, la règle d’arrêt change la clé de sauvegarde de 33 journées. Le jeu archive leurs anciens records et reprend au début de la journée si elle était en cours. Les niveaux débloqués et les réglages sont conservés. Le lot bâtiments seul a conservé la clé du 65 et celles des huit journées qui se terminent en classe.

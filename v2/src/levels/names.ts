@@ -2,6 +2,7 @@ import type { Room } from '../contracts'
 
 type Label = [string, string]
 export const buildings: Record<Room, Label> = {
+  home: ['La chambre de Mika', 'Mika’s bedroom'],
   bakery: ['La boulangerie', 'The bakery'],
   cafe: ['Le café', 'The café'],
   grandma: ['Chez mamie', 'Grandma’s house'],
