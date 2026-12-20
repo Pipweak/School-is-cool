@@ -1,4 +1,4 @@
-import type { Biome, Level, Room } from '../contracts'
+import type { Biome, Level, Room, Dir, Mechanic } from '../contracts'
 import { BITS } from '../core'
 import boards from './boards-b.json' with { type: 'json' }
 import plan from './itinerary.json' with { type: 'json' }
@@ -69,15 +69,28 @@ function setSluice(level: Level) {
   level.startBits = riverOnRight ? 0 : BITS.water
 }
 
-// Visual trials belong to individual outdoor boards, never to the whole day.
-const trials: Record<string, Level['trial']> = {
-  '24-village': 'snowman',
-  '55-village': 'lift',
-  '60-forest': 'log',
-  '94-forest': 'web',
-  '106-river': 'ice',
-  '118-forest': 'fox',
-  '169-city': 'duo',
+// Several independent interactions can share the same board.
+const symbols: Record<Mechanic, RegExp> = {
+  snowman: /!/,
+  lift: /=/,
+  log: /[/%]/,
+  web: /w/,
+  ice: /I/,
+  fox: /f/,
+  duo: /T/,
+}
+function pieces(rows: readonly string[]) {
+  const layout = rows.join('')
+  const active = (Object.keys(symbols) as Mechanic[]).filter((name) => symbols[name].test(layout))
+  return active.length ? Object.fromEntries(active.map((name) => [name, true])) : undefined
+}
+
+// Fixed for the entire crossing. Unlisted rivers retain the original eastward flow.
+function current(id: number): Dir {
+  if ([109, 111, 116, 119, 121, 129, 145, 146, 153, 154, 165, 173].includes(id)) return 'left'
+  if ([108, 113, 118, 122, 128, 131, 132, 139, 149, 155, 156, 160, 170, 178].includes(id)) return 'down'
+  if ([110, 115, 117, 120, 126, 134, 147, 151, 157, 161, 169, 176].includes(id)) return 'up'
+  return 'right'
 }
 
 export const levels: Level[] = plan.map((trip, i) => {
@@ -92,15 +105,16 @@ export const levels: Level[] = plan.map((trip, i) => {
   for (let j = trip.length - 1; j >= 0; j--) {
     const leg = trip[j]
     const biome = leg.biome as Biome
-    const trial = trials[id + '-' + biome]
+    const mechanics = pieces(boards[i][j].rows)
     const visit = ('room' in leg ? leg.room : undefined) as Room | undefined
     const level: Level = {
       ...boards[i][j],
       id,
       key: j ? key + '-' + j : key,
-      title: trial === 'duo' ? ['Sur le chemin de l’école', 'The way to school'] : title,
+      title: id === 169 && mechanics?.duo ? ['Sur le chemin de l’école', 'The way to school'] : title,
       biome,
-      trial,
+      mechanics,
+      drift: mechanics?.ice ? current(id) : undefined,
       stage: j + 1,
       next,
       target: leg.moves,

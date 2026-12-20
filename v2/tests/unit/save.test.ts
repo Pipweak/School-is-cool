@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defaults, fresh, load, write, tabWriter, type Save } from '../../src/app/save'
 import { totalMoves, type Level } from '../../src/contracts'
 import { levels as campaign } from '../../src/levels/classic'
+import { levels as days } from '../../src/levels'
+import { debugSave } from '../../tools/debug-game'
 import { solve } from '../../src/core'
 
 const levels: Level[] = [
@@ -391,4 +393,38 @@ describe('local save and recovery', () => {
     expect(load(changed).save).toEqual({ ...progress(), route: [] })
     expect(load(changed).corrupt).toBe(true)
   })
+})
+
+it('recovers a former eastward detour at the river checkpoint without accepting new invalid saves', () => {
+  const day = days[107]
+  const start = debugSave(days, new URLSearchParams({ debug: '108', board: day.next!.key! }))
+  const save: Save = {
+    ...start,
+    route: [...start.route, 'right', 'up', 'left', 'down', 'left', 'right', 'down'],
+  }
+  const envelope = { version: 3, keys: days.map((day) => day.key), save }
+  records.set(key, JSON.stringify(envelope))
+  expect(load(days)).toMatchObject({ corrupt: false, save: { id: 108, route: start.route } })
+  records.set(key, JSON.stringify({ ...envelope, riverCurrent: 'down' }))
+  expect(load(days).corrupt).toBe(true)
+})
+
+it('keeps later levels unlocked and archives the former score on day 172', () => {
+  const old = 'morning-172-18amxq1'
+  const keys = days.map((day) => (day.id === 172 ? old : day.key))
+  const save = {
+    ...fresh(),
+    started: true,
+    importedUnlock: 175,
+    id: 175,
+    best: { 172: 70 },
+    times: { 172: 12345 },
+  }
+  records.set(key, JSON.stringify({ version: 3, keys, save }))
+  const restored = load(days)
+  expect(restored).toMatchObject({
+    corrupt: false,
+    save: { id: 175, importedUnlock: 175, retiredRecords: { [old]: { moves: 70, time: 12345 } } },
+  })
+  expect(restored.save.best[172]).toBeUndefined()
 })

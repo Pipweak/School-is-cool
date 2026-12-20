@@ -325,10 +325,10 @@ export function board(level: Level) {
       if (level.ferry && (symbol === '~' || symbol === 'F')) return
       // These pieces are animated by the scene instead of baked into the ice.
       if (
-        (level.trial === 'snowman' && symbol === '!') ||
-        (level.trial === 'lift' && '=D'.includes(symbol)) ||
-        (level.trial === 'log' && '/%'.includes(symbol)) ||
-        (level.trial === 'web' && symbol === 'w')
+        (level.mechanics?.snowman && symbol === '!') ||
+        (level.mechanics?.lift && '=D'.includes(symbol)) ||
+        (level.mechanics?.log && '/%'.includes(symbol)) ||
+        (level.mechanics?.web && symbol === 'w')
       )
         return
       const gate = level.sluice

@@ -80,11 +80,11 @@ Les rivières des niveaux 125, 128, 129, 131, 134, 137, 154, 157, 165 et 167 ont
 
 | Acte | Niveaux | Découvertes |
 | --- | --- | --- |
-| I | 1–45 | Village, neige au 6, interrupteur au 11, deux circuits au 17, barrière fragile au 24, cartable au 30 et caisse au 36. |
-| II | 46–85 | Bus et tunnel de la forêt au 46, plaque au 55, tronc au 60, boulangerie au 65, champignon au 70, portillon au 75, premier café et double course au 80. |
-| III | 86–125 | Radeau au 86, toile au 94, trois étapes au 102, banquise au 106, courses ordonnées et première visite chez mamie au 110, clé au 114, renard au 118 et marée au 122. |
+| I | 1–45 | Village, neige au 6, interrupteur au 11, deux circuits au 17, bonhomme de neige au 24, cartable au 30 et caisse au 36. |
+| II | 46–85 | Bus et tunnel de la forêt au 46, monte-charge au 55, rondin au 60, boulangerie au 65, champignon au 70, portillon au 75, premier café et double course au 80. |
+| III | 86–125 | Radeau au 86, toile au 94, trois étapes au 102, banquise à direction fixe par grille au 106, courses ordonnées et première visite chez mamie au 110, clé au 114, renard au 118 et marée au 122. |
 | IV | 126–165 | Sens unique en ville au 126, circulation au 137, écluse au 141, levier en forêt au 146, bibliothèque au 150, quatre étapes au 154, déviation au 157 et deux bus au 162. |
-| V | 166–180 | Première classe au 166, jumeaux au 169, porte latérale au 174 et dernier trajet au 180. |
+| V | 166–180 | Première classe au 166, rencontre avec Miko au 169, porte latérale au 174 et dernier trajet au 180. |
 
 Les 70 journées à une étape, 62 à deux, 38 à trois et 10 à quatre donnent **348 grilles principales**. La branche alternative du 162 et les 46 intérieurs portent le total à **395 grilles distinctes**. Les deux lignes du 162 ont le même minimum. Chaque journée rapporte jusqu’à trois cloches, soit 540 au total.
 
@@ -133,7 +133,7 @@ Les leçons d’une même journée sont mémorisées séparément par grille. Le
 - Les feux synchronisés suivent le temps de jeu. Le rouge dure deux secondes, le vert trois secondes et l’orange une seconde. Le vert et l’orange permettent de traverser. Les voitures attendent la fin d’une traversée engagée.
 - Au rouge, Mika termine sa glissade au trottoir. Si elle y est déjà, la tentative est gratuite. Elle reste immobile au vert jusqu’à la prochaine direction, même après une sauvegarde. Les deux glissades s’annulent séparément. La pause suspend le cycle.
 - La marée alterne tous les trois coups. Le bandeau annonce le prochain retrait ou la prochaine remontée. Une glissade raccourcie compte pour un coup. Les refus ne consomment aucun coup et ne font pas avancer la marée.
-- Les jumeaux ne rencontrent ni voitures ni déviations. Le premier arrivé attend le second.
+- Mika et Miko ne rencontrent ni voitures ni déviations. Le premier arrivé attend le second.
 
 ## Vérification et réglages
 

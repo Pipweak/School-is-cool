@@ -1,6 +1,6 @@
 import type { Action, Dir, Level, Model, Move, SceneView, Screen, Settings, Step, State } from '../contracts'
 import { BITS, initial, pickupBit, safeExits, simulateMove, solve } from '../core'
-import { webPullMs, foxTravel } from '../game/trialTiming'
+import { webPullMs, webTravel, foxTravel } from '../game/trialTiming'
 import { classTime, trafficLight } from '../contracts'
 import { atRaft, lessonFor, lessonKey } from './lessons'
 import { curbCommands, fresh, defaults, replayTrip, visitFor, visitMotion, type Save } from './save'
@@ -190,7 +190,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     save()
     view.victory()
     navigate('result')
-    sound(model.level.trial === 'duo' ? 'trial:end' : 'win')
+    sound(model.level.mechanics?.duo ? 'trial:end' : 'win')
   }
   function changeBoard(ready: () => void, irisFrom?: State) {
     updateSignal()
@@ -245,7 +245,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
   function step(s: Step) {
     if ('abpr|dq'.includes(s.tile)) sound('switch')
     if (s.teleport) sound('tunnel')
-    if ('^v<>/%h'.includes(s.tile) && model.level.trial !== 'log') sound('wind')
+    if ('^v<>h'.includes(s.tile) || ('/%'.includes(s.tile) && !model.level.mechanics?.log)) sound('wind')
   }
   function continueCrossing() {
     if (!crossing) return
@@ -333,15 +333,15 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     }
     draw()
     sound(visible.sailing ? 'sail' : 'slide', visible.path.length)
-    const { trial } = model.level
-    const pulled = trial === 'web' && !!(before.bits & BITS.web)
-    const broken = trial === 'snowman' && !!((before.bits ^ visible.state.bits) & BITS.broken)
-    const lifted = trial === 'lift' && !!((before.bits ^ visible.state.bits) & BITS.plate)
+    const { mechanics } = model.level
+    const pulled = mechanics?.web && !!(before.bits & BITS.web)
+    const broken = mechanics?.snowman && !!((before.bits ^ visible.state.bits) & BITS.broken)
+    const lifted = mechanics?.lift && !!((before.bits ^ visible.state.bits) & BITS.plate)
     if (lifted) sound('trial:crate')
     if (pulled && !model.settings.reduced) sound('trial:pull', webPullMs)
-    if (trial === 'fox' && move.accepted)
-      sound('trial:paws', model.settings.reduced ? 90 : foxTravel(visible))
-    if (trial === 'ice' && before.ice !== visible.state.ice) sound('trial:drift')
+    if (mechanics?.fox && move.accepted)
+      sound('trial:paws', model.settings.reduced ? 90 : pulled ? webTravel(visible) : foxTravel(visible))
+    if (mechanics?.ice && before.ice !== visible.state.ice) sound('trial:drift')
     let previousBits = before.bits
     let firstStep = true
     view.slide(
@@ -352,7 +352,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
           step(s)
           if (firstStep && pulled) sound('trial:snap', visible.path.length)
           firstStep = false
-          if (trial === 'log' && '/%'.includes(s.tile))
+          if (mechanics?.log && '/%'.includes(s.tile))
             sound(s === visible.path.at(-1) && visible.blockedTurn ? 'trial:block' : 'trial:wood')
           if (!visible.entrance && (s.bits ^ previousBits) & pickupBit(s.tile)) sound('pickup')
           previousBits = s.bits
@@ -378,9 +378,9 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
         if (move.accepted) {
           if (broken) sound('trial:snow')
           else if (lifted) sound('trial:lift')
-          else if (trial === 'web' && visible.state.bits & BITS.web) sound('trial:catch')
-          else if (trial === 'ice' && visible.path.at(-1)?.tile === 'I') sound('trial:land')
-          else if (!pulled && !(trial === 'log' && move.blockedTurn))
+          else if (mechanics?.web && visible.state.bits & BITS.web) sound('trial:catch')
+          else if (mechanics?.ice && visible.path.at(-1)?.tile === 'I') sound('trial:land')
+          else if (!pulled && !(mechanics?.log && move.blockedTurn))
             sound(move.sailing ? 'dock' : docked ? 'board' : move.stop)
         }
         if (docked && atRaft(model.level, model.state) && needsTip()) {
@@ -477,7 +477,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
         run.seen!.push(lessonKey(model.level, model.state))
         save()
         navigate('play')
-        if (model.level.trial === 'duo') {
+        if (model.level.mechanics?.duo) {
           view.greet?.()
           sound('trial:hi')
         }

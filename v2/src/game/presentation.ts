@@ -12,7 +12,7 @@ import { crate, floe } from '../art/terrain'
 import { BITS, carAt, pickupBit, tidePhase, tideWarnings } from '../core'
 import { ink as p, painter, rim, tile } from '../art/pixels'
 import { trialScene } from './trialScene'
-import { webPullMs, webReleaseMs, foxTravel } from './trialTiming'
+import { webPullMs, webTravel, foxTravel } from './trialTiming'
 
 const px = (tileCoord: number) => rim + (tileCoord + 0.5) * tile
 const sign = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
@@ -125,7 +125,7 @@ export function presentation(
     while (run.passed < Math.floor(progress)) {
       const before = run.passed ? run.move.path[run.passed - 1].bits : run.from.bits
       const step = run.move.path[run.passed++]
-      if (run.pulling && run.passed === 1) trial?.release()
+      if (run.pulling && run.passed === 1) trial?.release(step)
       trial?.step(run.move, run.passed - 1, step)
       if (effects() && !run.move.entrance && (before ^ step.bits) & (pickupBit(step.tile) | BITS.visit))
         pickups.push({ step, start: clock })
@@ -156,8 +156,10 @@ export function presentation(
     if (run.pulling) {
       const ms = Math.max(0, elapsed - run.delay)
       if (ms < webPullMs) return Math.min(0.999, 1 - (1 - Math.min(1, ms / (webPullMs - 35))) ** 2.25)
-      const k = Math.min(1, (ms - webPullMs) / webReleaseMs)
-      return Math.min(run.move.path.length, 1 + k * k * (3 - 2 * k))
+      // A tunnel adds a visual step, not a third tile of travel.
+      if (ms >= run.travel) return run.move.path.length
+      const k = (ms - webPullMs) / (run.travel - webPullMs)
+      return 1 + (run.move.path.length - 1) * k * k * (3 - 2 * k)
     }
     if (run.impactAt !== undefined && elapsed >= run.impactAt) return run.move.path.length
     const t = Math.max(0, Math.min(1, (elapsed - run.delay) / run.travel))
@@ -318,16 +320,16 @@ export function presentation(
         motion?.impactAt === undefined ? 0 : Math.max(0, (elapsed - motion.impactAt - impactMs) / shoveMs)
       const x = px(old.x + (next.x - old.x) * t),
         y = px(old.y + (next.y - old.y) * t)
-      if (level.trial === 'lift') trial?.crate(x, y, !!(bits & BITS.plate))
+      if (level.mechanics?.lift) trial?.crate(x, y, !!(bits & BITS.plate))
       else crate(ctx, x, y, !!(bits & BITS.plate))
     }
-    if (player.ice !== undefined && level.trial !== 'ice') {
+    if (player.ice !== undefined && !level.mechanics?.ice) {
       const pos = position(player.ice)
       const canDrift = '.S'.includes(level.rows[pos.y][pos.x + 1] ?? '#')
       const t = target?.ice === player.ice + 1 && effects() ? Math.min(1, d) : 0
       floe(ctx, px(pos.x + t), px(pos.y), canDrift)
     }
-    if (player.fox !== undefined && level.trial !== 'fox') {
+    if (player.fox !== undefined && !level.mechanics?.fox) {
       const pos = position(player.fox)
       const t = motion && effects() && target?.fox !== player.fox ? d / motion.move.path.length : 0
       // The fox takes over the previous stop. Swap with a short dip
@@ -342,7 +344,7 @@ export function presentation(
     }
   }
   function skaterSprite(twin: boolean, bits: number) {
-    if (twin) return level.trial === 'duo' ? miko! : partner!
+    if (twin) return level.mechanics?.duo ? miko! : partner!
     const missing =
       level.room === 'home'
         ? !(bits & BITS.visit)
@@ -428,7 +430,7 @@ export function presentation(
       if (action === 'win') spray(x, y, p.gold)
       if (action === 'stop' || action === 'bump') spray(x, y, p.snow)
     }
-    if (player.bits & BITS.web && !motion && level.trial !== 'web') {
+    if (player.bits & BITS.web && !motion && !level.mechanics?.web) {
       box(p.grape, x + 4, y + 2, 8, 10, 2)
       sprite(['.www.', 'ww.ww', '...ww', '..ww.', '.ww..', 'ww...', 'wwwww'], { w: p.snow }, x + 5, y + 3)
     }
@@ -512,7 +514,7 @@ export function presentation(
       skater(player, false, d)
       if (companion && companion.y >= player.y) skater(companion, true, d)
     }
-    if (hero && level.trial === 'web') trial?.draw(player, hero, motion?.move, progress, true)
+    if (hero && level.mechanics?.web) trial?.draw(player, hero, motion?.move, progress, true)
     if (effects() && pickups.length) collected()
     upload()
     sincePaint = 0
@@ -526,11 +528,11 @@ export function presentation(
       if (rink?.crossings.length && settings.reduced) paint()
     },
     greet() {
-      if (level.trial === 'duo') greeting = clock
+      if (level.mechanics?.duo) greeting = clock
     },
     show(next, state, options) {
       greeting = -Infinity
-      if (next.trial === 'duo') miko ??= mikaAtlas(true, true, true)
+      if (next.mechanics?.duo) miko ??= mikaAtlas(true, true, true)
       else if (state.twin !== undefined) partner ??= mikaAtlas(true)
       carStart = -Infinity
       pickups.length = 0
@@ -546,7 +548,7 @@ export function presentation(
       player = state
       warnings = tideWarnings(level, state)
       settings = options
-      trial = level.trial ? trialScene(ctx, level, state, effects()) : undefined
+      trial = level.mechanics ? trialScene(ctx, level, state, effects()) : undefined
       trial?.update(clock)
       dir = level.road !== undefined && waitingDir ? waitingDir : 'down'
       begin('idle')
@@ -568,14 +570,14 @@ export function presentation(
           : 0
       // A brief bounce, or a longer stop while Mika takes or stores her bag.
       const pauseLength = pauseAt ? (move.path[contact].tile === 'h' ? 2 : 5) : 0
-      const pulling = level.trial === 'web' && !!(player.bits & BITS.web) && !settings.reduced
+      const pulling = !!level.mechanics?.web && !!(player.bits & BITS.web) && !settings.reduced
       const travel = settings.reduced
         ? 90
         : pulling
-          ? webPullMs + (move.path.length > 1 ? webReleaseMs : 0)
-          : level.trial === 'fox'
+          ? webTravel(move)
+          : level.mechanics?.fox
             ? foxTravel(move)
-            : level.trial === 'ice' && player.ice !== move.state.ice
+            : level.mechanics?.ice && player.ice !== move.state.ice
               ? 380
               : move.sailing
                 ? Math.min(900, 200 + move.path.length * 100)

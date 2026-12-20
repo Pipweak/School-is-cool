@@ -398,3 +398,20 @@ test('boot Phaser and route keyboard and visibility events', async () => {
   await vi.waitFor(() => expect(root.dataset.screen).toBe('result'), { timeout: 6000 })
   expect(root.querySelectorAll('canvas')).toHaveLength(1)
 }, 20000)
+
+test('a web release into a tunnel completes both physical steps and the teleport', () => {
+  const level = levels[117].next!
+  const state = { ...initial(level), x: 0, y: 1, bits: BITS.web }
+  const move = simulateMove(level, state, 'down')
+  expect(move.path.map((step) => step.tile)).toEqual(['o', 'o', '.'])
+  const stage = presentation(surface(308), vi.fn(), vi.fn())
+  const done = vi.fn()
+  const step = vi.fn()
+  stage.show(level, state, { ...fresh().settings, reduced: false })
+  stage.slide(move, 'down', step, done)
+  stage.update(0, 350)
+  expect(step).not.toHaveBeenCalled()
+  for (let i = 0; i < 20; i++) stage.update(0, 25)
+  expect(step).toHaveBeenCalledTimes(3)
+  expect(done).toHaveBeenCalledOnce()
+})

@@ -1,5 +1,5 @@
 import type { Dir, Level, Move, Pos, State, Step } from '../contracts'
-import { BITS } from '../core'
+import { BITS, floeDestination, floeVector } from '../core'
 import { silk, snowGuy, timber } from '../art/forestTrials'
 import { lift } from '../art/counterweight'
 import { cub, floe } from '../art/riverTrials'
@@ -16,7 +16,7 @@ export function trialScene(ctx: CanvasRenderingContext2D, level: Level, initial:
   const point = (id: number) => ({ x: id % width, y: Math.floor(id / width) })
   const cell = (id: number): [number, number] => [pixel(id % width), pixel(Math.floor(id / width))]
   const at = (symbol: string) => cell(layout.indexOf(symbol))
-  const { trial } = level
+  const { mechanics } = level
   let hit = -Infinity,
     landing = -Infinity,
     turn = -Infinity,
@@ -29,29 +29,42 @@ export function trialScene(ctx: CanvasRenderingContext2D, level: Level, initial:
   let paw = -Infinity,
     tail: Step[] = []
   let path: Step[] = []
+  let snapPoint: Pos | undefined
   let elapsed = 0
   let direction: Dir = 'down'
   const { r } = painter(ctx)
-  const log = at('/')
+  const ascending = layout.includes('/')
+  const log = at(ascending ? '/' : '%')
   const web = at('w')
   const gate = at('D')
   const plate = at('=')
   const snow = at('!')
   if (initial.fox !== undefined) {
-    // The first step has no recorded trail. Round the corner on open ice;
-    // after a reload never draw a line through trees or between tunnel mouths.
-    const from = point(initial.fox)
-    let x = from.x,
-      y = from.y
-    while (x !== initial.x || y !== initial.y) {
-      if (x !== initial.x) x += Math.sign(initial.x - x)
-      else y += Math.sign(initial.y - y)
-      if (level.rows[y][x] === '#') {
-        path = [{ ...initial, tile: 'f', teleport: true }]
-        break
+    // A reload has no trail. Find a walk around trees to Mika's last stop.
+    const start = initial.fox
+    const end = initial.y * width + initial.x
+    const queue = [start]
+    const parent = new Map([[start, start]])
+    for (const id of queue) {
+      if (parent.has(end)) break
+      const { x, y } = point(id)
+      for (const [dx, dy] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        const tile = level.rows[y + dy]?.[x + dx]
+        const next = id + dx + dy * width
+        if (!tile || tile === '#' || parent.has(next)) continue
+        parent.set(next, id)
+        queue.push(next)
       }
-      path.push({ x, y, tile: 'f', bits: 0 })
     }
+    if (!parent.has(end)) path.push({ ...initial, tile: 'f', teleport: true })
+    else
+      for (let id = end; id !== start; id = parent.get(id)!)
+        path.unshift({ ...point(id), tile: 'f', bits: 0 })
   }
   function foxDraw(state: State, progress: number | undefined, hero: Pos) {
     const from = point(state.fox!)
@@ -111,7 +124,7 @@ export function trialScene(ctx: CanvasRenderingContext2D, level: Level, initial:
     },
     step(move: Move, index: number, step: Step) {
       if (!animated) return
-      if (trial === 'log' && step.tile === '/') {
+      if (mechanics?.log && '/%'.includes(step.tile)) {
         const next = move.path[index + 1]
         blocked = !next
         exit = next
@@ -129,27 +142,37 @@ export function trialScene(ctx: CanvasRenderingContext2D, level: Level, initial:
     finish(from: State, move: Move, vector: number[]) {
       if (!animated || !move.accepted) return
       const changed = from.bits ^ move.state.bits
-      if (trial === 'snowman' && changed & BITS.broken) {
+      if (mechanics?.snowman && changed & BITS.broken) {
         hit = elapsed
         impact = vector
       }
-      if (trial === 'lift' && changed & BITS.plate) lower = elapsed
-      if (trial === 'ice' && move.path.at(-1)?.tile === 'I') landing = elapsed
-      if (trial === 'web' && move.state.bits & BITS.web) caught = elapsed
-      if (trial === 'fox') {
+      if (mechanics?.lift && changed & BITS.plate) lower = elapsed
+      if (mechanics?.ice && move.path.at(-1)?.tile === 'I') landing = elapsed
+      if (mechanics?.web && move.state.bits & BITS.web) caught = elapsed
+      if (mechanics?.fox) {
         tail = path
         path = move.path
         paw = elapsed
       }
     },
-    release() {
-      if (animated) snap = elapsed
+    release(step: Step) {
+      if (!animated) return
+      snap = elapsed
+      snapPoint = { x: pixel(step.x), y: pixel(step.y) }
     },
     crate(x: number, y: number, loaded: boolean) {
-      lift(ctx, ...plate, Math.round(x), Math.round(y), ...gate, elapsed, loaded ? elapsed - lower : -1)
+      lift(
+        ctx,
+        ...plate,
+        Math.round(x),
+        Math.round(y),
+        ...gate,
+        elapsed,
+        loaded ? elapsed - lower : Math.max(-1, 530 - (elapsed - lower)),
+      )
     },
     draw(state: State, hero: Pos, move: Move | undefined, progress: number, front: boolean) {
-      if (trial === 'web') {
+      if (mechanics?.web) {
         const phase =
           state.bits & BITS.web
             ? move && animated
@@ -161,36 +184,40 @@ export function trialScene(ctx: CanvasRenderingContext2D, level: Level, initial:
               ? 'snap'
               : 'idle'
         const age = phase === 'snap' ? elapsed - snap : phase === 'catch' ? elapsed - caught : 0
+        const end = phase === 'snap' && snapPoint ? snapPoint : hero
         silk(
           ctx,
           ...web,
           elapsed,
           phase,
-          Math.round(hero.x),
-          Math.round(hero.y) + 9,
+          Math.round(end.x),
+          Math.round(end.y) + 9,
           Number.isFinite(age) ? age : 500,
           front,
         )
       }
       if (front) return
-      if (trial === 'snowman')
+      if (mechanics?.snowman)
         snowGuy(ctx, ...snow, elapsed, state.bits & BITS.broken ? elapsed - hit : -1, impact[0], impact[1])
-      if (trial === 'log') timber(ctx, ...log, elapsed, true, elapsed - turn, exit[0], exit[1], blocked)
-      if (trial === 'fox') foxDraw(state, move?.accepted ? progress : undefined, hero)
-      if (trial === 'ice') {
+      if (mechanics?.log) timber(ctx, ...log, elapsed, ascending, elapsed - turn, exit[0], exit[1], blocked)
+      if (mechanics?.fox) foxDraw(state, move?.accepted ? progress : undefined, hero)
+      if (mechanics?.ice) {
         const id = state.ice!,
           [x, y] = cell(id)
-        const drifting = animated && move?.state.ice === id + 1
+        const drifting = animated && move?.state.ice !== undefined && move.state.ice !== id
+        const vector = floeVector(level)
+        const distance = drifting ? smooth(progress) * tile : 0
         const phase = drifting ? 'drift' : elapsed - landing < 410 ? 'land' : 'idle'
-        const blocked = id % width === width - 1 || !'.S'.includes(layout[id + 1])
+        const blocked = floeDestination(level, id) === id
         floe(
           ctx,
-          x + (drifting ? smooth(progress) * tile : 0),
-          y,
+          x + distance * vector.x,
+          y + distance * vector.y,
           elapsed,
           phase,
           drifting ? 380 * progress : elapsed - landing,
           blocked,
+          vector,
         )
       }
     },

@@ -1,4 +1,4 @@
-import type { Dir } from '../contracts'
+import type { Dir, Pos } from '../contracts'
 import { ink as p, painter } from './pixels'
 // Hand-cut ice profile in the same native pixels as the V2 terrain.
 export function floe(
@@ -9,10 +9,9 @@ export function floe(
   phase: 'idle' | 'land' | 'drift',
   age: number,
   blocked: boolean,
+  { x: dx, y: dy }: Pos,
 ) {
   const { r, box, sprite } = painter(ctx)
-  const dx = 1,
-    dy = 0
   const drifting = phase === 'drift',
     landing = phase === 'land'
   const drift = Math.min(1, age / 380),
@@ -87,6 +86,8 @@ export function floe(
     r(p.snow, -6, -4, 3)
   }
   // Recessed blue arrow, with the natural facets preserved around it.
+  ctx.translate(0, -1)
+  ctx.transform(dx, dy, -dy, dx, 0, 0)
   sprite(
     [
       '.....sd...',
@@ -100,7 +101,7 @@ export function floe(
     ],
     { d: '#1d5079', b: '#296992', l: '#3883a9', s: '#99dcec', t: '#8dd8eb' },
     -5,
-    -5,
+    -4,
   )
   ctx.restore()
   // Moving glints flow past both edges. Short streaks leave a darker trailing end.

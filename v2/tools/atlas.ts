@@ -25,9 +25,9 @@ const moves: Record<Dir, [string, string]> = {
 }
 const mechanics: [RegExp, string][] = [
   [/\*/, 'Neige'],
-  [/!/, 'Barrière fragile'],
+  [/!/, 'Bonhomme de neige'],
   [/X/, 'Caisse'],
-  [/=/, 'Plaque'],
+  [/=/, 'Monte-charge'],
   [/\|/, 'Portillon'],
   [/E/, 'Sortie latérale'],
   [/o/, 'Tunnel'],
@@ -43,7 +43,7 @@ const mechanics: [RegExp, string][] = [
   [/[1-4]/, 'Sens unique'],
   [/L/, 'Feu au vert'],
   [/d/, 'Déviation'],
-  [/T/, 'Jumeaux'],
+  [/T/, 'Mika et Miko'],
 ]
 
 function note(level: Level) {

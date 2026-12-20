@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Essais P2 · School is Cool</title>
+    <style>
+      @import '@fontsource/nunito/latin-700.css';
+      @import '@fontsource/nunito/latin-900.css';
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: #1b3456;
+        font:
+          700 16px Nunito,
+          system-ui;
+        background: #edf6fe;
+      }
+      main {
+        width: min(1170px, 96%);
+        margin: 3vh auto;
+      }
+      header {
+        background: #172e55;
+        color: white;
+        padding: 22px 3%;
+        border-radius: 17px 17px 0 0;
+        border-bottom: 5px solid #56cdcd;
+      }
+      header a {
+        float: right;
+        color: #ffdd7a;
+      }
+      strong {
+        color: #83e6e6;
+        letter-spacing: 0.12em;
+        font-size: 0.82rem;
+      }
+      h1 {
+        font-size: clamp(1.35rem, 3vw, 2rem);
+        margin: 6px 0;
+      }
+      p {
+        margin: 4px 0;
+        font-size: 0.95rem;
+      }
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 13px 2%;
+        background: white;
+      }
+      input,
+      select {
+        font: inherit;
+        border-radius: 8px;
+        padding: 6px;
+        color: inherit;
+        border: 1px solid #a9c4de;
+        background: #f8fbff;
+      }
+      input {
+        width: 6em;
+      }
+      output {
+        margin-left: auto;
+      }
+      section {
+        overflow: auto;
+        max-height: calc(100dvh - 260px);
+        min-height: 44vh;
+        background: white;
+        border-radius: 0 0 14px 14px;
+        box-shadow: 0 8px 20px #32527812;
+      }
+      table {
+        border-spacing: 0;
+        width: 100%;
+        text-align: center;
+        white-space: nowrap;
+      }
+      th,
+      td {
+        padding: 7px 9px;
+        border-bottom: 1px solid #d7e7f5;
+      }
+      thead th {
+        position: sticky;
+        top: 0;
+        background: #dbeafa;
+        z-index: 2;
+        padding: 12px 8px;
+      }
+      th:first-child {
+        position: sticky;
+        left: 0;
+        background: #e6f1ff;
+      }
+      thead th:first-child {
+        z-index: 3;
+      }
+      tr:nth-child(even) {
+        background: #f6fbff;
+      }
+      tbody tr:hover {
+        background: #fff8db;
+      }
+      td {
+        color: #b9cada;
+      }
+      a {
+        color: #1c5485;
+        text-underline-offset: 3px;
+      }
+      td a {
+        display: block;
+        background: #d8f5f3;
+        color: #114a57;
+        text-decoration: none;
+        border-radius: 8px;
+        border-bottom: 2px solid #a2d9da;
+        padding: 4px 10px;
+      }
+      td a:visited {
+        background: #ece8ff;
+        color: #473590;
+        border-color: #cfc2ff;
+      }
+      td a:hover,
+      td a:focus-visible {
+        background: #ffe282;
+        border-color: #d8ad45;
+        color: #162a46;
+      }
+      small {
+        display: block;
+        font-size: 0.78rem;
+      }
+      b {
+        font: 900 19px system-ui;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a href="./atlas.html">Atlas ↗</a><strong>SCHOOL IS COOL · P2</strong>
+        <h1>Tester les sept mécaniques</h1>
+        <p>
+          Clique sur les flèches pour ouvrir la grille juste avant l’action. Valide le tutoriel s’il apparaît,
+          puis joue les touches dans l’ordre.
+        </p>
+        <p>Le numéro ouvre le début du niveau. Les essais laissent ta sauvegarde intacte.</p>
+      </header>
+      <nav aria-label="Filtres">
+        <label>Niveau <input type="search" placeholder="Tous" inputmode="numeric" id="num" /></label>
+        <select id="piece" aria-label="Mécanique">
+          <option value="">Toutes les mécaniques</option>
+        </select>
+        <select id="drift" aria-label="Dérive de la banquise">
+          <option value="">Toutes les dérives</option>
+        </select>
+        <output aria-live="polite"></output>
+      </nav>
+      <section aria-label="Liens de test" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Niveau</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+    </main>
+    <script type="module" src="./tools/p2.ts"></script>
+  </body>
+</html>

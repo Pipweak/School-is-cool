@@ -254,6 +254,18 @@ function classicLessons(levels: Level[], seen: unknown[]) {
   return ids
 }
 
+function riverCurrent(day: Level | undefined): Dir | undefined {
+  for (let level = day; level; level = level.next) if (level.drift) return level.drift
+}
+
+function formerCurrent(level: Level, drift: Dir): Level {
+  return {
+    ...level,
+    drift: level.drift ? drift : undefined,
+    next: level.next && formerCurrent(level.next, drift),
+  }
+}
+
 function decode(raw: string | null, levels: Level[]) {
   if (!raw) return
   let envelope: unknown
@@ -359,6 +371,28 @@ function decode(raw: string | null, levels: Level[]) {
   if (active.alternate && (branch === 'forest' || branch === 'river')) save.branch = branch
   const valid =
     Array.isArray(route) && !!replayTrip(active, route, save.branch) && (started || route.length === 0)
+  // Before directional ice, all rivers flowed right. An old detour may
+  // no longer replay. Verify it under the original rules before restoring
+  // the last checkpoint, so a genuine corrupt route still uses the backup.
+  const drift = riverCurrent(active)
+  if (
+    !valid &&
+    started &&
+    Array.isArray(route) &&
+    drift &&
+    drift !== 'right' &&
+    envelope.riverCurrent === undefined
+  ) {
+    const old = replayTrip(formerCurrent(active, 'right'), route, save.branch)
+    if (old) {
+      const prefix = route.slice(0, old.checkpoint)
+      const checkpoint = replayTrip(active, prefix, save.branch)
+      if (checkpoint?.level.key === old.level.key) {
+        save.route = prefix
+        return { valid: true, save }
+      }
+    }
+  }
   if (valid) {
     save.route = route
     const waiting = envelope.save.waiting
@@ -429,6 +463,7 @@ export function write(save: Save, levels: Level[], committed?: (raw: string) => 
     const raw = JSON.stringify({
       version: VERSION,
       keys: levels.map(levelKey),
+      riverCurrent: riverCurrent(levels[save.id - 1]),
       updatedAt: new Date().toISOString(),
       save,
     })

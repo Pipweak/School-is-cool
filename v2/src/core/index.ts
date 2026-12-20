@@ -9,6 +9,18 @@ const vectors: Record<Dir, Pos> = {
   down: { x: 0, y: 1 },
   left: { x: -1, y: 0 },
 }
+// Movement and the current shown on the ice must agree, including at the edges.
+export function floeVector(level: Level) {
+  return vectors[level.drift ?? 'right']
+}
+export function floeDestination(level: Level, cell: number) {
+  const width = level.rows[0].length
+  const delta = floeVector(level)
+  const x = (cell % width) + delta.x,
+    y = Math.floor(cell / width) + delta.y
+  const floor = level.rows[y]?.[x]
+  return floor === '.' || floor === 'S' ? y * width + x : cell
+}
 const wind: Partial<Record<string, Dir>> = { '^': 'up', '>': 'right', v: 'down', '<': 'left' }
 const oneWay: Partial<Record<string, Dir>> = { 1: 'up', 2: 'right', 3: 'down', 4: 'left' }
 const switches = { a: 1, b: 2, p: 4, r: 8 }
@@ -366,11 +378,8 @@ function glide(
   const next: State = { x, y, bits, won: stop === 'goal' }
   if (crate !== undefined) next.crate = crate
   if (state.fox !== undefined) next.fox = state.y * width + state.x
-  if (state.ice !== undefined) {
-    const floor = level.rows[state.y][state.x + 1]
-    const drifting = state.ice === state.y * width + state.x && floor && '.S'.includes(floor)
-    next.ice = state.ice + (drifting ? 1 : 0)
-  }
+  if (state.ice !== undefined)
+    next.ice = state.ice === state.y * width + state.x ? floeDestination(level, state.ice) : state.ice
   // Pushing or breaking a neighbouring wall still yields an animation frame.
   if (!path.length) path.push({ x, y, bits, tile: level.rows[y][x] })
   return { accepted: true, state: next, path, stop, blockedTurn, unsafeStop }
@@ -537,6 +546,8 @@ export function validate(level: Level): void {
   )
     throw new Error('Invalid board shape or tile')
   const board = rows.join('')
+  if (level.drift !== undefined && (!directions.includes(level.drift) || !board.includes('I')))
+    throw Error('Invalid floe direction')
   if (board.split('S').length !== 2 || board.split('G').length !== 2) {
     throw new Error('Expected one start and one goal')
   }
