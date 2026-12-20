@@ -328,7 +328,8 @@ export function board(level: Level) {
         (level.mechanics?.snowman && symbol === '!') ||
         (level.mechanics?.lift && '=D'.includes(symbol)) ||
         (level.mechanics?.log && '/%'.includes(symbol)) ||
-        (level.mechanics?.web && symbol === 'w')
+        (level.mechanics?.web && symbol === 'w') ||
+        (level.bollards && 'dHJ'.includes(symbol))
       )
         return
       const gate = level.sluice

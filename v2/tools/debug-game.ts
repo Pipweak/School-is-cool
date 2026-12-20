@@ -21,6 +21,23 @@ export function debugSave(levels: Level[], params: URLSearchParams): Save {
   save.started = true
   save.importedUnlock = levels.length
   const start = params.get('start')
+  // Same entry positions as the approved preview, reached by legal moves.
+  if (start === 'bollards') {
+    const target = [...stages(first)].find((level) => level.bollards)
+    if (target) {
+      const resume = debugSave(levels, new URLSearchParams({ debug: String(first.id), board: target.key! }))
+      const route = solve(target)!
+      let state = initial(target)
+      for (const dir of route) {
+        const move = simulateMove(target, state, dir)
+        if (move.path.some((s) => s.tile === 'd' || s.tile === 'J')) break
+        resume.route.push(dir)
+        state = move.state
+      }
+      resume.roadMs = 0
+      return resume
+    }
+  }
   const preview = start === 'entry' || start === 'exit'
   let visit = Number(params.get('visit') ?? 1)
   if (start === 'trial') {

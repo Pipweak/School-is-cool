@@ -12,7 +12,8 @@ import { crate, floe } from '../art/terrain'
 import { BITS, carAt, pickupBit, tidePhase, tideWarnings } from '../core'
 import { ink as p, painter, rim, tile } from '../art/pixels'
 import { trialScene } from './trialScene'
-import { webPullMs, webTravel, foxTravel } from './trialTiming'
+import { bollardScene } from '../art/bollards'
+import { webPullMs, webTravel, foxTravel, bollardMs, quickBollardMs } from './trialTiming'
 
 const px = (tileCoord: number) => rim + (tileCoord + 0.5) * tile
 const sign = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
@@ -67,6 +68,7 @@ export function presentation(
   let withoutBag: ReturnType<typeof mikaAtlas> | undefined
   let partner: ReturnType<typeof mikaAtlas> | undefined
   let miko: ReturnType<typeof mikaAtlas> | undefined
+  let bollards: ReturnType<typeof bollardScene> | undefined
   let trial: ReturnType<typeof trialScene> | undefined
   let greeting = -Infinity
   let trafficMs = 0
@@ -127,6 +129,7 @@ export function presentation(
       const step = run.move.path[run.passed++]
       if (run.pulling && run.passed === 1) trial?.release(step)
       trial?.step(run.move, run.passed - 1, step)
+      if (effects()) bollards?.step(run.move, step, clock)
       if (effects() && !run.move.entrance && (before ^ step.bits) & (pickupBit(step.tile) | BITS.visit))
         pickups.push({ step, start: clock })
       run.onStep(step)
@@ -441,6 +444,7 @@ export function presentation(
     const bits = motion?.passed ? motion.move.path[motion.passed - 1].bits : player.bits
     const entrance = motion?.move.entrance
     ctx.drawImage(rink.background(entrance ? bits & ~pickupBit(entrance) : bits), 0, 0)
+    bollards?.draw(bits, effects() ? clock : 0)
     rink.current?.(ctx, effects() ? clock : 0)
     if (level.sluice) {
       // Catch up with rapid inputs before Mika enters the newly exposed ice.
@@ -548,6 +552,7 @@ export function presentation(
       player = state
       warnings = tideWarnings(level, state)
       settings = options
+      bollards = level.bollards ? bollardScene(ctx, level) : undefined
       trial = level.mechanics ? trialScene(ctx, level, state, effects()) : undefined
       trial?.update(clock)
       dir = level.road !== undefined && waitingDir ? waitingDir : 'down'
@@ -571,17 +576,22 @@ export function presentation(
       // A brief bounce, or a longer stop while Mika takes or stores her bag.
       const pauseLength = pauseAt ? (move.path[contact].tile === 'h' ? 2 : 5) : 0
       const pulling = !!level.mechanics?.web && !!(player.bits & BITS.web) && !settings.reduced
+      // Keep sliding over the switch. Allow time for the adjacent posts
+      // to retract without adding a stop or delaying any traffic lights.
+      const immediate = bollards && effects() && bollardMs(move) === quickBollardMs
       const travel = settings.reduced
         ? 90
-        : pulling
-          ? webTravel(move)
-          : level.mechanics?.fox
-            ? foxTravel(move)
-            : level.mechanics?.ice && player.ice !== move.state.ice
-              ? 380
-              : move.sailing
-                ? Math.min(900, 200 + move.path.length * 100)
-                : Math.min(1000, 102 + (move.path.length + 3 * tunnels.length + pauseLength) * 42)
+        : immediate
+          ? 116 + 108 * move.path.length
+          : pulling
+            ? webTravel(move)
+            : level.mechanics?.fox
+              ? foxTravel(move)
+              : level.mechanics?.ice && player.ice !== move.state.ice
+                ? 380
+                : move.sailing
+                  ? Math.min(900, 200 + move.path.length * 100)
+                  : Math.min(1000, 102 + (move.path.length + 3 * tunnels.length + pauseLength) * 42)
       const delay = settings.reduced || pulling ? 0 : 35
       const pushing = !settings.reduced && move.state.crate !== player.crate
       const adjacent = move.path.length === 1 && move.state.x === player.x && move.state.y === player.y

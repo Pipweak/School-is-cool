@@ -1,6 +1,6 @@
 import type { Action, Dir, Level, Model, Move, SceneView, Screen, Settings, Step, State } from '../contracts'
 import { BITS, initial, pickupBit, safeExits, simulateMove, solve } from '../core'
-import { webPullMs, webTravel, foxTravel } from '../game/trialTiming'
+import { webPullMs, webTravel, foxTravel, bollardMs } from '../game/trialTiming'
 import { classTime, trafficLight } from '../contracts'
 import { atRaft, lessonFor, lessonKey } from './lessons'
 import { curbCommands, fresh, defaults, replayTrip, visitFor, visitMotion, type Save } from './save'
@@ -242,8 +242,9 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     }
     changeBoard(ready, irisFrom)
   }
-  function step(s: Step) {
-    if ('abpr|dq'.includes(s.tile)) sound('switch')
+  function step(s: Step, move: Move) {
+    if (s.tile === 'd' && model.level.bollards) sound('trial:bollards', bollardMs(move))
+    else if ('abpr|dq'.includes(s.tile)) sound('switch')
     if (s.teleport) sound('tunnel')
     if ('^v<>h'.includes(s.tile) || ('/%'.includes(s.tile) && !model.level.mechanics?.log)) sound('wind')
   }
@@ -293,18 +294,23 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     save()
     draw()
     sound('slide', index)
-    view.slide({ accepted: true, path: move.path.slice(0, index), state, stop: 'wall' }, dir, step, () => {
-      if (token !== revision || !crossing) return
-      crossing.stopped = true
-      tick()
-      if (!road) return
-      // Only a slide still in motion can continue through an open crossing.
-      if (trafficLight(signalTime()) !== 'red') return continueCrossing()
-      stopAtCurb()
-      updateSignal()
-      save()
-      draw()
-    })
+    view.slide(
+      { accepted: true, path: move.path.slice(0, index), state, stop: 'wall' },
+      dir,
+      (s) => step(s, move),
+      () => {
+        if (token !== revision || !crossing) return
+        crossing.stopped = true
+        tick()
+        if (!road) return
+        // Only a slide still in motion can continue through an open crossing.
+        if (trafficLight(signalTime()) !== 'red') return continueCrossing()
+        stopAtCurb()
+        updateSignal()
+        save()
+        draw()
+      },
+    )
     return true
   }
   function present(move: Move, dir: Dir) {
@@ -349,7 +355,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
       dir,
       (s) => {
         if (revision === token) {
-          step(s)
+          step(s, visible)
           if (firstStep && pulled) sound('trial:snap', visible.path.length)
           firstStep = false
           if (mechanics?.log && '/%'.includes(s.tile))

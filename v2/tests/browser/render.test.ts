@@ -5,6 +5,7 @@ import { createUI } from '../../src/ui'
 import { objectives } from '../../src/ui/objectives'
 import { soundtrack } from '../../src/audio'
 import { levels } from '../../src/levels'
+import { bollardScene } from '../../src/art/bollards'
 import { presentation } from '../../src/game/presentation'
 import { BITS, initial, pickupBit, simulateMove, solve } from '../../src/core'
 import type { Dispatch } from '../../src/contracts'
@@ -414,4 +415,48 @@ test('a web release into a tunnel completes both physical steps and the teleport
   for (let i = 0; i < 20; i++) stage.update(0, 25)
   expect(step).toHaveBeenCalledTimes(3)
   expect(done).toHaveBeenCalledOnce()
+})
+
+test('the two sets of bollards move in opposite directions and settle immediately on restore', () => {
+  const level = levels[156].next!.next!
+  const ctx = surface(254)
+  const scene = bollardScene(ctx, level)
+  const first = initial(level)
+  const move = simulateMove(level, { ...first, x: 0, y: 3 }, 'right')
+  const heights = (time: number, bits: number) => {
+    ctx.clearRect(0, 0, 254, 254)
+    scene.draw(bits, time)
+    return [3, 6].map((x) => {
+      const pixels = ctx.getImageData(rim + x * tile + 7, rim + 3 * tile - 2, 1, 16).data
+      return Array.from(pixels).filter((v, i) => i % 4 === 3 && v === 255).length
+    })
+  }
+  const before = heights(0, first.bits)
+  expect(before[0]).toBeLessThan(before[1])
+  scene.step(
+    move,
+    move.path.find((step) => step.tile === 'd')!,
+    0,
+  )
+  const mid = heights(80, move.state.bits)
+  expect(mid[0]).toBeGreaterThan(before[0])
+  expect(mid[1]).toBeLessThan(before[1])
+  expect(heights(850, move.state.bits)).toEqual([...before].reverse())
+  expect(heights(850, first.bits)).toEqual(before)
+})
+
+test('the school approach through the open bollards is a single slide with or without effects', () => {
+  const level = levels[156].next!.next!
+  const state = { ...initial(level), x: 0, y: 3 }
+  const move = simulateMove(level, state, 'right')
+  const stage = presentation(surface(254), vi.fn(), vi.fn())
+  for (const reduced of [false, true]) {
+    stage.show(level, state, { ...fresh().settings, reduced, effects: true })
+    const step = vi.fn(),
+      done = vi.fn()
+    stage.slide(move, 'right', step, done)
+    for (let n = 0; n < 50; n++) stage.update(0, 25)
+    expect(step.mock.calls.map(([s]) => s.tile).join('')).toBe('..J.dH..')
+    expect(done).toHaveBeenCalledOnce()
+  }
 })

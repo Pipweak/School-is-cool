@@ -400,10 +400,10 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     city: [
       tip(
         'd',
-        'Déviation',
-        'Diversion',
-        'Des travaux sur le chemin de l’école ! Glisse sur la commande pour ouvrir la rue barrée et fermer l’autre.',
-        'Roadworks on the way to school! Slide over the switch to open the blocked street and close the other one.',
+        'Les bornes escamotables',
+        'Retractable bollards',
+        'Glisse sur le bouton jaune ! Les bornes s’abaissent d’un côté et remontent de l’autre. Repasse dessus pour inverser les passages.',
+        'Slide over the yellow button! The bollards go down to let you through and the ones on the other street rise. Slide over it again to swap them back.',
       ),
     ],
   },

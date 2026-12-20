@@ -42,7 +42,6 @@ const mechanics: [RegExp, string][] = [
   [/q/, 'Bassins'],
   [/[1-4]/, 'Sens unique'],
   [/L/, 'Feu au vert'],
-  [/d/, 'Déviation'],
   [/T/, 'Mika et Miko'],
 ]
 
@@ -62,6 +61,7 @@ function note(level: Level) {
   }
   const map = level.rows.join('')
   const labels = mechanics.filter(([pattern]) => pattern.test(map)).map(([, label]) => label)
+  if (map.includes('d')) labels.push(level.bollards ? 'Bornes escamotables' : 'Déviation')
   if (map.includes('a')) labels.push(map.includes('b') ? 'Double circuit' : 'Interrupteur')
   if (level.interiors) {
     const stops = Object.values(level.interiors).map((room) =>

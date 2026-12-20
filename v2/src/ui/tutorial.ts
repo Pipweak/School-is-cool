@@ -35,6 +35,14 @@ export function showTutorial(overlay: HTMLElement, host: HTMLElement, model: Mod
   const rows = model.level.rows
   const row = rows.findIndex((line) => line.includes(step.target))
   const col = rows[row].indexOf(step.target)
+  // In the first street, frame both lanes but keep the pointer on the button.
+  const lanes =
+    step.target === 'd' && model.level.bollards
+      ? [...rows[row]].flatMap((symbol, i) => ('HJ'.includes(symbol) ? [i] : []))
+      : []
+  const leftCells = col - Math.min(col, ...lanes)
+  const rightCells = Math.max(col, ...lanes) - col
+  if (lanes.length) spot.classList.add('river-spot')
   const road = row === model.level.road && step.target === 'L'
   const span = channel
     ? channel.right - channel.left
@@ -56,9 +64,9 @@ export function showTutorial(overlay: HTMLElement, host: HTMLElement, model: Mod
     const radius = (road ? 29 : channel ? 19 : hero ? 17 : 13) * scale + 4
     const vertical = radius + (((bank?.height ?? 1) - 1) * tile * scale) / 2
     Object.assign(spot.style, {
-      left: x - radius - half + 'px',
+      left: x - radius - half - leftCells * scale * tile + 'px',
       top: y - vertical + 'px',
-      width: 2 * (radius + half) + 'px',
+      width: 2 * (radius + half) + (leftCells + rightCells) * scale * tile + 'px',
       height: 2 * vertical + 'px',
     })
     const style = getComputedStyle(overlay)

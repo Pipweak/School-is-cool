@@ -989,3 +989,53 @@ test('old records stay with their boards and the unlocked frontier is preserved'
     vi.unstubAllGlobals()
   }
 })
+
+test('only the three city pilots replace the diversion cars and teach the new button on day 157', () => {
+  const pilots = levels.flatMap((day) => [...stages(day)]).filter((level) => level.bollards)
+  expect(pilots.map((l) => l.id)).toEqual([157, 159, 163])
+  expect(pilots.every((l) => l.road !== undefined && l.biome === 'city')).toBe(true)
+  expect(lessonFor(pilots[0])?.[0]).toMatchObject({
+    target: 'd',
+    title: ['Les bornes escamotables', 'Retractable bollards'],
+  })
+  expect(lessonFor(pilots[1])).toBeUndefined()
+  expect(lessonFor(pilots[2])).toBeUndefined()
+})
+
+test.each([
+  { id: 157, prefix: 3, approach: [] as Dir[], speed: 136 },
+  { id: 159, prefix: 10, approach: [] as Dir[], speed: 460 },
+  { id: 163, prefix: 5, approach: ['up'] as Dir[], speed: 460 },
+])('bollards on day $id flip once and undo restores the previous lane', ({ id, prefix, approach, speed }) => {
+  const save = debugSave(levels, new URLSearchParams({ debug: String(id), start: 'bollards' }))
+  const { model, dispatch, ports } = play(id, save)
+  expect(model.legMoves).toBe(prefix)
+  for (const dir of approach) dispatch(dir)
+  const before = model.state
+  const dir = id === 159 ? 'down' : 'right'
+  const route = save.route.slice()
+  dispatch(dir)
+  expect(model.state.bits & BITS.diverted).toBeTruthy()
+  expect(ports.sound).toHaveBeenCalledWith('trial:bollards', speed)
+  expect(ports.sound).not.toHaveBeenCalledWith('switch')
+  expect(replayTrip(levels[id - 1], save.route)?.state).toEqual(model.state)
+  dispatch('undo')
+  expect(model.state).toEqual(before)
+  expect(save.route).toEqual(route)
+})
+
+test.each([0, 4000])('day 159 sounds only once per toggle including a crossing at %i ms', (roadMs) => {
+  const save = debugSave(levels, new URLSearchParams('debug=159&start=bollards'))
+  save.roadMs = roadMs
+  const { model, dispatch, ports } = play(159, save)
+  dispatch('down')
+  dispatch('left')
+  expect(model.state.bits & BITS.diverted).toBeTruthy()
+  dispatch('right')
+  expect(model.state.bits & BITS.diverted).toBe(0)
+  expect(model.state.x).toBe(roadMs === 0 ? 8 : 4)
+  expect(replayTrip(levels[158], save.route)?.state).toEqual(model.state)
+  expect(vi.mocked(ports.sound).mock.calls.filter(([name]) => name === 'trial:bollards')).toHaveLength(2)
+  dispatch('undo')
+  expect(model.state.bits & BITS.diverted).toBeTruthy()
+})

@@ -7,3 +7,10 @@ export const webTravel = (move: Move) =>
   webPullMs +
   (move.path.length > 1 ? webReleaseMs : 0) +
   move.path.filter((step) => step.teleport).length * 170
+
+// On 157 the open lane immediately follows the yellow switch.
+export const quickBollardMs = 136
+export const bollardMs = (move: Move) =>
+  move.path.some((step, i) => step.tile === 'd' && ['H', 'J'].includes(move.path[i + 1]?.tile))
+    ? quickBollardMs
+    : 460

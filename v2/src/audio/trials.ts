@@ -50,6 +50,21 @@ export function trialSound(
     o = (...args: [number, number, number, number, number?, number?]) => env('sine', ...args),
     k = (...args: [number, number, number, number, number?, number?]) => env('triangle', ...args)
   switch (name) {
+    case 'bollards':
+      n(4600, 1700, 60, 0.142)
+      o(1590, 1000, 49, 0.047, 1)
+      k(495, 413, 86, 0.067, 14)
+      n(3550, 1380, 86, 0.092)
+      o(1330, 1050, 69, 0.037, 4)
+      n(3400, 650, dur * 1.1, 0.13, 15, dur * 0.24)
+      n(1060, 2460, dur, 0.08, 0, dur * 0.36)
+      o(250, 138, dur, 0.038, 10, 50)
+      for (const t of [dur - 38, dur]) {
+        n(1750, 595, 100, 0.119, t, 9)
+        k(385, 190, 122, 0.069, t)
+        o(948, 842, 154, 0.026, t + 8)
+      }
+      break
     case 'snow':
       o(164, 58, 220, 0.26)
       n(820, 200, 360, 0.59)

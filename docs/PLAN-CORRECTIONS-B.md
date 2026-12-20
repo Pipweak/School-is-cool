@@ -32,7 +32,7 @@ Les sept prototypes validés en jeu sont généralisés à 244 grilles sur 140 n
 | 114 | Réévaluer l’utilité de la clé et du portail, y compris leur éventuel retrait. | En pause sur décision de Vincent |
 | [118](http://127.0.0.1:4173/?debug=118&start=trial) | Le renard suit le trajet précédent de Mika avec des empreintes et des pas feutrés. | 23 grilles · ← puis ↓ |
 | 146 | Le levier existant en forêt débloque la roue. Le transfert se commande sur la roue. | Traité avec les écluses. Pas de nouveau levier prévu. |
-| 157, 163 | Repenser la déviation jaune autour de la nouvelle route. Montrer quel passage ferme et lequel s’ouvre. | Les 14 déviations fonctionnent sur les nouvelles routes. Leur refonte visuelle reste à faire. |
+| [157](http://127.0.0.1:4173/?debug=157&start=bollards), [159](http://127.0.0.1:4173/?debug=159&start=bollards), [163](http://127.0.0.1:4173/?debug=163&start=bollards) | Bornes escamotables, variante C. Le bouton jaune inverse les passages. | Trois pilotes à tester en jeu. Les 11 autres déviations restent inchangées. |
 | 162 | Étudier la suppression du choix de bus au profit d’un trajet cohérent. | En pause sur décision de Vincent |
 | [169](http://127.0.0.1:4173/?debug=169&start=trial) | Miko, ami de Mika. Salut, deux notes sans voix et tutoriel bilingue. Les deux enfants rejoignent l'école. | 7 grilles · après OK puis ↑ |
 
@@ -55,7 +55,7 @@ Repères pour les tutoriels signalés comme absents ou difficiles à retrouver
 
 - **137 et 138** — Feu prévu en Ville à la troisième étape du 137. Pas de leçon distincte au 138. Vérifier une première arrivée normale et le lien de test direct.
 - **141 et 146** — L’écluse apparaît dès la première grille du 141. Au 146, le levier précède le rappel sur la roue en rivière.
-- **157 et 163** — Déviation introduite à la troisième étape du 157. Pas de leçon distincte au 163. Vérifier la lisibilité du rappel après la refonte des routes.
+- **157, 159 et 163** — Le [tutoriel du 157](http://127.0.0.1:4173/?debug=157&board=road-157) montre le bouton et les deux passages. Les liens des pilotes dans le tableau ouvrent la ville à la position de la maquette. Au 157, jouer → pour franchir les deux passages en une glissade. Au 159, jouer ↓ ← → pour déclencher deux inversions. Au rouge, Mika s’arrête au trottoir après la seconde activation. Au 163, jouer ↑ → puis annuler pour contrôler les deux passages éloignés. Les minima des trois grilles restent de 15, 16 et 16 glissades.
 - **166** — Quatrième étape en Ville, puis intérieur de l’école.
 
 ## P4 — Interface et animations
