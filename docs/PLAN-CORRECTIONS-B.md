@@ -15,7 +15,7 @@ La numérotation suit le rapport initial. Les marées et les écluses ont été 
 | 3. Marées | 122 | Validé sur 25 grilles. Cycle de trois glissades, dimensions variables, vagues progressives, déplacement pendant la transition et arrêt sur la dernière case sûre. PR #7 fusionnée. |
 | 4. Écluses | 141 prévu, 146 retenu | Validé sur 17 grilles. Roue activée par glissade, bras de 1 à 3 cases, transfert réversible et raccords avec la rivière. Introduction au 141. [PR #8](https://github.com/Pipweak/School-is-cool/pull/8) ouverte en brouillon au dernier suivi. |
 | 5. Bâtiments | 65 | 65 validé. Fondu généralisé à 45 intérieurs, dont 37 avec retour manuel et 8 classes. Les 19 tracés rééquilibrés conservent les minima. Le signalement du 76 reste à identifier. Sa grille actuelle ne contient aucun bâtiment à visiter. |
-| 6. Impasses | 75 | À faire. Reconcevoir les départs à gauche et à droite, conserver le minimum de 11 glissades. Après validation, réexaminer les 47 grilles signalées dans l’audit initial. Recompter les grilles encore concernées après les refontes. |
+| 6. Impasses | [75](http://127.0.0.1:4173/?debug=75) | Prototype à tester. Un rocher déplacé libère les départs à gauche et à droite. Les 116 états accessibles permettent de finir. Le minimum reste de 11 glissades. Après validation, refaire le décompte des grilles concernées et le comparer aux 47 de l’audit initial. |
 | 7. Cartable | 30 | À faire après les bâtiments. Créer l’intérieur de la maison de Mika, récupérer le cartable et ressortir. |
 
 ## P2 — Mécaniques à enrichir ou simplifier

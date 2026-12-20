@@ -817,6 +817,27 @@ test('day 132 refuses an adjacent unsafe tidal stop without advancing the phase'
   expect(game.model.legMoves).toBe(6)
 })
 
+test('day 75 has no dead ends even without the session guard', () => {
+  const { stats, removal } = review(levels[74])
+  expect(stats).toMatchObject({ optimal: 11, optimalRoutes: 1, losing: 0, cycles: 0, unused: [] })
+  expect(removal.filter((item) => item.effect === 'none')).toEqual([])
+})
+
+test.each([
+  ['left', 14],
+  ['right', 13],
+  ['up', 11],
+] as const)('day 75 can be finished after starting %s', (dir, total) => {
+  const { model, dispatch, run } = play(75)
+  dispatch(dir)
+  expect(model.warning).toBeUndefined()
+  expect(run.route).toEqual([dir])
+  expect(model.moves).toBe(1)
+  solve(model.level, model.state)!.forEach(dispatch)
+  expect(model.screen).toBe('result')
+  expect(run.best[75]).toBe(total)
+})
+
 test('day 147 offers a playable escape without spending a slide', () => {
   const game = play(147)
   game.advanceUntil((level) => level.biome === 'village')
