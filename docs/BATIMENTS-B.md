@@ -39,10 +39,10 @@ Les colonnes donnent les minima de la grille extérieure concernée, de la pièc
 | [136](http://127.0.0.1:4173/?debug=136) | 1 | Boulangerie | [Entrée →](http://127.0.0.1:4173/?debug=136&start=entry) · [Sortie →](http://127.0.0.1:4173/?debug=136&start=exit) | 15 | 8 | 23 | Oui |
 | [140](http://127.0.0.1:4173/?debug=140) | 2 | Mamie | [Entrée →](http://127.0.0.1:4173/?debug=140&start=entry) · [Sortie ←](http://127.0.0.1:4173/?debug=140&start=exit) | 15 | 9 | 53 | Oui |
 | [144](http://127.0.0.1:4173/?debug=144) | 1 | Café | [Entrée →](http://127.0.0.1:4173/?debug=144&start=entry) · [Sortie ←](http://127.0.0.1:4173/?debug=144&start=exit) | 14 | 9 | 51 | Oui |
-| [145](http://127.0.0.1:4173/?debug=145) | 1 | Mamie | [Entrée ←](http://127.0.0.1:4173/?debug=145&start=entry) · [Sortie →](http://127.0.0.1:4173/?debug=145&start=exit) | 15 | 9 | 54 | — |
+| [145](http://127.0.0.1:4173/?debug=145) | 1 | Mamie | [Entrée ↑](http://127.0.0.1:4173/?debug=145&start=entry) · [Sortie →](http://127.0.0.1:4173/?debug=145&start=exit) | 15 | 9 | 54 | — |
 | [147](http://127.0.0.1:4173/?debug=147) | 1 | Boulangerie | [Entrée ↓](http://127.0.0.1:4173/?debug=147&start=entry) · [Sortie ←](http://127.0.0.1:4173/?debug=147&start=exit) | 15 | 10 | 55 | — |
 | [150](http://127.0.0.1:4173/?debug=150) | 2 | Bibliothèque | [Entrée ←](http://127.0.0.1:4173/?debug=150&start=entry) · [Sortie ←](http://127.0.0.1:4173/?debug=150&start=exit) | 14 | 10 | 39 | — |
-| [152](http://127.0.0.1:4173/?debug=152) | 2 | Mamie | [Entrée ↑](http://127.0.0.1:4173/?debug=152&start=entry) · [Sortie →](http://127.0.0.1:4173/?debug=152&start=exit) | 16 | 9 | 56 | Oui |
+| [152](http://127.0.0.1:4173/?debug=152) | 2 | Mamie | [Entrée →](http://127.0.0.1:4173/?debug=152&start=entry) · [Sortie →](http://127.0.0.1:4173/?debug=152&start=exit) | 16 | 9 | 56 | Oui |
 | [153](http://127.0.0.1:4173/?debug=153) | 1 | Café | [Entrée →](http://127.0.0.1:4173/?debug=153&start=entry) · [Sortie ←](http://127.0.0.1:4173/?debug=153&start=exit) | 16 | 10 | 57 | — |
 | [156](http://127.0.0.1:4173/?debug=156) | 3 | Bibliothèque | [Entrée ↑](http://127.0.0.1:4173/?debug=156&start=entry) · [Sortie ←](http://127.0.0.1:4173/?debug=156&start=exit) | 15 | 10 | 54 | — |
 | [158](http://127.0.0.1:4173/?debug=158) | 1 | Mamie | [Entrée ←](http://127.0.0.1:4173/?debug=158&start=entry) · [Sortie ←](http://127.0.0.1:4173/?debug=158&start=exit) | 16 | 11 | 60 | — |
@@ -67,6 +67,6 @@ Les colonnes donnent les minima de la grille extérieure concernée, de la pièc
 
 ## Contrôles et sauvegardes
 
-Les 157 grilles des 42 journées ont chacune une solution minimale unique. Le minimum de chaque journée reste identique à celui de la version validée au 65. Les 19 tracés ajustés sont tous extérieurs. Les 45 intérieurs restent inchangés et sans impasse. Les grilles extérieures des niveaux 77, 100, 124, 145, 147, 152, 163 et 171 conservent des positions sans issue que le jeu empêche d’atteindre. Le nombre de ces positions diminue aux niveaux 100 et 152 et reste stable sur les six autres.
+Les 157 grilles des 42 journées ont chacune une solution minimale unique. Le minimum de chaque journée reste identique à celui de la version validée au 65. Les 19 tracés ajustés sont tous extérieurs. Les 45 intérieurs restent inchangés et sans impasse. Les huit grilles extérieures encore concernées à cette étape ont depuis été corrigées dans le [lot impasses](IMPASSES-B.md).
 
-La nouvelle règle d’arrêt change la clé de sauvegarde de 33 journées. Le jeu archive leurs anciens records et reprend au début de la journée si elle était en cours. Les niveaux débloqués et les réglages sont conservés. La clé du 65 et celles des huit journées qui se terminent en classe restent identiques.
+La nouvelle règle d’arrêt change la clé de sauvegarde de 33 journées. Le jeu archive leurs anciens records et reprend au début de la journée si elle était en cours. Les niveaux débloqués et les réglages sont conservés. Le lot bâtiments seul a conservé la clé du 65 et celles des huit journées qui se terminent en classe.

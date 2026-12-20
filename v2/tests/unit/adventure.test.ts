@@ -9,7 +9,11 @@ import { levels as previous } from '../../src/levels/classic'
 import { BITS, initial, pickupBit, simulateMove, solve, tidePhase } from '../../src/core'
 import { totalMoves, type Dir, type Level } from '../../src/contracts'
 
-function play(id: number, run: Save = { ...fresh(), started: true, id, seen: [id], importedUnlock: id }) {
+function play(
+  id: number,
+  run: Save = { ...fresh(), started: true, id, seen: [id], importedUnlock: id },
+  campaign = levels,
+) {
   let now = 0
   const ports: Ports = {
     now: () => now,
@@ -31,7 +35,7 @@ function play(id: number, run: Save = { ...fresh(), started: true, id, seen: [id
       },
     },
   }
-  const game = session(levels, run, ports)
+  const game = session(campaign, run, ports)
   const { dispatch, model } = game
   dispatch('continue')
   function optimalSlide() {
@@ -69,11 +73,15 @@ test('no morning doubles the preceding minimum while adding at least fifteen sli
   expect(spikes).toEqual([])
 })
 
+const redesignedDays = [
+  45, 57, 61, 69, 77, 90, 100, 118, 119, 121, 124, 126, 130, 138, 139, 142, 145, 147, 148, 152, 155, 160, 161,
+  163, 165, 166, 168, 171, 173, 175, 177, 179,
+]
 const sluiceDays = levels.filter((day) => [...stages(day)].some((level) => level.sluice)).map((day) => day.id)
 const roadDays = levels
   .filter((day) => [...stages(day)].some((l) => l.road !== undefined))
   .map((day) => day.id)
-test.each([...new Set([22, 98, 99, 108, 109, 115, 116, 171, 178, 179, ...sluiceDays, ...roadDays])])(
+test.each([...new Set([22, 98, 99, 108, 109, 115, 116, 178, ...redesignedDays, ...sluiceDays, ...roadDays])])(
   'rebalanced day %i can still earn all three bells',
   (id) => {
     const { model, optimalSlide, run } = play(id)
@@ -838,40 +846,56 @@ test.each([
   expect(run.best[75]).toBe(total)
 })
 
-test('day 147 offers a playable escape without spending a slide', () => {
-  const game = play(147)
-  game.advanceUntil((level) => level.biome === 'village')
-  const { dispatch, model } = game
-  dispatch('right')
-  const { state, moves } = model
+test.each([
+  [45, ['up', 'left']],
+  [45, ['up', 'right']],
+  [100, ['right', 'right', 'left', 'up']],
+  [100, ['right', 'right', 'left', 'down']],
+  [119, ['left']],
+  [124, ['up']],
+  [124, ['down']],
+  [147, ['right', 'up']],
+  [163, ['left']],
+  [175, ['down', 'right', 'left', 'left']],
+] as const)('day %i accepts the detour %j and remains solvable after reload', (id, path) => {
+  const { model, dispatch, run } = play(id)
+  path.forEach(dispatch)
+  expect(model.warning).toBeUndefined()
+  expect(run.route).toEqual(path)
+  expect(model.moves).toBe(path.length)
+  const resumed = play(id, structuredClone(run))
+  expect(resumed.model.state).toEqual(model.state)
+  resumed.dispatch('hint')
+  const route = solve(model.level, model.state)!
+  expect(resumed.model.hintDir).toBe(route[0])
+  resumed.dispatch('undo')
+  expect(resumed.model.moves).toBe(path.length - 1)
+  resumed.dispatch(path.at(-1)!)
+  expect(resumed.model.state).toEqual(model.state)
+})
+
+test('day 100 can go north after leaving the bakery and then finish', () => {
+  const { model, dispatch, run, optimalSlide } = play(100)
   dispatch('up')
-  expect(model.warning).toBe('deadEnd')
-  expect(model.exits).toEqual(['left'])
-  expect(model.state).toBe(state)
-  expect(model.moves).toBe(moves)
-  dispatch('left')
-  expect(model.warning).toBeUndefined()
+  dispatch('right')
+  dispatch('down')
+  expect(model.level.room).toBe('bakery')
+  solve(model.level)!.forEach(dispatch)
+  const moves = model.moves
+  dispatch('up')
   expect(model.moves).toBe(moves + 1)
-})
-
-test('day 100 identifies the only recoverable exit after breaking the barrier', () => {
-  const { model, dispatch } = play(100)
-  dispatch('right')
-  dispatch('right')
-  dispatch('left')
-  for (const dir of ['up', 'down'] as const) {
-    dispatch(dir)
-    expect(model.warning).toBe('deadEnd')
-    expect(model.exits).toEqual(['right'])
-    expect(model.moves).toBe(3)
-  }
-  dispatch('right')
   expect(model.warning).toBeUndefined()
-  expect(model.moves).toBe(4)
+  for (let i = 0; i < 50 && model.screen === 'play'; i++) optimalSlide()
+  expect(run.best[100]).toBe(model.moves)
 })
 
-test('a dead end is blocked before committing to a move', () => {
-  const { model, dispatch, run } = play(45)
+test('the safety guard still rejects a dead end on the old day 45 layout', () => {
+  const campaign = levels.slice()
+  campaign[44] = {
+    ...levels[44],
+    rows: ['........', 'A.......', '..#.X...', '....*...', '#.G.#...', '...#....', '........', '#S..a#..'],
+  }
+  const { model, dispatch, run } = play(45, undefined, campaign)
   dispatch('up')
   const stop = model.state
   const trap = simulateMove(model.level, stop, 'left')

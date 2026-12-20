@@ -138,7 +138,7 @@ Les leçons d’une même journée sont mémorisées séparément par grille. Le
 
 Depuis `v2`, lancer `npm run audit:levels -- 65` pour afficher les tracés, les solutions et le résultat du retrait de chaque obstacle. Pour voir les deux lignes de bus, remplacer 65 par 162. Le build vérifie la structure, les cibles et l’unicité de la solution minimale de chaque grille.
 
-Les 238 meubles des intérieurs ont chacun un effet sur le minimum. Aucune pièce ne comporte d’impasse. Les 25 rivières à marée, y compris celles du 151 et du 154, restent solubles depuis chaque position accessible. L’audit compare la zone inondable entière à une rive de glace permanente. Sur les autres grilles, le jeu refuse les glissades qui mèneraient à une impasse, sans décompter de coup.
+Les 238 meubles des intérieurs ont chacun un effet sur le minimum. Aucune pièce ne comporte d’impasse. Les 25 rivières à marée, y compris celles du 151 et du 154, restent solubles depuis chaque position accessible. L’audit compare la zone inondable entière à une rive de glace permanente. Le [contrôle des impasses](IMPASSES-B.md) vérifie que chaque état accessible permet de finir sur les 394 grilles, avant intervention de la protection du moteur.
 
 Le [dashboard](game-design/dashboard/index.html) conserve la référence à 150 niveaux et les deux simulations. Les principales de B sont à une glissade ou moins de leur cible. Le solveur vérifie les déplacements en supposant que le joueur peut attendre le vert. La difficulté ressentie et la lisibilité en conditions réelles restent à évaluer avec des joueurs.
 

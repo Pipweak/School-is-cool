@@ -131,10 +131,10 @@ export function audit() {
   let primary = 0,
     visits = 0,
     branches = 0,
-    traps = 0,
     checked = 0,
     crossings = 0
   const concerns: string[] = []
+  const traps: string[] = []
   const order = ['village', 'forest', 'river', 'city']
   const firstVisit = new Map<string, number>()
   const lengths = [0, 0, 0, 0]
@@ -171,11 +171,11 @@ export function audit() {
       validate(board)
       const { stats, removal } = review(board)
       assert.equal(stats.optimalRoutes, 1, where)
+      if (stats.losing) traps.push(where + ' (' + stats.losing + ')')
       if (board.room) {
         const route = stats.route!.join()
         assert(!roomRoutes.has(route), 'Repeated interior solution ' + where)
         roomRoutes.add(route)
-        assert.equal(stats.losing, 0, where)
         const furniture = removal.filter((item) => item.tile === '#')
         assert(furniture.length >= 4 && furniture.length <= 6, 'Furniture count ' + where)
         assert.equal(shape.includes('E'), board.id === 174, where)
@@ -184,7 +184,6 @@ export function audit() {
           'Superfluous furniture ' + where,
         )
       }
-      if (stats.losing) traps++
       for (const item of removal) {
         checked++
         if (item.effect === 'none') concerns.push(where + ' ' + item.tile + ' ' + item.x + ',' + item.y)
@@ -197,6 +196,7 @@ export function audit() {
   assert.deepEqual([...firstVisit.values()], [1, 46, 86, 126])
   assert.deepEqual(lengths, [70, 62, 38, 10])
   assert.deepEqual([primary, visits, branches], [348, 45, 1])
-  console.log({ primary, visits, branches, checked, crossings, boardsWithDeadEnds: traps, concerns })
+  console.log({ primary, visits, branches, checked, crossings, boardsWithDeadEnds: traps.length, concerns })
+  assert.deepEqual(traps, [], 'Boards with unrecoverable states: ' + traps.join(', '))
   assert.deepEqual(concerns, [])
 }
