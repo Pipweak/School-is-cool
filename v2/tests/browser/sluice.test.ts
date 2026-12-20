@@ -93,3 +93,28 @@ test.each(sluices)('sluice $id draws the two arms on their playable cells only',
     }
   }
 })
+
+test.each([141, 143, 146])(
+  'sluice %i joins the deep current without an ice shelf over adjacent water or dock',
+  (id) => {
+    const level = sluices.find((l) => l.id === id)!
+    const gate = level.sluice!
+    const ctx = surface(2 * rim + 9 * tile)
+    const stage = presentation(ctx, vi.fn(), vi.fn())
+    stage.show(level, initial(level), fresh().settings)
+    const sign = gate.riverOnRight ? -1 : 1
+    const mouth = rim + (gate.x + 0.5 - sign * (gate.width + 0.5)) * tile
+    const top = rim + (gate.y + 1) * tile
+    const h = (gate.riverOnRight ? gate.rightHeight : gate.leftHeight) * tile
+    const pixel = (dx: number, y: number) => ctx.getImageData(mouth + sign * dx, top + y, 1, 1).data
+    for (let x = -10; x <= 8; x++) {
+      const rgb = Array.from(pixel(x, h / 2).slice(0, 3)).join(',')
+      // Deep water or a moving glint over it.
+      expect(['23,83,144', '101,185,223']).toContain(rgb)
+    }
+    if (id !== 146) {
+      // This part of the lower edge opens onto the bend (141) or dock (143).
+      for (let x = 1; x <= 12; x++) expect(pixel(x, h - 1)[0]).toBeLessThan(120)
+    }
+  },
+)

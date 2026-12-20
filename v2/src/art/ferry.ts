@@ -119,9 +119,69 @@ function channelSpans(level: Level) {
   }))
 }
 
+// Rebuild just the strip where the two bodies of water meet, including
+// the corners on the rows immediately above and below the mouth.
+function junction(level: Level) {
+  const gate = level.sluice!
+  const west = gate.riverOnRight
+  const sign = west ? -1 : 1
+  const axis = rim + (gate.x + 0.5) * tile
+  const mouth = axis - sign * (gate.width + 0.5) * tile
+  const top = (gate.y + 1) * tile
+  const bottom = top + (west ? gate.rightHeight : gate.leftHeight) * tile
+  const from = west ? axis + 10 : mouth - 8
+  const until = west ? mouth + 8 : axis - 10
+  return { west, sign, axis, mouth, top, bottom, from, until }
+}
+
+export function sluiceContour(level: Level) {
+  const { west, sign, axis, mouth, top, bottom, from, until } = junction(level)
+  const spans = channelSpans(level)
+  const moving = spans[top / tile]
+  spans.fill(moving, top / tile, bottom / tile)
+  const ferry = level.ferry!
+  return (ctx: Context, joined: boolean) => {
+    const { r } = painter(ctx)
+    for (let y = top - 8; y < bottom + 8; y++) {
+      const local = y - top
+      const depth = Math.min(local, bottom - 1 - y)
+      const inside = depth >= 0
+      // On dry ice the cap tapers into the moving foam at either end.
+      if (!joined && depth >= 6) continue
+      const reach = joined ? axis : mouth + sign * Math.min(3, Math.max(0, depth))
+      if (west) moving.left = reach
+      else moving.right = reach
+      if (joined && depth >= 5) {
+        // Only extend the deep band. Repainting the vertical current would
+        // cut off its bends at either end of the junction.
+        const side = local < (bottom - top) / 2 ? -1 : 1
+        const inset = Math.min(16, Math.round((bottom - top) * 0.3))
+        const start = mouth - sign * 12
+        const end = axis - sign * 8
+        const distance = inset - depth
+        const length = Math.abs(end - start)
+        const run =
+          distance <= 0
+            ? length
+            : Math.min(
+                length,
+                Math.round((length - 2) * Math.exp(-distance / 2.8) + 10 - distance + side * Math.sin(y / 3)),
+              )
+        if (run > 0) r(deep, west ? start - run : start, rim + y, run)
+      }
+      if (!joined && inside) ctx.globalAlpha = (6 - depth) / 6
+      thinIceRow(ctx, spans, y, mouth - sign * 12, from, until)
+      ctx.globalAlpha = 1
+    }
+    if (ferry.row === top / tile - 1 || ferry.row === bottom / tile)
+      landing(ctx, level, west ? ferry.left : ferry.right)
+  }
+}
+
 // Paint the channel in one pass. The flecks follow the current, not the grid.
 export function riverChannel(ctx: Context, level: Level) {
   const { r } = painter(ctx)
+  const join = level.sluice ? junction(level) : undefined
   const intro = level.id === 86
   const spans = channelSpans(level)
   const height = tile * spans.length
@@ -162,17 +222,10 @@ export function riverChannel(ctx: Context, level: Level) {
     r('#196aab', left + 7 + inset, rim + y, right - left - 14)
     const from = Math.max(start + 3, mid - 9 + inset)
     r(deep, from, rim + y, Math.min(end - 3, mid + 8 + inset) - from)
-    // The sluice mouth stays open even when the arm drains.
-    const gate = level.sluice
-    const mouth = gate && i > gate.y && i <= gate.y + (gate.riverOnRight ? gate.rightHeight : gate.leftHeight)
-    thinIceRow(
-      ctx,
-      spans,
-      y,
-      center,
-      mouth && gate.riverOnRight ? left + 8 : 0,
-      mouth && !gate.riverOnRight ? right - 8 : Infinity,
-    )
+    if (join && y >= join.top - 8 && y < join.bottom + 8) {
+      thinIceRow(ctx, spans, y, center, 0, join.from)
+      thinIceRow(ctx, spans, y, center, join.until)
+    } else thinIceRow(ctx, spans, y, center)
   }
   // The two fixed timber landings remain visible while the raft is away.
   for (const col of [left, right]) landing(ctx, level, col)

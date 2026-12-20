@@ -15,6 +15,7 @@ export function drawSluice(
   bits: number,
   clock: number,
   elapsed: number,
+  contour?: (ctx: CanvasRenderingContext2D, joined: boolean) => void,
 ) {
   const { r, box: block } = painter(ctx)
   // Work in local coordinates with the permanent channel on the left.
@@ -29,16 +30,22 @@ export function drawSluice(
   const down = ease(t / 0.23) - ease((t - 0.77) / 0.23)
   const flow = ease((t - 0.23) / 0.54)
   const offset = Math.round(span * (nearFull ? 1 - flow : flow))
-  ctx.save()
-  ctx.translate(rim + (gate.x + 0.5) * tile, rim + (gate.y + 1) * tile)
-  if (gate.riverOnRight) ctx.scale(-1, 1)
-  // Clip the moving water and glints to the actual footprint. The shorter
-  // arm can have an exit, a floe or a normal glide directly below it.
-  ctx.save()
-  ctx.beginPath()
-  ctx.rect(-span - 8, 0, span + 8, near)
-  ctx.rect(0, 0, span, far)
-  ctx.clip()
+  function local() {
+    ctx.save()
+    ctx.translate(rim + (gate.x + 0.5) * tile, rim + (gate.y + 1) * tile)
+    if (gate.riverOnRight) ctx.scale(-1, 1)
+  }
+  function clip() {
+    // Clip the moving water and glints to the actual footprint. The shorter
+    // arm can have an exit, a floe or a normal glide directly below it.
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(-span - 8, 0, span + 8, near)
+    ctx.rect(0, 0, span, far)
+    ctx.clip()
+  }
+  local()
+  clip()
   // Exposed ice keeps the same grid as the rest of the board.
   for (let j = 0; j * tile < height; j++)
     for (let i = -gate.width; i <= gate.width; i++) {
@@ -69,23 +76,22 @@ export function drawSluice(
     if (start > -span && y < near) {
       const gap = start + span
       const wave = Math.sin(y * 0.39 + phase) + 0.53 * Math.cos(y * 0.7 - phase)
-      const corner = 4 * (1 - Math.sqrt(1 - ((2 * y) / (near - 1) - 1) ** 2))
-      const reach = Math.min(gap, Math.round(2 + wave + corner))
+      const blend = ease(depth / 7)
+      const reach = Math.min(gap, Math.round((2 + wave) * blend))
       const edge = -span + reach
       r('#3592c6', -span - 2, y, reach + 2)
       r('#82d1ed', edge - 2, y, 2)
       const crest = Math.sin(y * 0.46 + phase)
+      ctx.globalAlpha = blend
       if (crest > -0.5 && reach + 1 < gap) {
         r('#b2f8ff', edge, y)
         r('#efffff', edge + 1, y)
       }
       if (crest > 0.2 && reach + 2 < gap) r('#d2ffff', edge + 2, y)
       if (Math.cos(y * 0.4 - phase) > 0.1) r('#a6effc', edge - 4 - Math.round(swell), y)
+      ctx.globalAlpha = 1
     }
-    if (start === -span && depth >= 6) {
-      // Feather the horizontal current into the deeper vertical channel.
-      r(waterColor(depth), -span - 5 - Math.round(swell), y, 7)
-    }
+
     // Cap only the inland end. The other end must blend into the current.
     if (inlandIce && end === span && y < far) {
       const lip = Math.round(2 + Math.sin(y * 0.38) + 0.5 * chop)
@@ -100,7 +106,7 @@ export function drawSluice(
   function paintRow(start: number, end: number, y: number, depth: number) {
     if (depth < 0 || end <= start) return
     r(waterColor(depth), start, y, end - start)
-    if (depth >= 4) return
+    if (depth >= 4 || (contour && start === -span && offset === 0)) return
     for (let x = start; x < end; x++) {
       const lip = Math.round(Math.sin(x * 0.23) + 0.65 * Math.cos(x * 0.57))
       if (depth <= 1 + lip) r('#e4faff', x, y)
@@ -120,6 +126,12 @@ export function drawSluice(
     }
     ctx.globalAlpha = 1
   }
+  ctx.restore()
+  ctx.restore()
+  contour?.(ctx, offset === 0)
+  // Glints sit on top of the joined current.
+  local()
+  clip()
   for (let i = 0; i < 14; i++) {
     const phase = clock / 420 + i * 13
     const x = from + 3 + ((i * 29) % (span - 10))

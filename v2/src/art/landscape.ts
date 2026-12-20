@@ -15,7 +15,7 @@ import {
   visitedGoal,
 } from './interiors'
 import { terrain, raft, basin, tide } from './terrain'
-import { riverChannel } from './ferry'
+import { riverChannel, sluiceContour } from './ferry'
 import { tidalBank } from './tidalBank'
 import { awning, boulevard, riverbank, mill, townhouse } from './landmarks'
 import { BITS, pickupBit, requiredItems, roomExit } from '../core'
@@ -306,6 +306,7 @@ export function board(level: Level) {
     )
   else frame(ctx, size, district, level.id, level.rows.length)
   const current = level.ferry ? riverChannel(ctx, level) : undefined
+  const junction = level.sluice ? sluiceContour(level) : undefined
   const shore = level.tidalBank ? tidalBank(level) : undefined
   const mechanics: { x: number; y: number; symbol: string }[] = []
   const crossings: { x: number; y: number }[] = []
@@ -417,5 +418,5 @@ export function board(level: Level) {
     }
     return dynamic.canvas
   }
-  return { size, background, school, cars, crossings, ovens, threshold, current, shore }
+  return { size, background, school, cars, crossings, ovens, threshold, current, shore, junction }
 }

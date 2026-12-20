@@ -412,6 +412,7 @@ export function presentation(
         player.bits,
         effects() ? clock : 0,
         effects() ? clock - transferStart : Infinity,
+        rink.junction,
       )
     }
     if (rink.shore) {
