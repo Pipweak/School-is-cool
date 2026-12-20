@@ -162,7 +162,11 @@ export function riverChannel(ctx: Context, level: Level) {
     r('#196aab', left + 7 + inset, rim + y, right - left - 14)
     const from = Math.max(start + 3, mid - 9 + inset)
     r(deep, from, rim + y, Math.min(end - 3, mid + 8 + inset) - from)
-    thinIceRow(ctx, spans, y, center)
+    // The sluice mouth stays open even when the arm drains.
+    const gate = level.sluice
+    const mouth =
+      gate && i > gate.y && i <= gate.y + gate.height && right === rim + (gate.x - gate.width) * tile
+    thinIceRow(ctx, spans, y, center, 0, mouth ? right - 8 : Infinity)
   }
   // The two fixed timber landings remain visible while the raft is away.
   for (const col of [left, right]) landing(ctx, level, col)

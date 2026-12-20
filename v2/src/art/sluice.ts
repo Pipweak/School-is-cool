@@ -36,15 +36,55 @@ export function drawSluice(
       for (let k = 0; k < 5; k++) r('#e0fff5', x + 5 + k, y + 15 - k, 2)
     }
   const from = offset - span
-  for (let x = from; x < offset; x++) {
-    const o = Math.round(Math.sin(x * 0.23) + 0.65 * Math.cos(x * 0.57))
-    r('#1d75b0', x, 0, 1, height)
-    r('#196aab', x, 6, 1, height - 12)
-    r('#175390', x, 16, 1, height - 31)
-    r('#faffff', x, 0, 1, 2 + o)
-    r('#6fc7e4', x, 2 + o)
-    r('#69b3d3', x, height - 3 - o)
-    r('#f6fff9', x, height - 2 - o, 1, 2 + o)
+
+  const seconds = clock / 1000
+  const surge = Math.sin(flow * Math.PI)
+  const direction = leftFull ? -1 : 1
+  // Leave the join with the permanent river clear. Short, broken ripples
+  // appear on the river side only while the mint ice is exposed.
+  for (let y = 0; y < height; y++) {
+    const swell = Math.sin(y * 0.33 + seconds * 3.05)
+    const chop = Math.cos(y * 0.52 - seconds * 2.37)
+    const arc = Math.sin((Math.PI * y) / (height - 1))
+    const displacement = Math.round(surge * arc * (direction * 3 + swell + chop))
+    const start = Math.max(-span, from + displacement)
+    const end = Math.min(span, offset + displacement)
+    const depth = Math.min(y, height - 1 - y)
+    const color = depth < 6 ? '#1d75b0' : depth < 16 ? '#196aab' : '#175390'
+    r(color, start, y, end - start)
+    if (depth < 4) {
+      for (let x = start; x < end; x++) {
+        const lip = Math.round(Math.sin(x * 0.23) + 0.65 * Math.cos(x * 0.57))
+        if (depth <= 1 + lip) r('#e4faff', x, y)
+        else if (depth === 2 + lip) r('#6fc7e4', x, y)
+      }
+      continue
+    }
+    if (start > -span) {
+      const edge = -span - 2 + Math.round(swell + 0.6 * chop)
+      r('#3592c6', edge, y, -span - edge)
+      ripple(edge, y, -1, 0.68, swell, chop)
+    } else if (depth >= 6) {
+      // Feather the horizontal current into the deeper vertical channel.
+      r(color, -span - 5 - Math.round(swell), y, 7)
+    }
+    if (surge > 0) {
+      ripple(start, y, 1, surge, swell, chop)
+      ripple(end - 1, y, -1, surge, -chop, swell)
+    }
+  }
+  function ripple(x: number, y: number, sign: number, strength: number, a: number, b: number) {
+    const foam = ease(0.42 + a * 0.56 + b * 0.28)
+    ctx.globalAlpha = strength * (0.28 + 0.72 * foam)
+    r('#9ee7fb', x, y)
+    ctx.globalAlpha = strength * foam
+    r('#e0fcff', x + sign, y)
+    if (a > 0) {
+      ctx.globalAlpha *= 0.7
+      r('#88d9f4', x + sign * (3 + Math.round(b)), y)
+      if (b > 0) r('#59bde9', x + sign * 6, y)
+    }
+    ctx.globalAlpha = 1
   }
   for (let i = 0; i < 14; i++) {
     const phase = clock / 420 + i * 13
