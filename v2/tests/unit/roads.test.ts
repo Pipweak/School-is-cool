@@ -92,3 +92,28 @@ test.each(roads)(
     if (level.interiors?.k) expect(path).toContain('k')
   },
 )
+
+test.each([
+  [165, 'LLdHG'],
+  [168, 'LkdLHG'],
+  [175, 'LLdHkdJG'],
+] as const)('road %i requires the button and uses the intended sequence of lanes', (id, sequence) => {
+  const level = roads.find((b) => b.id === id)!
+  const inert = { ...level, rows: level.rows.map((row) => row.replace('d', '.')) }
+  expect(reviewRoad(inert).minimum).toBe(Infinity)
+  let state = initial(level)
+  let path = ''
+  for (const dir of review(level).moves) {
+    const move = simulateMove(level, state, dir)
+    path += move.path.map((step) => step.tile).join('')
+    state = move.state
+  }
+  expect(path.replace(/[^LdHJkG]/g, '')).toBe(sequence)
+})
+
+test('on day 168 the first stop uses the same bollards that open after the locker', () => {
+  const level = roads.find((b) => b.id === 168)!
+  const first = simulateMove(level, initial(level), 'down').state
+  expect(level.rows[first.y + 1][first.x]).toBe('H')
+  expect(simulateMove(level, first, 'down').accepted).toBe(false)
+})

@@ -41,19 +41,32 @@ Les flèches donnent le sens des traversées successives du parcours optimal. Le
 | [161](http://127.0.0.1:4173/?debug=161&board=road-161) | En S | 3 | [↓ Bas](http://127.0.0.1:4173/?debug=161&board=road-161&start=red) | 1 | ↓ ↑ | 16 / 59 | 36 | Retrouver le passage du bas après la bibliothèque. |
 | [163](http://127.0.0.1:4173/?debug=163&board=road-163) | Horizontale | 3 | [↓ Bas](http://127.0.0.1:4173/?debug=163&board=road-163&start=red) | 2 | ↓ ↑ | 16 / 59 | 54 | Annuler la déviation entre les passages. |
 | [164](http://127.0.0.1:4173/?debug=164&board=road-164) | Verticale | 3 | [← Gauche](http://127.0.0.1:4173/?debug=164&board=road-164&start=red) | 2 | ← → | 16 / 59 | 58 | Revenir en haut de la rue après la déviation. |
-| [165](http://127.0.0.1:4173/?debug=165&board=road-165) | En L | 4 | [← Gauche](http://127.0.0.1:4173/?debug=165&board=road-165&start=red) | 0 | ← ↓ | 17 / 68 | 78 | Traverser à gauche puis en bas avant la déviation. |
+| [165](http://127.0.0.1:4173/?debug=165&board=road-165) | En L | 4 | [← Gauche](http://127.0.0.1:4173/?debug=165&board=road-165&start=red) | 0 | ← ↓ | 17 / 68 | 74 | Après la deuxième traversée, ouvrir le passage à côté de l’école. |
 | [166](http://127.0.0.1:4173/?debug=166&board=road-166) | Horizontale | 4 | [↓ Bas](http://127.0.0.1:4173/?debug=166&board=road-166&start=red) | 0 | ↓ ↑ | 16 / 69 | 60 | Récupérer le cartable avant la route et rejoindre la classe. |
 | [167](http://127.0.0.1:4173/?debug=167&board=road-167) | Double | 3 | [↓ Bas](http://127.0.0.1:4173/?debug=167&board=road-167&start=red) | 0 | ↓ ↓ ↑ ↑ ↓ | 16 / 59 | 91 | Repasser sur les premières bandes après la bibliothèque et les deux déviations. |
-| [168](http://127.0.0.1:4173/?debug=168&board=road-168) | En S | 4 | [↑ Haut](http://127.0.0.1:4173/?debug=168&board=road-168&start=red) | 0 | ↑ ↓ | 16 / 71 | 140 | Récupérer le cartable et tester la déviation sur la seconde traversée. |
+| [168](http://127.0.0.1:4173/?debug=168&board=road-168) | En S | 4 | [↑ Haut](http://127.0.0.1:4173/?debug=168&board=road-168&start=red) | 0 | ↑ ↓ | 16 / 71 | 127 | Prendre appui sur les bornes, ranger le cartable, puis passer à leur emplacement. |
 | [173](http://127.0.0.1:4173/?debug=173&board=road-173) | Verticale | 4 | [→ Droite](http://127.0.0.1:4173/?debug=173&board=road-173&start=red) | 3 | → ← | 17 / 75 | 80 | Vérifier le cartable et la déviation avant les deux traversées finales. |
-| [175](http://127.0.0.1:4173/?debug=175&board=road-175) | En L | 3 | [→ Droite](http://127.0.0.1:4173/?debug=175&board=road-175&start=red) | 0 | → ↑ | 17 / 60 | 124 | Enchaîner droite et haut, puis vérifier les retours sur la déviation. |
+| [175](http://127.0.0.1:4173/?debug=175&board=road-175) | En L | 3 | [→ Droite](http://127.0.0.1:4173/?debug=175&board=road-175&start=red) | 0 | → ↑ | 17 / 60 | 129 | Inverser les bornes avant et après le casier. |
 | [177](http://127.0.0.1:4173/?debug=177&board=road-177) | Double | 3 | [↓ Bas](http://127.0.0.1:4173/?debug=177&board=road-177&start=red) | 1 | ↓ ↓ ↑ ↑ | 18 / 61 | 97 | Tester les quatre passages avec le cartable et la déviation. |
 | [180](http://127.0.0.1:4173/?debug=180&board=road-180) | En S | 4 | [↑ Haut](http://127.0.0.1:4173/?debug=180&board=road-180&start=red) | 1 | ↑ ↓ | 18 / 80 | 80 | Rejoindre la classe après le cartable, la déviation et le retour par le haut. |
+
+<a id="bornes"></a>
+## Bornes escamotables — Étape 4
+
+Les numéros du tableau précédent ouvrent le début de la Ville. Les raccourcis suivants rejouent les glissades précédentes et placent Mika devant le bouton. Les feux restent actifs. Les coups sont comptés depuis l’entrée dans la Ville, sans arrêt au rouge.
+
+| Niveau | Avant | Après | Minimum en ville | Essai direct |
+| --- | --- | --- | --- | --- |
+| 165 | Le bouton au coup 15 ne changeait pas la solution. | Après les deux traversées, le bouton au coup 12 ferme une voie et ouvre celle de l’école. | 17 → 17 | [← → ↓ → ↓ ←](http://127.0.0.1:4173/?debug=165&start=bollards) |
+| 168 | Le bouton au coup 12 influençait seulement les détours. | Les bornes arrêtent Mika dès la première glissade ↓. Elle range son cartable au coup 6, inverse les passages au coup 7 et franchit les mêmes bornes au coup 12. | 16 → 16 | [Après le casier](http://127.0.0.1:4173/?debug=168&start=bollards) · → ↓ ← ↑ → ↓ ← ↑ ← ↑ |
+| 175 | Trois activations aux coups 4, 7 et 17 sans emprunter les passages. | Deux activations aux coups 5 et 15, de part et d’autre du dépôt du cartable au coup 11. Mika franchit les deux passages. | 17 → 17 | [Première inversion](http://127.0.0.1:4173/?debug=175&start=bollards) · → ← ↓ ← ↓ → ↓ ← ↑ → puis [seconde inversion](http://127.0.0.1:4173/?debug=175&start=bollards&activation=2) · ↑ ↓ ← |
+
+Les trois plans conservent les mêmes routes, passages piétons, départs et destinations. Le 165 déplace aussi un bâtiment et le 168 un sens unique. Le 175 déplace uniquement la commande et les bornes. Neutraliser la commande laisse l’ancien minimum intact sur les anciens plans et empêche de terminer les trois nouveaux, même en utilisant les arrêts au rouge. Les records des anciens tracés restent archivés.
 
 ## Contrôles de difficulté
 
 Les 33 grilles conservent leur minimum précédent de 14 à 18 glissades et un seul itinéraire optimal, y compris avec les arrêts au rouge. Aucun arrêt au rouge n’est nécessaire pour terminer. Fermer un seul des 78 passages rend la grille correspondante insoluble. Au niveau 167, le parcours optimal emprunte deux fois le même passage.
 
-Le solveur explore les positions de Mika et les états des objectifs et des déviations. Les 1 784 positions accessibles permettent toutes de finir. Les tests de journée vérifient les visites et les trois cloches. La difficulté ressentie reste à évaluer en jouant, en particulier sur les doubles routes.
+Le solveur explore les positions de Mika et les états des objectifs et des déviations. Les 1 773 positions accessibles permettent toutes de finir. Les tests de journée vérifient les visites et les trois cloches. La difficulté ressentie reste à évaluer en jouant, en particulier sur les doubles routes.
 
 Les 27 nouvelles grilles modifient la clé de leur journée. Les anciens records restent archivés, les journées débloquées restent ouvertes et une partie en cours sur un ancien tracé reprend au début de la journée.

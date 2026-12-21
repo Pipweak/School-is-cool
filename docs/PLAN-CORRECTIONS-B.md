@@ -32,7 +32,8 @@ Les sept prototypes validés en jeu sont généralisés à 244 grilles sur 140 n
 | 114 | Réévaluer l’utilité de la clé et du portail, y compris leur éventuel retrait. | En pause sur décision de Vincent |
 | [118](http://127.0.0.1:4173/?debug=118&start=trial) | Le renard suit le trajet précédent de Mika avec des empreintes et des pas feutrés. | 23 grilles · ← puis ↓ |
 | 146 | Le levier existant en forêt débloque la roue. Le transfert se commande sur la roue. | Traité avec les écluses. Pas de nouveau levier prévu. |
-| [157](http://127.0.0.1:4173/?debug=157&start=bollards), [159](http://127.0.0.1:4173/?debug=159&start=bollards), [163](http://127.0.0.1:4173/?debug=163&start=bollards) | Bornes escamotables, variante C. Le bouton jaune inverse les passages. | Trois pilotes à tester en jeu. Les 11 autres déviations restent inchangées. |
+| [157](http://127.0.0.1:4173/?debug=157&start=bollards), [159](http://127.0.0.1:4173/?debug=159&start=bollards), [163](http://127.0.0.1:4173/?debug=163&start=bollards) | Bornes escamotables, variante C. Le bouton jaune inverse les passages. | Trois pilotes validés en jeu. |
+| [165](http://127.0.0.1:4173/?debug=165&start=bollards), [168](http://127.0.0.1:4173/?debug=168&start=bollards), [175](http://127.0.0.1:4173/?debug=175&start=bollards) | Bornes indispensables sur les trois [parcours révisés](ROUTES-B.md#bornes). | Étape 4 à tester. Les huit autres déviations gardent leur présentation précédente. |
 | 162 | Étudier la suppression du choix de bus au profit d’un trajet cohérent. | En pause sur décision de Vincent |
 | [169](http://127.0.0.1:4173/?debug=169&start=trial) | Miko, ami de Mika. Salut, deux notes sans voix et tutoriel bilingue. Les deux enfants rejoignent l'école. | 7 grilles · après OK puis ↑ |
 

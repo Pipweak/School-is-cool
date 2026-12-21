@@ -990,29 +990,31 @@ test('old records stay with their boards and the unlocked frontier is preserved'
   }
 })
 
-test('only the three city pilots replace the diversion cars and teach the new button on day 157', () => {
+test('the six bollard boards share a single introduction on day 157', () => {
   const pilots = levels.flatMap((day) => [...stages(day)]).filter((level) => level.bollards)
-  expect(pilots.map((l) => l.id)).toEqual([157, 159, 163])
+  expect(pilots.map((l) => l.id)).toEqual([157, 159, 163, 165, 168, 175])
   expect(pilots.every((l) => l.road !== undefined && l.biome === 'city')).toBe(true)
   expect(lessonFor(pilots[0])?.[0]).toMatchObject({
     target: 'd',
     title: ['Les bornes escamotables', 'Retractable bollards'],
   })
-  expect(lessonFor(pilots[1])).toBeUndefined()
-  expect(lessonFor(pilots[2])).toBeUndefined()
+  for (const other of pilots.slice(1)) expect(lessonFor(other)).toBeUndefined()
 })
 
 test.each([
   { id: 157, prefix: 3, approach: [] as Dir[], speed: 136 },
   { id: 159, prefix: 10, approach: [] as Dir[], speed: 460 },
   { id: 163, prefix: 5, approach: ['up'] as Dir[], speed: 460 },
+  { id: 165, prefix: 11, approach: [] as Dir[], speed: 460 },
+  { id: 168, prefix: 6, approach: [] as Dir[], speed: 460 },
+  { id: 175, prefix: 4, approach: [] as Dir[], speed: 460 },
 ])('bollards on day $id flip once and undo restores the previous lane', ({ id, prefix, approach, speed }) => {
   const save = debugSave(levels, new URLSearchParams({ debug: String(id), start: 'bollards' }))
   const { model, dispatch, ports } = play(id, save)
   expect(model.legMoves).toBe(prefix)
   for (const dir of approach) dispatch(dir)
   const before = model.state
-  const dir = id === 159 ? 'down' : 'right'
+  const dir = solve(model.level, model.state)![0]
   const route = save.route.slice()
   dispatch(dir)
   expect(model.state.bits & BITS.diverted).toBeTruthy()
@@ -1038,4 +1040,18 @@ test.each([0, 4000])('day 159 sounds only once per toggle including a crossing a
   expect(vi.mocked(ports.sound).mock.calls.filter(([name]) => name === 'trial:bollards')).toHaveLength(2)
   dispatch('undo')
   expect(model.state.bits & BITS.diverted).toBeTruthy()
+})
+
+test('day 175 shortcut resumes at the second switch, with the bag stored and the first lane open', () => {
+  const save = debugSave(levels, new URLSearchParams('debug=175&start=bollards&activation=2'))
+  const { model, dispatch } = play(175, save)
+  expect(model.legMoves).toBe(14)
+  const before = model.state
+  expect(before.bits).toBe(BITS.diverted | pickupBit('k'))
+  expect(solve(model.level, before)).toEqual(['up', 'down', 'left'])
+  dispatch('up')
+  expect(model.state.bits).toBe(pickupBit('k'))
+  expect(replayTrip(levels[174], save.route)?.state).toEqual(model.state)
+  dispatch('undo')
+  expect(model.state).toEqual(before)
 })

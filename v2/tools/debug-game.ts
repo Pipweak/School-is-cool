@@ -21,16 +21,19 @@ export function debugSave(levels: Level[], params: URLSearchParams): Save {
   save.started = true
   save.importedUnlock = levels.length
   const start = params.get('start')
-  // Same entry positions as the approved preview, reached by legal moves.
+  // Replay the optimal approach. Day 163 starts one slide earlier to show
+  // the open lane, and day 175 also offers a shortcut after the locker.
   if (start === 'bollards') {
     const target = [...stages(first)].find((level) => level.bollards)
     if (target) {
       const resume = debugSave(levels, new URLSearchParams({ debug: String(first.id), board: target.key! }))
       const route = solve(target)!
+      let remaining = target.id === 175 && params.get('activation') === '2' ? 2 : 1
       let state = initial(target)
       for (const dir of route) {
         const move = simulateMove(target, state, dir)
-        if (move.path.some((s) => s.tile === 'd' || s.tile === 'J')) break
+        if (target.id === 163 && move.path.some((s) => s.tile === 'J')) break
+        if (move.path.some((s) => s.tile === 'd') && --remaining === 0) break
         resume.route.push(dir)
         state = move.state
       }
