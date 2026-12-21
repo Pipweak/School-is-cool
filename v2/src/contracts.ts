@@ -151,6 +151,7 @@ export type Command =
 export type Action = Command | { level: number } | { settings: Partial<Settings> }
 export type Dispatch = (action: Action) => void
 export interface SceneView {
+  firstMorning?(step: number, preview: Move): void
   greet?(): void
   clock?(elapsedMs: number, waiting?: Dir): void
   transfer?(level: Level, state: State, settings: Settings, done: () => void, irisFrom?: Pos): void

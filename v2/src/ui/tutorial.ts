@@ -1,21 +1,47 @@
-import { atRaft, lessonFor } from '../app/lessons'
-import { rim, tile } from '../art/pixels'
+import { atRaft, firstMorning, lessonFor } from '../app/lessons'
+import { rim, tile, surface } from '../art/pixels'
+import { mikaAtlas } from '../art/mika'
+import { blocker, goal } from '../art/tiles'
+import { simulateMove } from '../core'
 import type { Model } from '../contracts'
 import { copy } from './text'
+import './morning.css'
+
+const portraits: string[] = []
+function portrait(step: number) {
+  if (!portraits[step]) {
+    const ctx = surface(36)
+    if (step === 1) goal(ctx, 18, 18)
+    else if (step === 2) blocker(ctx, 18, 19, 2)
+    else mikaAtlas()(ctx, 18, 24, step === 0 ? 'down' : 'right', step === 0 ? 'salute' : 'slide', 1)
+    portraits[step] = ctx.canvas.toDataURL()
+  }
+  return portraits[step]
+}
 
 // Anchor the pointer to the actual canvas, including the decorative border.
 // Phaser can snap to an integer zoom, so the board container alone is imprecise.
 export function showTutorial(overlay: HTMLElement, host: HTMLElement, model: Model) {
   const steps = lessonFor(model.level, model.state)!
   const step = steps[model.lesson]
-  const { local } = copy(model.settings.lang)
+  const { local, t } = copy(model.settings.lang)
+  const morning = firstMorning(model.level)
+  const guided = morning && model.lesson === 3
+  const touch = guided && matchMedia('(pointer: coarse)').matches
+  const label = guided
+    ? local(touch ? ['Glisse à droite', 'Swipe right'] : ['Appuie sur', 'Press'])
+    : t('continue')
+  overlay.classList.toggle('guided', guided)
+  overlay.parentElement!.classList.toggle('first-morning', morning)
   overlay.innerHTML = `<div class="spot" aria-hidden="true"></div>
-    <section class="lesson" role="dialog" aria-modal="true" aria-labelledby="lesson-title" aria-describedby="lesson-body">
+    <section class="lesson${morning ? ' morning' : ''}" role="dialog" aria-modal="true" aria-labelledby="lesson-title" aria-describedby="lesson-body">
+      ${morning ? '<img width="48" height="48" alt="" src="' + portrait(model.lesson) + '">' : ''}
       <h2 id="lesson-title">${local(step.title)}</h2>
       <p id="lesson-body">${local(step.text)}</p>
       <footer>
         <div class="dots" aria-label="${model.lesson + 1} / ${steps.length}">${steps.length > 1 ? steps.map((_, i) => `<i class="${i === model.lesson ? 'active' : ''}"></i>`).join('') : ''}</div>
-        <button class="btn gold" data-action="advance">OK</button>
+        ${morning && model.lesson ? '<button class="btn previous" data-action="back" aria-label="' + t('back') + '">‹</button>' : ''}
+        <button class="btn gold" data-action="${guided ? 'right' : 'advance'}">${morning ? label + ' →' : 'OK'}</button>
       </footer>
     </section>`
   const canvas = host.querySelector('canvas')
@@ -30,7 +56,7 @@ export function showTutorial(overlay: HTMLElement, host: HTMLElement, model: Mod
       spot.innerHTML = '<span class="river-arrow"></span>'
     }
   }
-  bubble.querySelector('button')!.focus({ preventScroll: true })
+  bubble.querySelector<HTMLButtonElement>('.gold')!.focus({ preventScroll: true })
   if (!canvas) return
   const rows = model.level.rows
   const row = rows.findIndex((line) => line.includes(step.target))
@@ -39,7 +65,9 @@ export function showTutorial(overlay: HTMLElement, host: HTMLElement, model: Mod
   const lanes =
     step.target === 'd' ? [...rows[row]].flatMap((symbol, i) => ('HJ'.includes(symbol) ? [i] : [])) : []
   const leftCells = col - Math.min(col, ...lanes)
-  const rightCells = Math.max(col, ...lanes) - col
+  const rightCells = guided
+    ? simulateMove(model.level, model.state, 'right').path.length
+    : Math.max(col, ...lanes) - col
   if (lanes.length) spot.classList.add('river-spot')
   const road = row === model.level.road && step.target === 'L'
   const span = channel
@@ -67,6 +95,15 @@ export function showTutorial(overlay: HTMLElement, host: HTMLElement, model: Mod
       width: 2 * (radius + half) + (leftCells + rightCells) * scale * tile + 'px',
       height: 2 * vertical + 'px',
     })
+    if (morning) {
+      const rect = bubble.getBoundingClientRect()
+      const beside = rect.left >= box.right - 1
+      bubble.classList.toggle('bank-side', beside)
+      bubble.classList.toggle('under', !beside)
+      const pointer = beside ? y + area.top - rect.top : x + area.left - rect.left
+      bubble.style.setProperty('--arrow', clamp(pointer, 23, (beside ? rect.height : rect.width) - 23) + 'px')
+      return
+    }
     const style = getComputedStyle(overlay)
     const beside = x + radius + half + 14
     const space = area.width - beside - parseFloat(style.paddingRight)
@@ -101,5 +138,9 @@ export function showTutorial(overlay: HTMLElement, host: HTMLElement, model: Mod
   observer.observe(overlay)
   observer.observe(bubble)
   layout()
-  return () => observer.disconnect()
+  return () => {
+    observer.disconnect()
+    overlay.classList.remove('guided')
+    overlay.parentElement!.classList.remove('first-morning')
+  }
 }

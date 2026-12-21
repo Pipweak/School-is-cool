@@ -15,17 +15,39 @@ const tip = (target: string, fr: string, en: string, textFr: string, textEn: str
 
 // Each lesson waits until the relevant board is visible. Multiple stops never
 // introduce a rule on a map that cannot demonstrate it.
+export const firstMorning = (level: Level) => level.id === 1 && level.stage === 1 && level.biome === 'village'
+
 const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
   1: {
     village: [
       tip(
         'S',
-        'Mika au village',
-        'Mika in the village',
-        'Mika adore l’école ! Mais ce matin, les rues du village sont couvertes de glace. Aide-la à faire le trajet.',
-        'Mika loves school! But this morning the village streets are covered in ice. Help her get there.',
+        'Voici Mika !',
+        'Meet Mika!',
+        'Mika adore aller à l’école ! Mais cette nuit, il a tellement gelé que les rues de son village se sont transformées en patinoire !',
+        'Mika loves going to school! But it was so cold last night that the streets of her village turned into an ice rink!',
       ),
-      ...classic[1]!.slice(1),
+      tip(
+        'G',
+        'Vite, la cloche va sonner !',
+        'Hurry, the bell’s about to ring!',
+        'Mika a promis à Mamie d’arriver à l’heure ce matin. Tu veux bien l’aider à rejoindre son école ?',
+        'Mika promised Grandma she’d be on time this morning. Will you help her get to school?',
+      ),
+      tip(
+        '#',
+        'Heureusement, il y a ce rocher !',
+        'Good thing there’s a rock!',
+        'Sur la glace, Mika file sans pouvoir freiner ! Elle s’arrête juste avant un obstacle ou au bord de la patinoire.',
+        'Mika can’t brake on the ice! She stops just before an obstacle or at the edge of the rink.',
+      ),
+      tip(
+        'S',
+        'À toi de jouer !',
+        'Your turn!',
+        'Une petite poussée et c’est parti ! Fais glisser Mika vers la droite jusqu’au rocher. Elle pourra ensuite changer de direction.',
+        'One little push and off she goes! Slide Mika to the right, towards the rock. Once she stops, she can change direction.',
+      ),
     ],
   },
   6: {

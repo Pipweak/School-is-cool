@@ -319,7 +319,16 @@ test('animate every board on a real canvas and render the matching menus', async
   expect(root.querySelector('[data-level="17"]:disabled')).toBeTruthy()
   click('[data-chapter="1"]')
   click('[data-level="1"]')
-  for (let i = 0; i < 3; i++) act('advance')
+  for (let i = 0; i < 3; i++) {
+    stage.update(0, 150)
+    act('advance')
+  }
+  stage.update(0, 620)
+  expect(app.model.moves).toBe(0)
+  act('right')
+  stage.update(0, 650)
+  expect(app.model.moves).toBe(1)
+  act('undo')
   dispatch('left')
   stage.update(0, 50)
   act('pause')
@@ -378,6 +387,10 @@ test('boot Phaser and route keyboard and visibility events', async () => {
   for (let i = 0; i < 3; i++) root.querySelector<HTMLButtonElement>('[data-action=advance]')!.click()
   const key = (key: string, repeat = false) =>
     window.dispatchEvent(new KeyboardEvent('keydown', { key, repeat }))
+  expect(root.dataset.screen).toBe('tutorial')
+  key('ArrowRight')
+  expect(root.dataset.screen).toBe('play')
+  key('u')
   key('a')
   key('z', true)
   key('q')

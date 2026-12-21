@@ -18,6 +18,7 @@ export type Save = {
   branch?: 'forest' | 'river'
   elapsed?: number
   seen?: (number | string)[]
+  morningStep?: number
   legacyRecords?: { best: Record<number, number>; times: Record<number, number> }
   retiredRecords?: Record<string, { moves: number; time?: number }>
   importedUnlock?: number
@@ -335,6 +336,16 @@ function decode(raw: string | null, levels: Level[]) {
   if (legacyRecords) save.legacyRecords = legacyRecords
   if (version === 1 && completed) save.legacyRecords = { best, times } as Save['legacyRecords']
   if (version !== 1) {
+    const step = envelope.save.morningStep
+    if (
+      version === VERSION &&
+      active?.id === 1 &&
+      typeof step === 'number' &&
+      Number.isInteger(step) &&
+      step > 0 &&
+      step <= 3
+    )
+      save.morningStep = step
     const retired = version === VERSION ? (envelope.save.retiredRecords ?? {}) : {}
     if (!restoreScores(save, keys, current, best, times, retired)) return
     if (Array.isArray(seen)) {

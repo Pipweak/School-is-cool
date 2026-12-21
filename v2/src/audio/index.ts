@@ -188,6 +188,27 @@ export function soundtrack() {
     if (!ctx || model?.settings.mute || document.hidden) return
     if (name.startsWith('trial:')) return trialSound(ctx, fx, noise, name.slice(6), distance)
     const now = ctx.currentTime + 0.005
+    if (name === 'morning') {
+      if (distance === 0) {
+        ring(fx, 79, now, 0.056, 0.32)
+        ring(fx, 86, now + 0.1, 0.039, 0.45)
+      } else if (distance === 1) {
+        for (const [pitch, delay] of [
+          [84, 0],
+          [79, 0.22],
+        ]) {
+          ring(fx, pitch, now + delay, 0.056, 0.87)
+          ring(fx, pitch + 12, now + delay, 0.013, 0.4)
+          ring(fx, pitch + 19, now + delay, 0.006, 0.16)
+        }
+      } else if (distance === 2) {
+        for (let i = 0; i < 4; i++) brush(fx, now + i * 0.075, 0.19, 2900 + i * 350, 0.046)
+      } else {
+        brush(fx, now, 0.45, 3500, 0.04)
+        ring(fx, 79, now + 0.05, 0.008, 0.36)
+      }
+      return
+    }
     if (name === 'sail') {
       const duration = model?.settings.reduced ? 0.09 : 0.6
       brush(fx, now, duration, 820, 0.13)

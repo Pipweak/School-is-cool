@@ -10,7 +10,8 @@ import { car, crossing } from '../art/transit'
 import { fox } from '../art/landmarks'
 import { crate, floe } from '../art/terrain'
 import { BITS, carAt, pickupBit, tidePhase, tideWarnings } from '../core'
-import { ink as p, painter, rim, tile } from '../art/pixels'
+import { ink as p, painter, rim, tile, surface } from '../art/pixels'
+import { goal } from '../art/tiles'
 import { trialScene } from './trialScene'
 import { bollardScene } from '../art/bollards'
 import { webPullMs, webTravel, foxTravel, bollardMs, quickBollardMs } from './trialTiming'
@@ -71,6 +72,9 @@ export function presentation(
   let bollards: ReturnType<typeof bollardScene> | undefined
   let trial: ReturnType<typeof trialScene> | undefined
   let greeting = -Infinity
+  let morning: { step: number; start: number; preview: Move } | undefined
+  let ghost: CanvasRenderingContext2D | undefined
+  let schoolReminder = Infinity
   let trafficMs = 0
   let waitingDir: Dir | undefined
   let signalStamp = 0
@@ -403,7 +407,7 @@ export function presentation(
     ctx.globalAlpha = 0.76 * alpha
     box(level.room ? '#ad7977' : p.deep, x - 8, y + 5, 17, 6, 3)
     ctx.globalAlpha = alpha
-    const wave = clock - greeting - (twin ? 60 : 510)
+    const wave = morning?.step === 0 ? (clock - morning.start) % 3800 : clock - greeting - (twin ? 60 : 510)
     if (!motion && wave >= 0 && wave < 580 && effects())
       draw(ctx, x, y, 'down', 'salute', Math.floor(wave / 73))
     else if (motion && location && path) {
@@ -438,6 +442,81 @@ export function presentation(
       sprite(['.www.', 'ww.ww', '...ww', '..ww.', '.ww..', 'ww...', 'wwwww'], { w: p.snow }, x + 5, y + 3)
     }
     drawHint(start, twin)
+  }
+  function morningEffects() {
+    const { x, y } = rink.school
+    if (!morning) {
+      if (clock >= schoolReminder && effects()) {
+        sparkle(x - 15, y - 12, clock / 210)
+        sparkle(x + 15, y + 6, clock / 210 + 2)
+      }
+      return
+    }
+    const { step, start, preview } = morning
+    const t = clock - start
+    if (step === 1 && effects()) {
+      const lift = Math.round(3 * Math.sin(Math.PI * Math.min(1, t / 480)))
+      if (lift) goal(ctx, x, y - lift)
+      ctx.globalAlpha = 0.6 + 0.3 * Math.sin(t / 170)
+      for (const dx of [-8, 6]) r(p.glow, x + dx, y + 1 - lift, 3, 2)
+      ctx.globalAlpha = 1
+    }
+    if (step < 2 || !preview.accepted) return
+    const end = preview.state
+    const X = px(end.x),
+      Y = px(end.y)
+    if (step === 2) {
+      ctx.globalAlpha = effects() ? 0.55 + 0.15 * Math.sin(t / 210) : 0.5
+      box(p.glow, X - 11, Y - 11, 22, 22, 2)
+      if (effects())
+        for (let i = 0; i < 10; i++) {
+          const f = (t + 1800 - i * 51) % 1800
+          if (f > 700) continue
+          ctx.globalAlpha = Math.min(1, (700 - f) / 280)
+          r(p.snow, X + tile + (i % 2 ? 1 : -1) * (7 + f * 0.014), Y - 10 + f * f * 0.000048 + (i % 3), 2, 2)
+        }
+      ctx.globalAlpha = 1
+      return
+    }
+    // The preview samples the actual path and never commits a move.
+    const age = effects() ? t % 2500 : 1000
+    if (age > 1570) return
+    const f = Math.min(1, Math.max(0, (age - 130) / 840))
+    const point = interpolate(player, preview, (preview.path.length * (1 - Math.cos(Math.PI * f))) / 2)
+    const layer = (ghost ??= surface(40))
+    layer.clearRect(0, 0, 40, 40)
+    mika(
+      layer,
+      20,
+      26,
+      'right',
+      f < 1 ? 'slide' : 'stop',
+      f < 1 ? Math.floor(age / 105) : Math.min(2, Math.floor((age - 970) / 70)),
+    )
+    layer.globalCompositeOperation = 'source-atop'
+    layer.fillStyle = '#22a7ec70'
+    layer.fillRect(0, 0, 40, 40)
+    layer.globalCompositeOperation = 'source-over'
+    if (effects()) {
+      for (let j = 1; j < Math.min(10, (point.x - px(player.x)) / 2); j++) {
+        ctx.globalAlpha = (10 - j) * 0.09
+        r(p.snow, point.x - 2 * j, point.y + 7 + (j % 2), 2)
+      }
+      const u = (age - 970) / 420
+      if (u >= 0 && u < 1)
+        for (let i = 0; i < 10; i++) {
+          ctx.globalAlpha = 1 - u
+          r(
+            i % 3 ? p.snow : p.water,
+            X + (i % 2 ? 1 : -1) * (3 + u * (5 + i)),
+            Y + 7 - Math.sin(u * Math.PI) * ((i % 5) + 2),
+            2,
+          )
+        }
+    }
+    ctx.globalAlpha = 0.43 * Math.min(1, age / 210, (1570 - age) / 440)
+    ctx.drawImage(layer.canvas, Math.round(point.x) - 20, Math.round(point.y) - 26)
+    ctx.globalAlpha = 1
   }
   function paint() {
     ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
@@ -492,6 +571,7 @@ export function presentation(
     if (hero) trial?.draw(player, hero, motion?.move, progress, false)
     // The school pennant and its sparkles stay behind the players.
     if (effects()) drawAir(bits)
+    if (morning || schoolReminder !== Infinity) morningEffects()
     if (motion?.move.unsafeStop) {
       const stop = motion.move.unsafeStop
       tideSign(ctx, px(stop.x), px(stop.y), false)
@@ -531,10 +611,17 @@ export function presentation(
       if (waiting && level?.road !== undefined) dir = waiting
       if (rink?.crossings.length && settings.reduced) paint()
     },
+    firstMorning(step, preview) {
+      morning = { step, start: clock, preview }
+      dir = step === 3 ? 'right' : 'down'
+      paint()
+    },
     greet() {
       if (level.mechanics?.duo) greeting = clock
     },
     show(next, state, options) {
+      morning = undefined
+      schoolReminder = Infinity
       greeting = -Infinity
       if (next.mechanics?.duo) miko ??= mikaAtlas(true, true, true)
       else if (state.twin !== undefined) partner ??= mikaAtlas(true)
@@ -560,6 +647,8 @@ export function presentation(
       paint()
     },
     slide(move, d, onStep, done) {
+      schoolReminder = morning?.step === 3 ? clock + 5000 : Infinity
+      morning = undefined
       greeting = -Infinity
       hint = undefined
       dir = d

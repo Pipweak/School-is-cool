@@ -2,7 +2,7 @@ import type { Action, Dir, Level, Model, Move, SceneView, Screen, Settings, Step
 import { BITS, initial, pickupBit, safeExits, simulateMove, solve } from '../core'
 import { webPullMs, webTravel, foxTravel, bollardMs } from '../game/trialTiming'
 import { classTime, trafficLight } from '../contracts'
-import { atRaft, lessonFor, lessonKey } from './lessons'
+import { atRaft, firstMorning, lessonFor, lessonKey } from './lessons'
 import { curbCommands, fresh, defaults, replayTrip, visitFor, visitMotion, type Save } from './save'
 
 export interface Ports {
@@ -164,10 +164,16 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     history = replay.history
     // Legacy saves need no new interruptions on already completed levels.
     run.seen ??= Object.keys(run.best).map(Number)
-    model.lesson = 0
+    model.lesson = firstMorning(model.level) ? (run.morningStep ?? 0) : 0
     model.lessonsReset = false
     sync(resume)
-    navigate(needsTip() ? 'tutorial' : 'play')
+    const teaching = needsTip()
+    navigate(teaching ? 'tutorial' : 'play')
+    if (teaching && firstMorning(model.level)) morningCue()
+  }
+  function morningCue() {
+    view.firstMorning?.(model.lesson, simulateMove(model.level, model.state, 'right'))
+    sound('morning', model.lesson)
   }
   function won() {
     const {
@@ -474,6 +480,23 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
       return
     }
     if (screen === 'tutorial') {
+      if (firstMorning(model.level)) {
+        if (action === 'back' && model.lesson > 0) model.lesson--
+        else if (action === 'advance' && model.lesson < 3) model.lesson++
+        else if (action === 'right' && model.lesson === 3) {
+          // Only the real slide commits the lesson and the route together.
+          delete run.morningStep
+          run.seen!.push(lessonKey(model.level))
+          navigate('play')
+          direction('right')
+          return
+        } else return
+        run.morningStep = model.lesson
+        save()
+        morningCue()
+        draw()
+        return
+      }
       if (action !== 'advance' && action !== 'back') return
       sound('tap')
       if (action === 'advance' && model.lesson + 1 < lessonFor(model.level, model.state)!.length) {
@@ -504,6 +527,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
       case 'resetLessons':
         if (screen === 'settings') {
           run.seen = []
+          delete run.morningStep
           model.lessonsReset = true
           save()
           draw()
@@ -586,6 +610,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
           delete run.branch
           delete run.elapsed
           delete run.seen
+          delete run.morningStep
           delete run.legacyRecords
           delete run.retiredRecords
           delete run.importedUnlock

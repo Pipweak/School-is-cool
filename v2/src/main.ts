@@ -3,6 +3,7 @@ import { load, tabWriter } from './app/save'
 import { session } from './app/session'
 import { levels } from './levels'
 import { soundtrack } from './audio'
+import { firstMorning } from './app/lessons'
 import type { Command, Dispatch, Model } from './contracts'
 
 const root = document.getElementById('app')!
@@ -67,6 +68,7 @@ async function boot() {
   if (debug) dispatch('continue')
 }
 function bindInput(model: Model) {
+  const guided = () => model.screen === 'tutorial' && firstMorning(model.level) && model.lesson === 3
   const keys: Record<string, Command> = {
     arrowleft: 'left',
     a: 'left',
@@ -93,7 +95,12 @@ function bindInput(model: Model) {
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || e.isComposing) return
     const key = e.key.toLowerCase()
-    const command = key === 'escape' ? 'back' : model.screen === 'play' ? keys[key] : undefined
+    const command =
+      key === 'escape'
+        ? 'back'
+        : model.screen === 'play' || (guided() && keys[key] === 'right')
+          ? keys[key]
+          : undefined
     if (!command) return
     e.preventDefault()
     if (!e.repeat) send(command)
@@ -101,19 +108,27 @@ function bindInput(model: Model) {
   let swipe: PointerEvent | undefined
   let swipeLevel: Model['level']
   ui.host.style.touchAction = 'none'
-  ui.host.addEventListener('pointerdown', (e) => {
-    if (model.screen !== 'play' || !e.isPrimary || e.button !== 0 || model.transferring) {
+  root.addEventListener('pointerdown', (e) => {
+    const target = e.target as Element
+    const receiver = guided() && !target.closest('.lesson') ? overlay : ui.host
+    if (
+      (model.screen !== 'play' && !guided()) ||
+      !receiver.contains(target) ||
+      !e.isPrimary ||
+      e.button !== 0 ||
+      model.transferring
+    ) {
       swipe = undefined
       return
     }
-    ui.host.setPointerCapture(e.pointerId)
+    receiver.setPointerCapture(e.pointerId)
     swipeLevel = model.level
     swipe = e
   })
-  ui.host.addEventListener('lostpointercapture', () => {
+  root.addEventListener('lostpointercapture', () => {
     swipe = undefined
   })
-  ui.host.addEventListener('pointerup', (e) => {
+  root.addEventListener('pointerup', (e) => {
     if (!swipe || swipe.pointerId !== e.pointerId) return
     const x = e.clientX - swipe.clientX,
       y = e.clientY - swipe.clientY

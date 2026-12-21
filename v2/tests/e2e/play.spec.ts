@@ -82,6 +82,12 @@ async function tips(p: Page, count: number) {
     await action(p, 'advance').click()
   }
 }
+async function guidedSlide(p: Page) {
+  await tips(p, 3)
+  await action(p, 'right').click()
+  await idle(p)
+  await expect(p.locator('[data-moves]')).toHaveAttribute('data-moves', '1')
+}
 test('tutorial survives rotation and keeps the clock and movement paused', async ({ page: p }, info) => {
   await p.setViewportSize({ width: 390, height: 844 })
   await action(p, 'start').click()
@@ -99,12 +105,57 @@ test('tutorial survives rotation and keeps the clock and movement paused', async
     if (info.project.use.hasTouch) await action(p, 'advance').tap()
     else await action(p, 'advance').click()
   }
+  await screen(p, 'tutorial')
+  await p.keyboard.press('ArrowUp')
+  await expect(p.locator('[data-moves]')).toHaveAttribute('data-moves', '0')
+  await p.keyboard.press('ArrowRight')
   await screen(p, 'play')
+  await idle(p)
+  await expect(p.locator('[data-moves]')).toHaveAttribute('data-moves', '1')
+})
+test('first morning opens with Mika and resumes only the unfinished tutorial', async ({ page: p }) => {
+  // Observe the first visible game frame, before any in-game direction.
+  const firstFrame = p.evaluate(
+    () =>
+      new Promise<string[]>((resolve) => {
+        function sample() {
+          const board = document.querySelector('.board canvas')
+          if (!board?.getBoundingClientRect().width) return requestAnimationFrame(sample)
+          resolve([
+            document.getElementById('app')!.dataset.screen!,
+            document.querySelector('#lesson-title')?.textContent ?? '',
+          ])
+        }
+        requestAnimationFrame(sample)
+      }),
+  )
+  await action(p, 'start').click()
+  const [opened, title] = await firstFrame
+  expect(opened).toBe('tutorial')
+  expect(title).toContain('Mika')
+  await tips(p, 2)
+  const obstacle = await p.locator('#lesson-title').innerText()
+  await p.reload()
+  await action(p, 'continue').click()
+  await expect(p.locator('#lesson-title')).toHaveText(obstacle)
+  await action(p, 'advance').click()
+  await p.waitForTimeout(2700)
+  await expect(p.locator('[data-moves]')).toHaveAttribute('data-moves', '0')
+  await expect(p.locator('[data-elapsed]')).toHaveText(/^0+:00$/)
+  await action(p, 'right').click()
+  await idle(p)
+  await p.reload()
+  await action(p, 'continue').click()
+  await screen(p, 'play')
+  await expect(p.locator('[data-moves]')).toHaveAttribute('data-moves', '1')
+  await p.keyboard.press('r')
+  await screen(p, 'play')
+  await expect(p.locator('[data-moves]')).toHaveAttribute('data-moves', '0')
 })
 test('pause and victory keep the rink and controls in place', async ({ page: p }, info) => {
   if (info.project.name === 'chromium') await p.setViewportSize({ width: 2560, height: 1271 })
   await action(p, 'start').click()
-  await tips(p, 3)
+  await guidedSlide(p)
   await screen(p, 'play')
   const geometry = () =>
     p.locator('.stats, .board canvas, .controls').evaluateAll((nodes) =>
@@ -122,7 +173,6 @@ test('pause and victory keep the rink and controls in place', async ({ page: p }
   await screen(p, 'pause')
   expect(await geometry()).toEqual(before)
   await action(p, 'back').click()
-  await p.keyboard.press('ArrowRight')
   await p.keyboard.press('ArrowUp')
   await screen(p, 'result')
   await p.waitForTimeout(500)
@@ -169,7 +219,7 @@ test('options tabs stay in place and work from the menu and pause', async ({ pag
   await expect(tab('other')).toHaveAttribute('aria-selected', 'true')
   await p.keyboard.press('Escape')
   await action(p, 'start').click()
-  await tips(p, 3)
+  await guidedSlide(p)
   await p.keyboard.press('Escape')
   await action(p, 'settings').click()
   await expect(tab('game')).toHaveAttribute('aria-selected', 'true')
@@ -196,7 +246,8 @@ test('first six boards, pause, settings, hints and save', async ({ page: p }) =>
   await p.locator('[data-setting=mute]').click()
   await p.keyboard.press('Escape')
   await action(p, 'start').click()
-  await tips(p, 3)
+  await guidedSlide(p)
+  await p.keyboard.press('u')
   await screen(p, 'play')
   await expect(p.locator('canvas')).toBeVisible()
   await p.waitForTimeout(320)
@@ -253,7 +304,7 @@ test('first six boards, pause, settings, hints and save', async ({ page: p }) =>
 
 test('school bell after resume leaves the board playable', async ({ page: p }) => {
   await action(p, 'start').click()
-  await tips(p, 3)
+  await guidedSlide(p)
   await p.keyboard.press('Escape')
   await screen(p, 'pause')
   await p.evaluate(() => {
@@ -267,7 +318,6 @@ test('school bell after resume leaves the board playable', async ({ page: p }) =
   await expect(p.locator('[data-bell]')).toHaveText(/Les cours commencent|Class has started/)
   await screen(p, 'play')
   await shot(p, 'bell')
-  await p.keyboard.press('ArrowRight')
   await p.keyboard.press('ArrowUp')
   await screen(p, 'result')
   await expect(p.locator('.finish-times')).toContainText('00:3')
@@ -303,7 +353,8 @@ async function waitLight(p: Page, phase: 'red' | 'green') {
 
 async function skate(p: Page, level: Level) {
   const lesson = lessonFor(level)
-  if (lesson) await tips(p, lesson.length)
+  if (level.id === 1) await guidedSlide(p)
+  else if (lesson) await tips(p, lesson.length)
   await screen(p, 'play')
   await expect(p.locator('#app')).toHaveAttribute('data-biome', level.biome!)
   await expect(p.locator('#app')).toHaveAttribute('data-room', level.room ?? '')
@@ -311,9 +362,9 @@ async function skate(p: Page, level: Level) {
   if (lesson || (level.room && [65, 98, 134, 150, 166].includes(level.id))) {
     await shot(p, 'stage' + level.id + '-' + (level.room ?? level.biome))
   }
-  let state = initial(level)
+  let state = level.id === 1 ? simulateMove(level, initial(level), 'right').state : initial(level)
   let checkedRed = false
-  for (const dir of solve(level)!) {
+  for (const dir of solve(level, state)!) {
     const move = simulateMove(level, state, dir)
     const key = 'Arrow' + dir[0].toUpperCase() + dir.slice(1)
     if (move.path.some((s) => s.tile === 'L')) {
@@ -562,6 +613,7 @@ test('swipe through two levels, rotate and recover progress', async ({ page: p }
   await p.keyboard.press('Escape')
   await action(p, 'start').click()
   await tips(p, 3)
+  await screen(p, 'tutorial')
   await p.waitForTimeout(250)
   await expect(p.locator('canvas')).toBeVisible()
   await shot(p, 'swipe')

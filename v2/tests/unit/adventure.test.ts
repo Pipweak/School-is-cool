@@ -192,6 +192,55 @@ test.each([65, 98, 140, 150, 159, 174, 176])(
   },
 )
 
+test('first morning teaches on entry, resumes unread steps and counts only the guided slide', () => {
+  const data = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => data.set(k, v),
+  })
+  try {
+    const game = play(1, debugSave(levels, new URLSearchParams('debug=1')))
+    expect(game.model.screen).toBe('tutorial')
+    expect(game.model.lesson).toBe(0)
+    expect(lessonFor(game.model.level)?.map((s) => s.target)).toEqual(['S', 'G', '#', 'S'])
+    for (let i = 0; i < 3; i++) {
+      game.dispatch('right')
+      expect(game.model.moves).toBe(0)
+      game.dispatch('advance')
+    }
+    expect(game.ports.sound).toHaveBeenCalledWith('morning', 3)
+    game.dispatch('back')
+    expect(game.model.lesson).toBe(2)
+    expect(write(game.run, levels)).toBe(true)
+    const resumed = play(1, load(levels).save)
+    expect(resumed.model.lesson).toBe(2)
+    resumed.dispatch('advance')
+    resumed.dispatch('advance')
+    resumed.dispatch('up')
+    resumed.clock(15000)
+    expect(resumed.model).toMatchObject({ screen: 'tutorial', lesson: 3, moves: 0, elapsed: 0 })
+    expect(resumed.run.route).toEqual([])
+    expect(resumed.run.seen).toEqual([])
+    resumed.dispatch('right')
+    expect(resumed.model).toMatchObject({ screen: 'play', moves: 1, state: { x: 2, y: 4 } })
+    expect(resumed.run.route).toEqual(['right'])
+    expect(resumed.run.seen).toEqual([1])
+    expect(resumed.run.morningStep).toBeUndefined()
+    resumed.dispatch('undo')
+    expect(resumed.model).toMatchObject({ screen: 'play', moves: 0, state: { x: 0, y: 4 } })
+    resumed.dispatch('restart')
+    expect(resumed.model.screen).toBe('play')
+    resumed.dispatch('pause')
+    resumed.dispatch('settings')
+    resumed.dispatch('resetLessons')
+    resumed.dispatch('back')
+    resumed.dispatch('restart')
+    expect(resumed.model).toMatchObject({ screen: 'tutorial', lesson: 0 })
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
 test.each([
   [46, 'G', 'So'],
   [114, 'c', 'K'],
@@ -241,7 +290,9 @@ test.each([
   while (board.biome !== biome) board = board.next!
   const steps = lessonFor(board)!
   expect(steps[0].target).toBe('S')
-  expect(steps[0].title[1].toLowerCase()).toContain(biome)
+  // The first morning names Mika in the title and the village in the story.
+  const introduction = id === 1 ? steps[0].text : steps[0].title
+  expect(introduction[1].toLowerCase()).toContain(biome)
   expect(steps[1].target).toBe(target)
 })
 
