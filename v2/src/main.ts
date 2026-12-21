@@ -110,7 +110,9 @@ function bindInput(model: Model) {
   ui.host.style.touchAction = 'none'
   root.addEventListener('pointerdown', (e) => {
     const target = e.target as Element
-    const receiver = guided() && !target.closest('.lesson') ? overlay : ui.host
+    // The standard bubble can cover the middle of the rink on phones.
+    // Keep OK clickable, but accept a guided swipe across the text too.
+    const receiver = guided() && !target.closest('button') ? overlay : ui.host
     if (
       (model.screen !== 'play' && !guided()) ||
       !receiver.contains(target) ||

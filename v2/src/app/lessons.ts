@@ -31,8 +31,8 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
         'G',
         'Vite, la cloche va sonner !',
         'Hurry, the bell’s about to ring!',
-        'Mika a promis à Mamie d’arriver à l’heure ce matin. Tu veux bien l’aider à rejoindre son école ?',
-        'Mika promised Grandma she’d be on time this morning. Will you help her get to school?',
+        'Mika a promis à Mamie d’être à l’heure. Tu l’aides à rejoindre l’école ?',
+        'Mika promised Grandma she’d be on time. Will you help her get to school?',
       ),
       tip(
         '#',

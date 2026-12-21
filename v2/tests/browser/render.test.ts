@@ -325,7 +325,9 @@ test('animate every board on a real canvas and render the matching menus', async
   }
   stage.update(0, 620)
   expect(app.model.moves).toBe(0)
-  act('right')
+  act('advance')
+  expect(app.model.moves).toBe(0)
+  dispatch('right')
   stage.update(0, 650)
   expect(app.model.moves).toBe(1)
   act('undo')

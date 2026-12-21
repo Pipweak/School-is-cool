@@ -480,32 +480,27 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
       return
     }
     if (screen === 'tutorial') {
-      if (firstMorning(model.level)) {
-        if (action === 'back' && model.lesson > 0) model.lesson--
-        else if (action === 'advance' && model.lesson < 3) model.lesson++
-        else if (action === 'right' && model.lesson === 3) {
-          // Only the real slide commits the lesson and the route together.
-          delete run.morningStep
-          run.seen!.push(lessonKey(model.level))
-          navigate('play')
-          direction('right')
-          return
-        } else return
-        run.morningStep = model.lesson
-        save()
-        morningCue()
-        draw()
-        return
-      }
-      if (action !== 'advance' && action !== 'back') return
-      sound('tap')
+      const morning = firstMorning(model.level)
+      const slide = morning && model.lesson === 3 && action === 'right'
+      if (action !== 'advance' && action !== 'back' && !slide) return
+      if (!morning) sound('tap')
       if (action === 'advance' && model.lesson + 1 < lessonFor(model.level, model.state)!.length) {
         model.lesson++
+        if (morning) {
+          run.morningStep = model.lesson
+          save()
+          morningCue()
+        }
         draw()
       } else {
+        if (morning) {
+          delete run.morningStep
+          if (!slide) view.show(model.level, model.state, run.settings)
+        }
         run.seen!.push(lessonKey(model.level, model.state))
-        save()
+        if (!slide) save()
         navigate('play')
+        if (slide) direction('right')
         if (model.level.mechanics?.duo) {
           view.greet?.()
           sound('trial:hi')

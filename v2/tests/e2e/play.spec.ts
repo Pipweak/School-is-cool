@@ -83,8 +83,10 @@ async function tips(p: Page, count: number) {
   }
 }
 async function guidedSlide(p: Page) {
-  await tips(p, 3)
-  await action(p, 'right').click()
+  await tips(p, 4)
+  await screen(p, 'play')
+  await expect(p.locator('[data-moves]')).toHaveAttribute('data-moves', '0')
+  await p.keyboard.press('ArrowRight')
   await idle(p)
   await expect(p.locator('[data-moves]')).toHaveAttribute('data-moves', '1')
 }
@@ -133,6 +135,10 @@ test('first morning opens with Mika and resumes only the unfinished tutorial', a
   const [opened, title] = await firstFrame
   expect(opened).toBe('tutorial')
   expect(title).toContain('Mika')
+  await expect(p.locator('.stats')).toBeVisible()
+  await expect(p.locator('.controls')).toBeVisible()
+  await expect(p.locator('.lesson button')).toHaveText('OK')
+  const board = await p.locator('.board canvas').boundingBox()
   await tips(p, 2)
   const obstacle = await p.locator('#lesson-title').innerText()
   await p.reload()
@@ -142,7 +148,10 @@ test('first morning opens with Mika and resumes only the unfinished tutorial', a
   await p.waitForTimeout(2700)
   await expect(p.locator('[data-moves]')).toHaveAttribute('data-moves', '0')
   await expect(p.locator('[data-elapsed]')).toHaveText(/^0+:00$/)
-  await action(p, 'right').click()
+  await action(p, 'advance').click()
+  await screen(p, 'play')
+  expect(await p.locator('.board canvas').boundingBox()).toEqual(board)
+  await p.keyboard.press('ArrowRight')
   await idle(p)
   await p.reload()
   await action(p, 'continue').click()
