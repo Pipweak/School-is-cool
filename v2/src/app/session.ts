@@ -243,8 +243,8 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     changeBoard(ready, irisFrom)
   }
   function step(s: Step, move: Move) {
-    if (s.tile === 'd' && model.level.bollards) sound('trial:bollards', bollardMs(move))
-    else if ('abpr|dq'.includes(s.tile)) sound('switch')
+    if (s.tile === 'd') sound('trial:bollards', bollardMs(move))
+    else if ('abpr|q'.includes(s.tile)) sound('switch')
     if (s.teleport) sound('tunnel')
     if ('^v<>h'.includes(s.tile) || ('/%'.includes(s.tile) && !model.level.mechanics?.log)) sound('wind')
   }

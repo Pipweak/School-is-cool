@@ -990,24 +990,35 @@ test('old records stay with their boards and the unlocked frontier is preserved'
   }
 })
 
-test('the six bollard boards share a single introduction on day 157', () => {
-  const pilots = levels.flatMap((day) => [...stages(day)]).filter((level) => level.bollards)
-  expect(pilots.map((l) => l.id)).toEqual([157, 159, 163, 165, 168, 175])
-  expect(pilots.every((l) => l.road !== undefined && l.biome === 'city')).toBe(true)
-  expect(lessonFor(pilots[0])?.[0]).toMatchObject({
+test('all fourteen diversion boards use bollards and introduce them only on day 157', () => {
+  const boards = levels.flatMap((day) => [...stages(day)])
+  const streets = boards.filter((b) => b.mechanics?.bollards)
+  expect(streets).toEqual(boards.filter((b) => b.rows.join('').includes('d')))
+  expect(streets).toHaveLength(14)
+  expect(streets.every((b) => b.road !== undefined && b.biome === 'city')).toBe(true)
+  expect(lessonFor(streets[0])?.[0]).toMatchObject({
     target: 'd',
     title: ['Les bornes escamotables', 'Retractable bollards'],
   })
-  for (const other of pilots.slice(1)) expect(lessonFor(other)).toBeUndefined()
+  for (const other of streets.slice(1))
+    expect(lessonFor(other)?.some((step) => step.target === 'd')).not.toBe(true)
 })
 
 test.each([
   { id: 157, prefix: 3, approach: [] as Dir[], speed: 136 },
+  { id: 158, prefix: 13, approach: [] as Dir[], speed: 460 },
   { id: 159, prefix: 10, approach: [] as Dir[], speed: 460 },
+  { id: 160, prefix: 6, approach: [] as Dir[], speed: 460 },
   { id: 163, prefix: 5, approach: ['up'] as Dir[], speed: 460 },
+  { id: 164, prefix: 5, approach: [] as Dir[], speed: 460 },
   { id: 165, prefix: 11, approach: [] as Dir[], speed: 460 },
+  { id: 166, prefix: 5, approach: [] as Dir[], speed: 460 },
+  { id: 167, prefix: 2, approach: [] as Dir[], speed: 460 },
   { id: 168, prefix: 6, approach: [] as Dir[], speed: 460 },
+  { id: 173, prefix: 5, approach: [] as Dir[], speed: 460 },
   { id: 175, prefix: 4, approach: [] as Dir[], speed: 460 },
+  { id: 177, prefix: 9, approach: [] as Dir[], speed: 460 },
+  { id: 180, prefix: 8, approach: [] as Dir[], speed: 460 },
 ])('bollards on day $id flip once and undo restores the previous lane', ({ id, prefix, approach, speed }) => {
   const save = debugSave(levels, new URLSearchParams({ debug: String(id), start: 'bollards' }))
   const { model, dispatch, ports } = play(id, save)
@@ -1054,4 +1065,19 @@ test('day 175 shortcut resumes at the second switch, with the bag stored and the
   expect(replayTrip(levels[174], save.route)?.state).toEqual(model.state)
   dispatch('undo')
   expect(model.state).toEqual(before)
+})
+
+test('the second day 167 switch resumes after the library and undo retains the visit', () => {
+  const save = debugSave(levels, new URLSearchParams('debug=167&start=bollards&activation=2'))
+  const { model, dispatch, ports } = play(167, save)
+  const before = model.state
+  expect(model.level.biome).toBe('city')
+  expect(before.bits).toBe(BITS.diverted | pickupBit('k'))
+  expect(solve(model.level, before)).toEqual(['right', 'down'])
+  dispatch('right')
+  expect(model.state.bits).toBe(pickupBit('k'))
+  expect(ports.sound).toHaveBeenCalledWith('trial:bollards', 460)
+  dispatch('undo')
+  expect(model.state).toEqual(before)
+  expect(replayTrip(levels[166], save.route)?.state).toEqual(before)
 })

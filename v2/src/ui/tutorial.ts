@@ -37,9 +37,7 @@ export function showTutorial(overlay: HTMLElement, host: HTMLElement, model: Mod
   const col = rows[row].indexOf(step.target)
   // In the first street, frame both lanes but keep the pointer on the button.
   const lanes =
-    step.target === 'd' && model.level.bollards
-      ? [...rows[row]].flatMap((symbol, i) => ('HJ'.includes(symbol) ? [i] : []))
-      : []
+    step.target === 'd' ? [...rows[row]].flatMap((symbol, i) => ('HJ'.includes(symbol) ? [i] : [])) : []
   const leftCells = col - Math.min(col, ...lanes)
   const rightCells = Math.max(col, ...lanes) - col
   if (lanes.length) spot.classList.add('river-spot')

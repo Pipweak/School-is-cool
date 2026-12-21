@@ -1,5 +1,5 @@
 import { fresh, replayTrip, visitFor, type Save } from '../src/app/save'
-import { approach, references } from './preview'
+import { approaches, references } from './preview'
 import type { Level, Mechanic } from '../src/contracts'
 import { initial, simulateMove, solve } from '../src/core'
 import { stages } from '../src/levels'
@@ -21,34 +21,22 @@ export function debugSave(levels: Level[], params: URLSearchParams): Save {
   save.started = true
   save.importedUnlock = levels.length
   const start = params.get('start')
-  // Replay the optimal approach. Day 163 starts one slide earlier to show
-  // the open lane, and day 175 also offers a shortcut after the locker.
-  if (start === 'bollards') {
-    const target = [...stages(first)].find((level) => level.bollards)
-    if (target) {
-      const resume = debugSave(levels, new URLSearchParams({ debug: String(first.id), board: target.key! }))
-      const route = solve(target)!
-      let remaining = target.id === 175 && params.get('activation') === '2' ? 2 : 1
-      let state = initial(target)
-      for (const dir of route) {
-        const move = simulateMove(target, state, dir)
-        if (target.id === 163 && move.path.some((s) => s.tile === 'J')) break
-        if (move.path.some((s) => s.tile === 'd') && --remaining === 0) break
-        resume.route.push(dir)
-        state = move.state
-      }
-      resume.roadMs = 0
-      return resume
-    }
-  }
   const preview = start === 'entry' || start === 'exit'
   let visit = Number(params.get('visit') ?? 1)
-  if (start === 'trial') {
-    const piece = (params.get('piece') as Mechanic | null) ?? references[first.id]
+  if (start === 'trial' || start === 'bollards') {
+    const piece =
+      start === 'bollards' ? 'bollards' : ((params.get('piece') as Mechanic | null) ?? references[first.id])
     const target = [...stages(first)].find((level) => piece && level.mechanics?.[piece] === true)
     if (target) {
       const resume = debugSave(levels, new URLSearchParams({ debug: String(first.id), board: target.key! }))
-      resume.route.push(...approach(target, piece).prefix)
+      const options = approaches(target, piece)
+      const selected = options[Number(params.get('activation')) - 1] ?? options[0]
+      resume.route.push(...selected.prefix)
+      if (piece === 'bollards') {
+        // The original 163 link shows the open lane one move before the switch.
+        if (start === 'bollards' && first.id === 163) resume.route.pop()
+        resume.roadMs = 0
+      }
       return resume
     }
   }

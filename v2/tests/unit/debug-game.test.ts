@@ -5,33 +5,37 @@ import { levels, stages } from '../../src/levels'
 import { floeDestination, initial, simulateMove, solve } from '../../src/core'
 import { debugSave } from '../../tools/debug-game'
 
-import { approach, interacts, references } from '../../tools/preview'
+import { approaches, interacts, references } from '../../tools/preview'
 
 const all = levels.flatMap((level) => [...stages(level)])
 
 it('opens each preview immediately before the requested interaction', () => {
   const boards = all.filter((level) => level.mechanics && Object.keys(level.mechanics).length)
-  expect(boards).toHaveLength(244)
+  expect(boards).toHaveLength(258)
   expect(new Set(boards.map((b) => b.id)).size).toBe(140)
   const counts: Record<string, number> = {}
   for (const level of boards)
     for (const piece of Object.keys(level.mechanics!) as Mechanic[]) {
-      counts[piece] = (counts[piece] ?? 0) + 1
-      const save = debugSave(levels, new URLSearchParams({ debug: String(level.id), start: 'trial', piece }))
-      const trip = replayTrip(levels[level.id - 1], save.route, save.branch)!
-      expect(trip.level).toBe(level)
-      const { dir, follow } = approach(level, piece)
-      const move = simulateMove(level, trip.state, dir)
-      expect(interacts(piece, trip.state, move)).toBe(true)
-      if (piece === 'ice') {
-        const cell = initial(level).ice!
-        expect(follow).toBeDefined()
-        expect(floeDestination(level, cell)).not.toBe(cell)
-        expect(simulateMove(level, move.state, follow!).state.ice).toBe(floeDestination(level, cell))
+      for (const [i, { dir, follow }] of approaches(level, piece).entries()) {
+        counts[piece] = (counts[piece] ?? 0) + 1
+        const save = debugSave(
+          levels,
+          new URLSearchParams({ debug: String(level.id), start: 'trial', piece, activation: String(i + 1) }),
+        )
+        const trip = replayTrip(levels[level.id - 1], save.route, save.branch)!
+        expect(trip.level).toBe(level)
+        const move = simulateMove(level, trip.state, dir)
+        expect(interacts(piece, trip.state, move)).toBe(true)
+        if (piece === 'ice') {
+          const cell = initial(level).ice!
+          expect(follow).toBeDefined()
+          expect(floeDestination(level, cell)).not.toBe(cell)
+          expect(simulateMove(level, move.state, follow!).state.ice).toBe(floeDestination(level, cell))
+        }
+        if (follow) expect(simulateMove(level, move.state, follow).accepted).toBe(true)
       }
-      if (follow) expect(simulateMove(level, move.state, follow).accepted).toBe(true)
     }
-  expect(counts).toEqual({ snowman: 91, lift: 39, log: 90, web: 32, ice: 55, fox: 23, duo: 7 })
+  expect(counts).toEqual({ bollards: 17, snowman: 91, lift: 39, log: 90, web: 32, ice: 55, fox: 23, duo: 7 })
 })
 
 it('never wraps a floe at the board edges or moves it onto a tree', () => {

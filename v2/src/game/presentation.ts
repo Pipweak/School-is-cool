@@ -552,7 +552,7 @@ export function presentation(
       player = state
       warnings = tideWarnings(level, state)
       settings = options
-      bollards = level.bollards ? bollardScene(ctx, level) : undefined
+      bollards = level.mechanics?.bollards ? bollardScene(ctx, level) : undefined
       trial = level.mechanics ? trialScene(ctx, level, state, effects()) : undefined
       trial?.update(clock)
       dir = level.road !== undefined && waitingDir ? waitingDir : 'down'

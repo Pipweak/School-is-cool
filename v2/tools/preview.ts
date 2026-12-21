@@ -51,18 +51,26 @@ export function interacts(piece: Mechanic, before: State, move: Move) {
       return move.path.some((p) => '/%'.includes(p.tile))
     case 'fox':
       return move.state.fox !== before.fox
+    case 'bollards':
+      return !!((move.state.bits ^ before.bits) & BITS.diverted)
     case 'duo':
       return !!move.twinPath
   }
 }
 
-export function approach(level: Level, piece: Mechanic) {
+type Preview = { prefix: Dir[]; dir: Dir; follow?: Dir; shortExit?: boolean; slide: number }
+
+export function approaches(level: Level, piece: Mechanic) {
+  const previews: Preview[] = []
   const prefix: Dir[] = []
   let state = initial(level)
   const route = detours[level.id + '-' + piece] ?? solve(level) ?? []
-  for (const dir of route) {
+  for (const [index, dir] of route.entries()) {
     const move = simulateMove(level, state, dir)
-    if (interacts(piece, state, move)) {
+    if (piece === 'bollards') {
+      // Keep every switch on the route, including the return from the library.
+      if (interacts(piece, state, move)) previews.push({ prefix: prefix.slice(), dir, slide: index + 1 })
+    } else if (interacts(piece, state, move)) {
       const next = move.state
       const dirs = ['up', 'right', 'down', 'left'] as const
       const follow = dirs.find((d) => {
@@ -75,12 +83,13 @@ export function approach(level: Level, piece: Mechanic) {
       const shortExit = piece === 'web' && !follow
       const exit =
         shortExit || piece === 'fox' ? dirs.find((d) => simulateMove(level, next, d).accepted) : follow
-      return { prefix, dir, follow: exit, shortExit }
+      return [{ prefix, dir, follow: exit, shortExit, slide: index + 1 }]
     }
     prefix.push(dir)
     const room = visitFor(level, state, move.state)
     if (room) prefix.push(...(solve(room) ?? []))
     state = move.state
   }
+  if (previews.length) return previews
   throw Error('No approach for ' + piece + ' on ' + level.key)
 }

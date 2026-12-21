@@ -1,5 +1,5 @@
 import { trafficLight as crossingPhase, type Level } from '../contracts'
-import { BITS, greenLight, pickupBit, switchBit } from '../core'
+import { greenLight, pickupBit, switchBit } from '../core'
 import { ink as p, painter, tile } from './pixels'
 
 type Context = CanvasRenderingContext2D
@@ -405,46 +405,4 @@ export function crossing(ctx: Context, x: number, y: number, elapsed: number, re
   const remaining = go ? 1 - t / 4000 : 1 - (t - 4000) / 2000
   r(p.night, x - 9, y + 7, 18, 4)
   r(go ? p.jade : p.redLight, x - 8, y + 8, Math.ceil(remaining * 16), 2)
-}
-
-export function detour(ctx: Context, x: number, y: number, symbol: string, bits: number) {
-  const { r, box, sprite } = painter(ctx)
-  const diverted = !!(bits & BITS.diverted)
-  if (symbol === 'd') {
-    box(p.night, x - 11, y - 11, 22, 22, 5)
-    box(p.saffron, x - 10, y - 10, 20, 20, 4)
-    box(p.sun, x - 9, y - 9, 18, 17, 4)
-    ctx.save()
-    ctx.translate(x, y)
-    if (diverted) ctx.scale(-1, 1)
-    sprite(
-      [
-        '.........n.....',
-        '.........nn....',
-        '...nnnnnnnnn...',
-        '..nnnnnnnnnnn..',
-        '..nn.....nnn...',
-        '..nn.....nn....',
-        '..nn.....n.....',
-        '..nn...........',
-        '..nn...........',
-        '..nn...........',
-      ],
-      paints,
-      -7,
-      -6,
-    )
-    ctx.restore()
-    for (const dx of [-9, 6]) r(p.sienna, x + dx, y + 6, 3, 2)
-    r(diverted ? p.grape : p.pine, x - 3, y + 5, 6, 2)
-    return
-  }
-  const closed = symbol === (diverted ? 'J' : 'H')
-  road(ctx, x, y)
-  if (closed) sprite(hatchback, paints, x - 10, y - 9)
-  const shade = symbol === 'J' ? p.grape : p.pine
-  box(p.night, x - 9, y + 4, 18, 7)
-  r(shade, x - 8, y + 5, 16, 5)
-  for (const dx of symbol === 'J' ? [-3, 1] : [-1]) r(p.snow, x + dx, y + 5, 2, 5)
-  if (!closed) sprite(['......ww', '.....ww.', 'ww..ww..', '.wwww...', '..ww....'], paints, x - 4, y - 4)
 }

@@ -51,7 +51,30 @@ Les flèches donnent le sens des traversées successives du parcours optimal. Le
 | [180](http://127.0.0.1:4173/?debug=180&board=road-180) | En S | 4 | [↑ Haut](http://127.0.0.1:4173/?debug=180&board=road-180&start=red) | 1 | ↑ ↓ | 18 / 80 | 80 | Rejoindre la classe après le cartable, la déviation et le retour par le haut. |
 
 <a id="bornes"></a>
-## Bornes escamotables — Étape 4
+## Bornes escamotables — Étape 5
+
+La variante C équipe les 14 déviations. Les huit dernières grilles conservent leur tracé et leur minimum. Le solveur confirme une solution optimale unique par grille et aucune impasse parmi les 1 072 positions accessibles.
+
+Dans ce tableau, le numéro ouvre la Ville et chaque [essai](http://127.0.0.1:4173/p2.html?piece=bollards) place Mika juste avant le bouton. Joue la flèche indiquée. Le numéro du coup compte uniquement les glissades en Ville, hors visites et arrêts au rouge. Le compteur à l’écran inclut toute la journée. Au 167, le deuxième essai reprend après la bibliothèque.
+
+| Niveau | Lot | Minimum en ville | Essais directs |
+| --- | --- | --- | --- |
+| [158](http://127.0.0.1:4173/?debug=158&board=road-158) | Étape 5 | 17 | [Coup 14 ←](http://127.0.0.1:4173/?debug=158&start=trial&piece=bollards) |
+| [160](http://127.0.0.1:4173/?debug=160&board=road-160) | Étape 5 | 16 | [Coup 7 →](http://127.0.0.1:4173/?debug=160&start=trial&piece=bollards) |
+| [164](http://127.0.0.1:4173/?debug=164&board=road-164) | Étape 5 | 16 | [Coup 6 ↑](http://127.0.0.1:4173/?debug=164&start=trial&piece=bollards) |
+| [166](http://127.0.0.1:4173/?debug=166&board=road-166) | Étape 5 | 16 | [Coup 6 ↓](http://127.0.0.1:4173/?debug=166&start=trial&piece=bollards) |
+| [167](http://127.0.0.1:4173/?debug=167&board=road-167) | Étape 5 | 16 | [Coup 3 ↓](http://127.0.0.1:4173/?debug=167&start=trial&piece=bollards) · [Coup 15 →](http://127.0.0.1:4173/?debug=167&start=trial&piece=bollards&activation=2) |
+| [173](http://127.0.0.1:4173/?debug=173&board=road-173) | Étape 5 | 17 | [Coup 6 ↓](http://127.0.0.1:4173/?debug=173&start=trial&piece=bollards) |
+| [177](http://127.0.0.1:4173/?debug=177&board=road-177) | Étape 5 | 18 | [Coup 10 →](http://127.0.0.1:4173/?debug=177&start=trial&piece=bollards) |
+| [180](http://127.0.0.1:4173/?debug=180&board=road-180) | Étape 5 | 18 | [Coup 9 ↑](http://127.0.0.1:4173/?debug=180&start=trial&piece=bollards) |
+| [157](http://127.0.0.1:4173/?debug=157&board=road-157) | Pilote | 15 | [Coup 4 →](http://127.0.0.1:4173/?debug=157&start=trial&piece=bollards) |
+| [159](http://127.0.0.1:4173/?debug=159&board=road-159) | Pilote | 16 | [Coup 11 ↓](http://127.0.0.1:4173/?debug=159&start=trial&piece=bollards) · [Coup 13 →](http://127.0.0.1:4173/?debug=159&start=trial&piece=bollards&activation=2) |
+| [163](http://127.0.0.1:4173/?debug=163&board=road-163) | Pilote | 16 | [Coup 7 →](http://127.0.0.1:4173/?debug=163&start=trial&piece=bollards) |
+| [165](http://127.0.0.1:4173/?debug=165&board=road-165) | Étape 4 | 17 | [Coup 12 ←](http://127.0.0.1:4173/?debug=165&start=trial&piece=bollards) |
+| [168](http://127.0.0.1:4173/?debug=168&board=road-168) | Étape 4 | 16 | [Coup 7 →](http://127.0.0.1:4173/?debug=168&start=trial&piece=bollards) |
+| [175](http://127.0.0.1:4173/?debug=175&board=road-175) | Étape 4 | 17 | [Coup 5 →](http://127.0.0.1:4173/?debug=175&start=trial&piece=bollards) · [Coup 15 ↑](http://127.0.0.1:4173/?debug=175&start=trial&piece=bollards&activation=2) |
+
+### Parcours révisés à l’étape 4
 
 Les numéros du tableau précédent ouvrent le début de la Ville. Les raccourcis suivants rejouent les glissades précédentes et placent Mika devant le bouton. Les feux restent actifs. Les coups sont comptés depuis l’entrée dans la Ville, sans arrêt au rouge.
 

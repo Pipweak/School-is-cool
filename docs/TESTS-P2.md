@@ -2,7 +2,7 @@
 
 [Filtrer le tableau par niveau, mécanique ou courant](http://127.0.0.1:4173/p2.html)
 
-Les 140 niveaux regroupent 244 grilles et 337 essais. Une même grille peut combiner plusieurs mécaniques. Le serveur local doit tourner sur le port 4173.
+Les sept mécaniques ci-dessous regroupent 244 grilles et 337 essais. Les [14 grilles à bornes](ROUTES-B.md#bornes) ajoutent [17 essais](http://127.0.0.1:4173/p2.html?piece=bollards) au tableau interactif, soit 354 essais sur 258 grilles et 140 niveaux. Le serveur local doit tourner sur le port 4173.
 
 Clique sur le numéro pour jouer le niveau depuis le début. Clique sur les flèches pour arriver juste avant une interaction. Valide le tutoriel si nécessaire, puis appuie sur les touches indiquées, dans l’ordre. Les essais utilisent une partie séparée de la sauvegarde normale.
 

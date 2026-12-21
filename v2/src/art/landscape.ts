@@ -4,7 +4,7 @@ import type { Biome, Level } from '../contracts'
 import { chapterOf } from '../levels/chapters'
 import { dice, ink as p, painter, rim, surface, tile } from './pixels'
 import { blocker, goal, mechanism, snow, wind } from './tiles'
-import { bus, lock, oneWay, orderBadge, transit, tunnel, water, detour } from './transit'
+import { bus, lock, oneWay, orderBadge, transit, tunnel, water } from './transit'
 import {
   interior,
   insideGoal,
@@ -328,8 +328,7 @@ export function board(level: Level) {
         (level.mechanics?.snowman && symbol === '!') ||
         (level.mechanics?.lift && '=D'.includes(symbol)) ||
         (level.mechanics?.log && '/%'.includes(symbol)) ||
-        (level.mechanics?.web && symbol === 'w') ||
-        (level.bollards && 'dHJ'.includes(symbol))
+        (level.mechanics?.web && symbol === 'w')
       )
         return
       const gate = level.sluice
@@ -378,7 +377,7 @@ export function board(level: Level) {
         mechanics.push({ x, y, symbol })
       } else if (symbol === 'E') sideDoor(ctx, x, y)
       if ('/%hwK'.includes(symbol)) terrain(ctx, x, y, symbol, 0)
-      if ('aAbBpPrRckmtu!=D|FzqQVdHJ'.includes(symbol)) mechanics.push({ x, y, symbol })
+      if ('aAbBpPrRckmtu!=D|FzqQV'.includes(symbol)) mechanics.push({ x, y, symbol })
     }),
   )
   const street = streetLayout(level)
@@ -404,7 +403,6 @@ export function board(level: Level) {
           else insideGoal(dynamic, x, y, level.room)
         } else if ('aAbB'.includes(symbol)) mechanism(dynamic, x, y, symbol, bits)
         else if ('!=D|'.includes(symbol)) terrain(dynamic, x, y, symbol, bits)
-        else if ('dHJ'.includes(symbol)) detour(dynamic, x, y, symbol, bits)
         else if ('qQV'.includes(symbol)) basin(dynamic, x, y, symbol, bits)
         else if (symbol === 'z') tide(dynamic, x, y, bits)
         else if (symbol === 'F') raft(dynamic, x, y, (dock === point) !== !!(bits & BITS.raft))

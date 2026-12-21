@@ -20,7 +20,7 @@ La numérotation suit le rapport initial. Les marées et les écluses ont été 
 
 ## P2 — Mécaniques à enrichir ou simplifier
 
-Les sept prototypes validés en jeu sont généralisés à 244 grilles sur 140 niveaux. Le [tableau interactif](http://127.0.0.1:4173/p2.html) et le [tableau des niveaux](TESTS-P2.md) donnent les 337 liens d’essai. Les touches indiquées déclenchent l’action après les éventuels tutoriels.
+Les huit mécaniques couvrent 258 grilles sur 140 niveaux. Le [tableau interactif](http://127.0.0.1:4173/p2.html) rassemble les 337 essais des [sept premières mécaniques](TESTS-P2.md) et les 17 essais des [bornes](ROUTES-B.md#bornes). Les touches indiquées déclenchent l’action après les éventuels tutoriels.
 
 | Niveau | Piste | État |
 | --- | --- | --- |
@@ -33,7 +33,8 @@ Les sept prototypes validés en jeu sont généralisés à 244 grilles sur 140 n
 | [118](http://127.0.0.1:4173/?debug=118&start=trial) | Le renard suit le trajet précédent de Mika avec des empreintes et des pas feutrés. | 23 grilles · ← puis ↓ |
 | 146 | Le levier existant en forêt débloque la roue. Le transfert se commande sur la roue. | Traité avec les écluses. Pas de nouveau levier prévu. |
 | [157](http://127.0.0.1:4173/?debug=157&start=bollards), [159](http://127.0.0.1:4173/?debug=159&start=bollards), [163](http://127.0.0.1:4173/?debug=163&start=bollards) | Bornes escamotables, variante C. Le bouton jaune inverse les passages. | Trois pilotes validés en jeu. |
-| [165](http://127.0.0.1:4173/?debug=165&start=bollards), [168](http://127.0.0.1:4173/?debug=168&start=bollards), [175](http://127.0.0.1:4173/?debug=175&start=bollards) | Bornes indispensables sur les trois [parcours révisés](ROUTES-B.md#bornes). | Étape 4 à tester. Les huit autres déviations gardent leur présentation précédente. |
+| [165](http://127.0.0.1:4173/?debug=165&start=bollards), [168](http://127.0.0.1:4173/?debug=168&start=bollards), [175](http://127.0.0.1:4173/?debug=175&start=bollards) | Bornes indispensables sur les trois [parcours révisés](ROUTES-B.md#bornes). | Étape 4 validée en jeu. |
+| 158, 160, 164, 166, 167, 173, 177 et 180 | Même bouton, bornes animées et son sur les huit autres déviations. | Étape 5 généralisée. [Tester les 14 niveaux](http://127.0.0.1:4173/p2.html?piece=bollards). |
 | 162 | Étudier la suppression du choix de bus au profit d’un trajet cohérent. | En pause sur décision de Vincent |
 | [169](http://127.0.0.1:4173/?debug=169&start=trial) | Miko, ami de Mika. Salut, deux notes sans voix et tutoriel bilingue. Les deux enfants rejoignent l'école. | 7 grilles · après OK puis ↑ |
 
@@ -87,4 +88,4 @@ La route traverse la sixième ligne de la [grille Ville](http://127.0.0.1:4173/?
 - **Circulation** — Deux secondes de rouge, trois secondes de vert et une seconde d’orange encore franchissable. Une traversée engagée retarde le départ des voitures. Le chronomètre de la journée continue.
 - **Contrôles** — Une seule solution optimale en 14 glissades, 35 positions accessibles sans impasse en incluant les arrêts au rouge, 42 glissades sur la journée. Les essais locaux en mode debug ne modifient pas la sauvegarde normale.
 
-Les [33 grilles de circulation](ROUTES-B.md) reprennent ces règles. Le chantier des déviations jaunes reste distinct.
+Les [33 grilles de circulation](ROUTES-B.md) reprennent ces règles. Les 14 déviations jaunes utilisent les [bornes escamotables](ROUTES-B.md#bornes).

@@ -7,9 +7,8 @@ export function trafficLight(elapsedMs: number) {
   return phase < 3000 ? 'green' : phase < 4000 ? 'flash' : 'red'
 }
 // . ice # rock S spawn G goal * snow ^>v< wind a,b switches A,B gates. Bits set = open.
-export type Mechanic = 'snowman' | 'lift' | 'log' | 'web' | 'ice' | 'fox' | 'duo'
+export type Mechanic = 'snowman' | 'lift' | 'log' | 'web' | 'ice' | 'fox' | 'duo' | 'bollards'
 export interface Level {
-  bollards?: boolean
   drift?: Dir
   mechanics?: Partial<Record<Mechanic, boolean>>
   // Legacy horizontal row, or ordered paths of cell indices (ends and bends).

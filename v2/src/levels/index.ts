@@ -78,6 +78,7 @@ const symbols: Record<Mechanic, RegExp> = {
   ice: /I/,
   fox: /f/,
   duo: /T/,
+  bollards: /d/,
 }
 function pieces(rows: readonly string[]) {
   const layout = rows.join('')
@@ -114,7 +115,6 @@ export const levels: Level[] = plan.map((trip, i) => {
       title: id === 169 && mechanics?.duo ? ['Sur le chemin de l’école', 'The way to school'] : title,
       biome,
       mechanics,
-      bollards: biome === 'city' && [157, 159, 163, 165, 168, 175].includes(id),
       drift: mechanics?.ice ? current(id) : undefined,
       stage: j + 1,
       next,

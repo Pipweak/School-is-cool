@@ -1,6 +1,6 @@
 import type { Mechanic } from '../src/contracts'
 import { levels, stages } from '../src/levels'
-import { approach } from './preview'
+import { approaches } from './preview'
 
 const names = {
   snowman: 'Bonhomme',
@@ -10,6 +10,7 @@ const names = {
   ice: 'Banquise',
   fox: 'Renard',
   duo: 'Miko',
+  bollards: 'Bornes',
 }
 const directions = { left: 'gauche', right: 'droite', up: 'haut', down: 'bas' }
 const arrow = { left: '←', right: '→', up: '↑', down: '↓' }
@@ -46,27 +47,33 @@ const rows = levels.flatMap((day) => {
       cell.textContent = '·'
       return { cell, piece }
     }
-    const { dir, follow, shortExit } = approach(board, piece)
-    const keys = follow ? [dir, follow] : [dir]
-    const link = document.createElement('a')
-    link.href = `./?debug=${day.id}&start=trial&piece=${piece}`
-    link.target = '_blank'
-    link.rel = 'noopener'
-    const note =
-      piece === 'ice'
-        ? 'Dérive · ' + directions[board.drift!]
-        : shortExit
-          ? 'Sortie · 1 case'
-          : 'Étape ' + board.stage
-    link.title = [
-      names[piece],
-      'Niveau ' + day.id,
-      'Étape ' + board.stage,
-      keys.map((d) => directions[d]).join(' puis '),
-    ].join(' · ')
-    link.setAttribute('aria-label', link.title)
-    link.innerHTML = `<b>${keys.map((d) => arrow[d]).join(' ')}</b><small>${note}</small>`
-    cell.append(link)
+    const options = approaches(board, piece)
+    for (const [i, { dir, follow, shortExit, slide }] of options.entries()) {
+      const keys = follow ? [dir, follow] : [dir]
+      const link = document.createElement('a')
+      link.href = `./?debug=${day.id}&start=trial&piece=${piece}`
+      if (i) link.href += '&activation=' + (i + 1)
+      link.target = '_blank'
+      link.rel = 'noopener'
+      const note =
+        piece === 'bollards'
+          ? 'Coup ' + slide
+          : piece === 'ice'
+            ? 'Dérive · ' + directions[board.drift!]
+            : shortExit
+              ? 'Sortie · 1 case'
+              : 'Étape ' + board.stage
+      link.title = [
+        names[piece],
+        'Niveau ' + day.id,
+        'Étape ' + board.stage,
+        'Coup ' + slide,
+        keys.map((d) => directions[d]).join(' puis '),
+      ].join(' · ')
+      link.setAttribute('aria-label', link.title)
+      link.innerHTML = `<b>${keys.map((d) => arrow[d]).join(' ')}</b><small>${note}</small>`
+      cell.append(link)
+    }
     return { cell, piece, board }
   })
   return [{ row, id: String(day.id), cells }]
@@ -78,7 +85,7 @@ function update() {
   if (drift.value) filter.value = 'ice'
   pieces.forEach((p, i) => (table.tHead!.rows[0].cells[i + 1].hidden = !!selected && p !== selected))
   for (const { row, id, cells } of rows) {
-    const matches = new Set<string>()
+    let matches = 0
     for (const { cell, piece, board } of cells) {
       cell.hidden = !!selected && piece !== selected
       if (
@@ -88,11 +95,11 @@ function update() {
         (drift.value && board.drift !== drift.value)
       )
         continue
-      matches.add(piece)
+      matches += cell.childElementCount
     }
-    row.hidden = !matches.size
-    if (matches.size) days++
-    links += matches.size
+    row.hidden = !matches
+    if (matches) days++
+    links += matches
   }
   document.querySelector('output')!.textContent =
     days + (days === 1 ? ' niveau' : ' niveaux') + ' · ' + links + (links === 1 ? ' essai' : ' essais')
