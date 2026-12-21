@@ -20,6 +20,10 @@ La numérotation suit le rapport initial. Les marées et les écluses ont été 
 
 ## P2 — Mécaniques à enrichir ou simplifier
 
+**Clôturée et validée par Vincent.** Les huit derniers niveaux à bornes ont été testés et acceptés. La clé et le portail (114) ainsi que le choix du bus (162) restent en pause, hors P3. Le levier du 146 a été traité en P1.
+
+Au commit `5f3a697`, les 395 grilles ont passé la validation et les 851 tests ont réussi. Les 14 grilles à bornes ont chacune une solution optimale unique et aucune impasse sur 1 072 positions accessibles. Les 17 activations et leur annulation ont été vérifiées dans Chromium.
+
 Les huit mécaniques couvrent 258 grilles sur 140 niveaux. Le [tableau interactif](http://127.0.0.1:4173/p2.html) rassemble les 337 essais des [sept premières mécaniques](TESTS-P2.md) et les 17 essais des [bornes](ROUTES-B.md#bornes). Les touches indiquées déclenchent l’action après les éventuels tutoriels.
 
 | Niveau | Piste | État |
@@ -34,11 +38,13 @@ Les huit mécaniques couvrent 258 grilles sur 140 niveaux. Le [tableau interacti
 | 146 | Le levier existant en forêt débloque la roue. Le transfert se commande sur la roue. | Traité avec les écluses. Pas de nouveau levier prévu. |
 | [157](http://127.0.0.1:4173/?debug=157&start=bollards), [159](http://127.0.0.1:4173/?debug=159&start=bollards), [163](http://127.0.0.1:4173/?debug=163&start=bollards) | Bornes escamotables, variante C. Le bouton jaune inverse les passages. | Trois pilotes validés en jeu. |
 | [165](http://127.0.0.1:4173/?debug=165&start=bollards), [168](http://127.0.0.1:4173/?debug=168&start=bollards), [175](http://127.0.0.1:4173/?debug=175&start=bollards) | Bornes indispensables sur les trois [parcours révisés](ROUTES-B.md#bornes). | Étape 4 validée en jeu. |
-| 158, 160, 164, 166, 167, 173, 177 et 180 | Même bouton, bornes animées et son sur les huit autres déviations. | Étape 5 généralisée. [Tester les 14 niveaux](http://127.0.0.1:4173/p2.html?piece=bollards). |
+| 158, 160, 164, 166, 167, 173, 177 et 180 | Même bouton, bornes animées et son sur les huit autres déviations. | Étape 5 validée en jeu. [Rejouer les 14 niveaux](http://127.0.0.1:4173/p2.html?piece=bollards). |
 | 162 | Étudier la suppression du choix de bus au profit d’un trajet cohérent. | En pause sur décision de Vincent |
 | [169](http://127.0.0.1:4173/?debug=169&start=trial) | Miko, ami de Mika. Salut, deux notes sans voix et tutoriel bilingue. Les deux enfants rejoignent l'école. | 7 grilles · après OK puis ↑ |
 
 ## P3 — Tutoriels et narration
+
+**À valider avant intégration.** Le [tableau P3](P3-TUTORIELS-B.md) détaille les constats, les priorités proposées, la complexité et les liens d’essai.
 
 Prévoir les textes français et anglais, lisibles sur mobile et sur ordinateur. Vérifier l’apparition réelle des bulles, leur cible, leur ordre, la reprise de partie et la possibilité de retrouver l’étape dans l’Atlas.
 
