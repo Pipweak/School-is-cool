@@ -77,6 +77,22 @@ const colors = {
 // A lavender hat and mint mittens keep the two skaters legible in motion.
 const partnerColors = { ...colors, g: p.violet, t: p.iris, l: p.grape, w: p.snow }
 const mikoColors = { ...partnerColors, g: p.jade, t: p.mint, l: p.pine }
+export function portrait(ctx: CanvasRenderingContext2D, x: number, y: number, miko = false, blink = false) {
+  const { r, box, sprite } = painter(ctx)
+  box(p.night, x - 7, y + 6, 14, 5, 2)
+  r(miko ? p.gold : p.brick, x - 6, y + 7, 12, 3)
+  r(miko ? p.glow : p.coral, x - 5, y + 8, 9)
+  sprite(face, colors, x - 8, y + 1)
+  sprite(cap, miko ? mikoColors : colors, x - 9, y - 10)
+  r(p.brick, x - 6, y - 2, 3, 3)
+  r(p.snow, x - 6, y - 1, 3)
+  r(p.snow, x - 5, y - 2, 1, 3)
+  if (blink)
+    for (const off of [-4, 2]) {
+      r(p.skin, x + off, y + 4, 2, 2)
+      r(p.night, x + off, y + 5, 2)
+    }
+}
 const poses = ['idle', 'blink', 'lean', 'slide', 'wobble', 'stop', 'bump', 'hint', 'win', 'salute'] as const
 type Pose = (typeof poses)[number]
 const frames: Record<Pose, number> = {

@@ -2,6 +2,7 @@ import type { Level, Biome, Room, Pos } from '../contracts'
 import { lessons as classic } from './classicLessons'
 
 export type Lesson = {
+  introducesBiome?: boolean
   target: string
   title: [string, string]
   text: [string, string]
@@ -11,6 +12,11 @@ const tip = (target: string, fr: string, en: string, textFr: string, textEn: str
   target,
   title: [fr, en],
   text: [textFr, textEn],
+})
+
+const welcome = (fr: string, en: string, textFr: string, textEn: string): Lesson => ({
+  ...tip('S', fr, en, textFr, textEn),
+  introducesBiome: true,
 })
 
 // Each lesson waits until the relevant board is visible. Multiple stops never
@@ -128,8 +134,7 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
       ),
     ],
     forest: [
-      tip(
-        'S',
+      welcome(
         'Bienvenue en forêt !',
         'Welcome to the forest!',
         'Les sapins cachent l’école ! Mika doit encore traverser la forêt. Les deux étapes comptent pour son record.',
@@ -212,8 +217,7 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
   },
   86: {
     river: [
-      tip(
-        'S',
+      welcome(
         'Bienvenue à la rivière !',
         'Welcome to the river!',
         'Le bus a déposé Mika sur la rive. Son école est de l’autre côté de l’eau. Comment traverser ?',
@@ -327,8 +331,7 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
   },
   126: {
     city: [
-      tip(
-        'S',
+      welcome(
         'Bienvenue en ville !',
         'Welcome to the city!',
         'Enfin les lumières de la ville ! Entre les immeubles, Mika doit suivre les panneaux pour rejoindre l’école.',

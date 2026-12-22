@@ -1,0 +1,370 @@
+/* Only the board owns the available grid area in landscape.
+   The route follows the actual Phaser canvas, including its integer zoom. */
+.with-itinerary .rink-space {
+  display: block;
+  position: relative;
+  grid-row: 2;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+.itinerary {
+  --unit: min(12dvh, 112px, 10vw);
+  position: absolute;
+  top: 50%;
+  left: calc(50% + var(--ice-half, 0px) + 8px - var(--unit) * 0.054);
+  transform: translateY(-50%);
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  gap: calc(var(--unit) / 14);
+  pointer-events: none;
+}
+.itinerary li {
+  position: relative;
+  width: var(--unit);
+  height: var(--unit);
+}
+.itinerary img,
+.errands img {
+  display: block;
+  image-rendering: pixelated;
+  width: 100%;
+  height: 100%;
+}
+.itinerary .future > img {
+  filter: grayscale(1) contrast(0.76) brightness(1.02);
+  opacity: 0.94;
+}
+.itinerary .blink {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.effects .itinerary .blink {
+  animation: route-blink 3.35s steps(1, end) infinite;
+}
+@keyframes route-blink {
+  96% {
+    opacity: 1;
+  }
+}
+.itinerary li:not(:last-child)::after {
+  --dot: #cae1ff;
+  --dx: 0px;
+  --dy: calc(var(--unit) * 0.105);
+  content: '';
+  position: absolute;
+  top: 96%;
+  left: 47.5%;
+  width: 5%;
+  height: 5%;
+  background: var(--dot);
+  box-shadow:
+    0 0 0 1px #172446,
+    var(--dx) var(--dy) var(--dot),
+    var(--dx) var(--dy) 0 1px #172446;
+}
+.itinerary .past:not(:last-child)::after {
+  --dot: #ffdc62;
+}
+.route-spark {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  left: calc(50% - 1px);
+  top: calc(50% - 1px);
+  width: 3px;
+  height: 3px;
+  background: currentColor;
+  box-shadow:
+    2px 0,
+    -2px 0,
+    0 2px,
+    0 -2px;
+}
+.route-check {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  right: 5%;
+  top: 4%;
+  width: 27%;
+  height: 27%;
+  border: 2px solid #172446;
+  box-shadow:
+    inset 0 -2px #166277,
+    0 1px #172446;
+  border-radius: 32%;
+  background: #219975;
+  color: #fffefa;
+}
+.route-check .glyph {
+  width: 75%;
+  height: 75%;
+}
+.itinerary .rider {
+  position: absolute;
+  z-index: 1;
+  inset: 27%;
+  border: 2px solid #172446;
+  background: #ffdc62;
+  border-radius: 32%;
+}
+.effects .itinerary .here::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 9%;
+  right: 10%;
+  width: 11%;
+  height: 11%;
+  background: #fff4a0;
+  clip-path: polygon(
+    40% 0,
+    60% 0,
+    60% 40%,
+    100% 40%,
+    100% 60%,
+    60% 60%,
+    60% 100%,
+    40% 100%,
+    40% 60%,
+    0 60%,
+    0 40%,
+    40% 40%
+  );
+  animation: route-star 2.1s steps(5) infinite;
+}
+@keyframes route-star {
+  0%,
+  55%,
+  100% {
+    transform: scale(0.4);
+  }
+  25% {
+    transform: scale(1.3);
+  }
+}
+.errands {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-weight: 900;
+}
+.stats > .errands {
+  flex-basis: 100%;
+}
+.errand,
+.errands > img {
+  display: block;
+  position: relative;
+  width: 32px;
+  height: 32px;
+}
+.errands .right,
+.errands .left {
+  width: 10px;
+}
+.errand.later {
+  filter: grayscale(0.86);
+  opacity: 0.72;
+}
+.errand .route-check {
+  width: 14px;
+  height: 14px;
+  top: auto;
+  bottom: 0;
+  right: -3px;
+  border-width: 1px;
+}
+.friends .errand {
+  width: 24px;
+  height: 24px;
+}
+/* Visits and both children can share the same stop. */
+.friends:has(.errand:nth-child(3)) {
+  gap: 2px;
+}
+.route-notice {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  color: #253052;
+  background: #fffdf1;
+  border: 2px solid #253052;
+  box-shadow: 0 3px #253052;
+  border-radius: 8px;
+  pointer-events: none;
+  width: max-content;
+  max-width: 96%;
+  font-size: 14px;
+  animation: route-dismiss 1.65s forwards;
+}
+.route-notice .exit {
+  color: #235d96;
+}
+.route-notice .glyph {
+  display: inline-block;
+  vertical-align: middle;
+}
+@keyframes route-dismiss {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.with-itinerary .controls {
+  position: relative;
+}
+.with-itinerary .overlay {
+  z-index: 2;
+}
+/* Keep controls under the board on short desktop monitors too. */
+@media (min-aspect-ratio: 3/2) and (min-height: 601px) and (max-height: 850px) {
+  .school.with-itinerary .rink {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .with-itinerary .stats,
+  .with-itinerary .controls {
+    grid-column: 1;
+    width: min(100%, max(495px, 75dvh));
+  }
+  .with-itinerary .stats {
+    text-align: left;
+    padding: 7px 16px;
+    gap: 4px 12px;
+  }
+  .with-itinerary .location {
+    flex: 1;
+  }
+  .with-itinerary .counts {
+    width: auto;
+  }
+  .with-itinerary .controls {
+    grid-row: 3;
+  }
+  .with-itinerary .tools {
+    display: flex;
+  }
+}
+@media (orientation: portrait) {
+  .school.with-itinerary .rink {
+    grid-template-rows: auto minmax(0, min(100vw - 12px, 60dvh)) auto auto;
+    align-content: center;
+  }
+  .with-itinerary .rink-space {
+    display: contents;
+  }
+  .with-itinerary .controls {
+    grid-row: 4;
+  }
+  .itinerary {
+    --unit: min(18vw, 8.3dvh, 74px);
+    grid-row: 3;
+    position: relative;
+    top: auto;
+    left: auto;
+    transform: none;
+    flex-direction: row;
+  }
+  .itinerary li:not(:last-child)::after {
+    left: 96%;
+    top: 47.5%;
+    --dx: calc(var(--unit) * 0.105);
+    --dy: 0px;
+  }
+  .with-itinerary .class-clock:has(.errands) {
+    font-size: clamp(11px, 3.5vw, 16px);
+  }
+  .errand,
+  .errands > img {
+    width: clamp(23px, 6.5vw, 29px);
+    height: clamp(23px, 6.5vw, 29px);
+  }
+  .friends .errand {
+    width: clamp(18px, 5vw, 22px);
+    height: clamp(18px, 5vw, 22px);
+  }
+  .errands {
+    gap: clamp(2px, 1vw, 5px);
+  }
+  .errand .route-check {
+    width: 12px;
+    height: 12px;
+  }
+}
+@media (orientation: portrait) and (max-height: 700px) {
+  .school.with-itinerary .rink {
+    gap: 4px;
+    padding-block: max(5px, env(safe-area-inset-top)) max(7px, env(safe-area-inset-bottom));
+  }
+  .with-itinerary .stats {
+    padding: 4px 7px 7px;
+    gap: 4px;
+    font-size: 14px;
+  }
+}
+@media (orientation: portrait) and (max-width: 430px) {
+  .with-itinerary .class-clock:has(.friends .errand:nth-child(3)) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: 2px;
+  }
+  .friends:has(.errand:nth-child(3)) {
+    grid-area: 2/1/3/3;
+  }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .school.in-game.with-itinerary .rink {
+    --unit: min(16dvh, 9vw);
+    grid-template-columns: minmax(0, 100dvh) clamp(196px, 30vw, 345px);
+    column-gap: calc(var(--unit) + 12px);
+  }
+  .with-itinerary .rink-space {
+    grid-area: 1/1/3/2;
+  }
+  .itinerary {
+    --unit: inherit;
+  }
+  .with-itinerary .class-clock {
+    font-size: 11px;
+  }
+  .with-itinerary .class-clock:has(.errands) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: 3px;
+  }
+  .errands {
+    grid-area: 2/1/3/3;
+  }
+  .errand,
+  .errands > img {
+    width: 22px;
+    height: 22px;
+  }
+  .errand .route-check {
+    width: 11px;
+    height: 11px;
+  }
+  .with-itinerary .stats {
+    padding: 4px 6px 7px;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .with-itinerary .tools {
+    gap: 4px;
+  }
+}

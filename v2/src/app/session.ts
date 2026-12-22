@@ -1,7 +1,7 @@
 import type { Action, Dir, Level, Model, Move, SceneView, Screen, Settings, Step, State } from '../contracts'
-import { BITS, initial, pickupBit, safeExits, simulateMove, solve } from '../core'
+import { BITS, initial, pickupBit, safeExits, simulateMove, solve, tidePhase } from '../core'
 import { webPullMs, webTravel, foxTravel, bollardMs } from '../game/trialTiming'
-import { classTime, trafficLight } from '../contracts'
+import { classTime, hasMedallions, trafficLight } from '../contracts'
 import { atRaft, firstMorning, lessonFor, lessonKey } from './lessons'
 import { curbCommands, fresh, defaults, replayTrip, visitFor, visitMotion, type Save } from './save'
 
@@ -158,6 +158,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     const replay = replayTrip(model.journey, run.route, run.branch)!
     checkpoint = replay.checkpoint
     model.level = replay.level
+    model.outside = replay.outside
     model.roadMs = model.level.road === undefined ? undefined : ((resume ? run.roadMs : undefined) ?? 4000)
     run.roadMs = model.roadMs
     model.state = replay.state
@@ -169,6 +170,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     sync(resume)
     const teaching = needsTip()
     navigate(teaching ? 'tutorial' : 'play')
+    if (hasMedallions(model.journey)) sound('routeStart')
     if (teaching && firstMorning(model.level)) morningCue()
   }
   function morningCue() {
@@ -229,16 +231,18 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     model.legMoves = 0
     model.lesson = 0
     model.level = next.level
+    model.outside = next.outside
     model.roadMs = run.roadMs = model.level.road === undefined ? undefined : 4000
     model.state = next.state
     model.transferring = model.busy = true
     save()
-    sound(visiting ? 'pickup' : 'bus')
+    sound(visiting ? 'pickup' : hasMedallions(model.journey) ? 'routeTravel' : 'bus')
     draw()
     const token = ++revision
     const ready = () => {
       if (token !== revision) return
       model.transferring = model.busy = false
+      if (!visiting && hasMedallions(model.journey)) sound('routeArrival')
       since = ports.now()
       if (needsTip()) {
         if (model.screen === 'pause') stack[stack.length - 1] = 'tutorial'
@@ -377,6 +381,18 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
           onRoad = false
         }
         model.busy = false
+        if (hasMedallions(model.journey) && move.accepted) {
+          if (model.level.tidalBank && tidePhase(before.bits) % 3 === 2) sound('routeWater')
+          if (
+            (model.level.room && (before.bits ^ move.state.bits) & BITS.visit) ||
+            (mechanics?.duo &&
+              !move.state.won &&
+              ((before.twin! >= 0 && move.state.twin! < 0) ||
+                (model.level.rows[before.y][before.x] !== 'G' &&
+                  model.level.rows[move.state.y][move.state.x] === 'G')))
+          )
+            sound('routeCheck')
+        }
         if (boundary) {
           if (model.level.alternate) {
             tick()
@@ -612,6 +628,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
           model.lessonsReset = false
           model.level = levels[0]
           model.journey = model.level
+          model.outside = undefined
           model.state = initial(levels[0])
           model.unlocked = 1
           history = []

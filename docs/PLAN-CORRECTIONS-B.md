@@ -50,7 +50,7 @@ Prévoir les textes français et anglais, lisibles sur mobile et sur ordinateur.
 
 | Niveaux | Travail prévu |
 | --- | --- |
-| 1 | Quatre bulles sur Mika, l’école, l’obstacle et le déplacement avec fantôme de destination. |
+| 1 | P3.1 validée. Quatre bulles natives sur Mika, l’école, l’obstacle et le déplacement avec fantôme de destination. |
 | 6, 11, 17, 36 | Harmoniser les titres et les termes. Présenter la grille avant le bouton au 11. Au 17, entourer ensemble un bouton et la grille du même symbole. |
 | 46 | Distinguer la raison du trajet en bus, l’arrivée en forêt et l’introduction des tunnels. |
 | 65 | Répartir le tutoriel entre la façade et l’intérieur de la boulangerie. |
@@ -68,8 +68,12 @@ Repères pour les tutoriels signalés comme absents ou difficiles à retrouver
 
 ## P4 — Interface et animations
 
-- Refaire l’arbre de progression en pixel art. Placer la tête de Mika sur l’étape active et marquer les étapes terminées sur les tuiles de biome et d’école.
-- Proposer une présentation verticale sur ordinateur et horizontale sur mobile. Cibler cet arbre dans les tutoriels des niveaux 102 et 154.
+**P4.1 clôturée et validée par Vincent.** La variante A couvre les 110 trajets à plusieurs étapes et les 6 trajets à une étape avec visite, soit 331 grilles. Les 64 parcours simples restent inchangés. Les médaillons sont à droite en paysage et sous la grille en portrait. Les objectifs figurent dans le compteur, sans bandeau. Les visites restent rattachées à leur étape, sauf la classe qui active l’école. Les médaillons suivent le trajet sans permettre de sauter une étape.
+
+Les accueils de la forêt (46), de la rivière (86) et de la ville (126) ciblent le médaillon actif. Le ciblage de la progression au 102 et au 154 relève de la P3.2. Les 395 grilles ont été validées par le solveur. Les essais de la P4.1 couvrent 39 parcours de test et 216 contrôles de mise en page sur ordinateur et mobile émulé.
+
+Travaux P4 encore ouverts
+
 - Montrer le bus de profil, son attente, son départ et son arrivée. Ajouter les bruitages correspondants.
 - Revoir la représentation de la sortie secondaire au 174.
 - Harmoniser les sprites et les messages système.

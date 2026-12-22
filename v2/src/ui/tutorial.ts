@@ -20,6 +20,11 @@ export function showTutorial(overlay: HTMLElement, host: HTMLElement, model: Mod
       </footer>
     </section>`
   const canvas = host.querySelector('canvas')
+  // Only biome greetings point at the route. The following tips still target the board.
+  const stop =
+    step.target === 'S' && step.introducesBiome
+      ? host.parentElement?.querySelector<HTMLElement>('.itinerary [aria-current]')
+      : null
   const bubble = overlay.querySelector<HTMLElement>('.lesson')!
   const spot = overlay.querySelector<HTMLElement>('.spot')!
   const channel = step.target === 'F' && model.level.ferry
@@ -62,10 +67,16 @@ export function showTutorial(overlay: HTMLElement, host: HTMLElement, model: Mod
     const scale = box.width / (2 * rim + tile * rows.length)
     const hero = step.target === 'S'
     const half = (span * tile * scale) / 2
-    const x = box.left - area.left + (rim + (col + 0.5) * tile) * scale + half
-    const y =
-      box.top - area.top + (rim + (row + (bank?.height ?? 1) / 2) * tile - (hero || channel ? 5 : 0)) * scale
-    const radius = (road ? 29 : channel ? 19 : hero ? 17 : 13) * scale + 4
+    const badge = stop?.getBoundingClientRect()
+    const x = badge
+      ? badge.left - area.left + badge.width / 2
+      : box.left - area.left + (rim + (col + 0.5) * tile) * scale + half
+    const y = badge
+      ? badge.top - area.top + badge.height / 2
+      : box.top -
+        area.top +
+        (rim + (row + (bank?.height ?? 1) / 2) * tile - (hero || channel ? 5 : 0)) * scale
+    const radius = badge ? stop!.offsetWidth / 2 + 2 : (road ? 29 : channel ? 19 : hero ? 17 : 13) * scale + 4
     const vertical = radius + (((bank?.height ?? 1) - 1) * tile * scale) / 2
     Object.assign(spot.style, {
       left: x - radius - half - leftCells * scale * tile + 'px',
@@ -76,7 +87,7 @@ export function showTutorial(overlay: HTMLElement, host: HTMLElement, model: Mod
     const style = getComputedStyle(overlay)
     const beside = x + radius + half + 14
     const space = area.width - beside - parseFloat(style.paddingRight)
-    const side = !!bank && area.height < 540 && space >= 230
+    const side = !!(bank || badge) && area.height < 540 && space >= 230
     bubble.classList.toggle('bank-side', side)
     bubble.style.width = side ? Math.min(340, space) + 'px' : ''
     if (side) {
@@ -99,11 +110,13 @@ export function showTutorial(overlay: HTMLElement, host: HTMLElement, model: Mod
     bubble.classList.toggle('under', under)
     bubble.style.setProperty('--arrow', clamp(x - left, 20, bubble.offsetWidth - 24) + 'px')
     bubble.style.left = left + 'px'
-    bubble.style.maxHeight = Math.max(above, below) - 16 + 'px'
+    const clearance = badge && area.height < 340 ? 11 : 16
+    bubble.style.maxHeight = Math.max(above, below) - clearance + 'px'
     bubble.style.top = (under ? y + vertical + 14 : y - vertical - bubble.offsetHeight - 14) + 'px'
   }
   const observer = new ResizeObserver(layout)
   observer.observe(canvas)
+  if (stop) observer.observe(stop)
   observer.observe(overlay)
   observer.observe(bubble)
   layout()

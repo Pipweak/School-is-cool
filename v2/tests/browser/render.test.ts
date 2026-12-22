@@ -18,7 +18,7 @@ test('mission text follows the active room, the open exit and the water level', 
   const el = document.createElement('div')
   function label(level: (typeof levels)[number], bits = initial(level).bits) {
     const state = { ...initial(level), bits }
-    el.innerHTML = objectives({ level, state, journey: levels[level.id - 1], settings, transferring: false })
+    el.innerHTML = objectives({ level, state, settings })
     return el.querySelector('.goal-name')?.textContent
   }
   const home = levels[29].interiors!.c
@@ -335,12 +335,26 @@ test('animate every board on a real canvas and render the matching menus', async
   stage.update(0, 50)
   act('pause')
   act('back')
+  const visited = new Set<string>()
   for (const level of levels) {
     expect(app.model.level.id).toBe(level.id)
     stage.update(0, 4050)
     for (let n = 0; n < 130 && app.model.screen !== 'result'; n++) {
       if (app.model.screen === 'route') act('toForest')
       for (let i = 0; i < 10 && app.model.screen === 'tutorial'; i++) act('advance')
+      const board = app.model.level
+      if (!visited.has(board.key!)) {
+        visited.add(board.key!)
+        const current = root.querySelector('.itinerary [aria-current]')
+        if (level.next || level.interiors) {
+          expect(current?.getAttribute('data-place'), board.key).toBe(
+            board.room === 'school' ? 'school' : board.biome,
+          )
+          expect(root.querySelector('.hintbox')).toBeNull()
+          if (board.room) expect(root.querySelector(`[data-task="${board.room}"]`), board.key).toBeTruthy()
+          if (board.mechanics?.duo) expect(root.querySelector('.friends')?.textContent).toContain('0/2')
+        } else expect(current, board.key).toBeNull()
+      }
       // Rendering frames alone doesn't advance the session's traffic clock.
       const road = app.model.roadMs
       if (road !== undefined && road % 6000 >= 4000) {
@@ -361,10 +375,14 @@ test('animate every board on a real canvas and render the matching menus', async
       expect(app.model.busy).toBe(false)
     }
     expect(app.model.screen).toBe('result')
+    if (level.next || level.interiors)
+      expect(root.querySelector('.itinerary [data-place=school] .route-check')).toBeTruthy()
     expect(root.querySelector('.medal')?.getAttribute('aria-label')).toContain('3/3')
     act('next')
     if (level.id === 29) dispatch({ settings: { reduced: true } })
   }
+  // The other branch at 162 is covered by the river reload test.
+  expect(visited.size).toBe(394)
   expect(root.textContent).toContain('540 / 540')
   expect(paint.mock.calls.length).toBeGreaterThan(1000)
   expect(context.getImageData(40, 40, 1, 1).data[3]).toBe(255)

@@ -1,6 +1,7 @@
 export type Dir = 'up' | 'right' | 'down' | 'left'
 export type Pos = { x: number; y: number }
 export type Biome = 'village' | 'forest' | 'river' | 'city'
+export const hasMedallions = (journey: Level) => !!(journey.next || journey.interiors)
 export type Room = 'home' | 'bakery' | 'cafe' | 'grandma' | 'library' | 'school'
 export function trafficLight(elapsedMs: number) {
   const phase = elapsedMs % 6000
@@ -100,6 +101,7 @@ export type Screen =
   | 'recovery'
 export interface Model {
   journey: Level
+  outside?: { level: Level; state: State }
   transferring: boolean
   legMoves: number
   lesson: number

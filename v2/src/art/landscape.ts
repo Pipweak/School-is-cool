@@ -75,7 +75,7 @@ const sapling = [
   '.....nrbhn.....',
   '.....nnnnn.....',
 ]
-function pine(ctx: CanvasRenderingContext2D, x: number, y: number, small = false) {
+export function pine(ctx: CanvasRenderingContext2D, x: number, y: number, small = false) {
   const { box, sprite } = painter(ctx)
   box(p.frost, x - 5, y - 2, 13, 4, 2)
   const rows = small ? sapling : spruce
@@ -97,7 +97,7 @@ function pine(ctx: CanvasRenderingContext2D, x: number, y: number, small = false
   )
 }
 
-function house(ctx: CanvasRenderingContext2D, x: number, y: number, style: number) {
+export function house(ctx: CanvasRenderingContext2D, x: number, y: number, style: number) {
   const { r, box } = painter(ctx)
   const roof = [p.brick, p.pine, p.grape][style]
   box(p.frost, x - 13, y - 2, 28, 4)

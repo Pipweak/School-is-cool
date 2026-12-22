@@ -55,6 +55,10 @@ const chords = [
   [43, 50, 59],
 ]
 const accents: Record<string, number[]> = {
+  routeStart: [76, 81, 83],
+  routeTravel: [72, 79],
+  routeArrival: [79, 84],
+  routeCheck: [76, 83],
   tap: [76, 84],
   back: [76, 69],
   hint: [79, 83, 86],
@@ -188,6 +192,20 @@ export function soundtrack() {
     if (!ctx || model?.settings.mute || document.hidden) return
     if (name.startsWith('trial:')) return trialSound(ctx, fx, noise, name.slice(6), distance)
     const now = ctx.currentTime + 0.005
+    if (name === 'routeWater') {
+      brush(fx, now, 0.81, 1600, 0.09)
+      brush(fx, now + 0.16, 0.66, 1800, 0.055)
+      for (const [i, note] of [69, 74, 79].entries()) ring(fx, note, now + 0.06 + i * 0.115, 0.022, 0.11)
+      return
+    }
+    if (name.startsWith('route')) {
+      if (name === 'routeTravel') brush(fx, now, 0.6, 3600, 0.065)
+      accents[name]?.forEach((note, i) => {
+        ring(fx, note, now + i * 0.09, 0.075, 0.42)
+        ring(fx, note + 12, now + i * 0.09, 0.016, 0.17)
+      })
+      return
+    }
     if (name === 'morning') {
       if (distance === 0) {
         ring(fx, 79, now, 0.056, 0.32)

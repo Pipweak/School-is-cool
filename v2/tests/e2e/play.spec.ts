@@ -394,8 +394,7 @@ async function skate(p: Page, level: Level) {
     if (atRaft(level, move.state)) await tips(p, 1)
     if (move.stop === 'pickup') {
       await expect(p.locator('#app')).toHaveAttribute('data-room', level.room!)
-      // Completed bus legs also have collected badges, nested in the waypoint rail.
-      const collectedGoal = p.locator('.mission > .token.collected')
+      const collectedGoal = p.locator(`.errands [data-task="${level.room}"] .route-check`)
       await expect(collectedGoal).toHaveCount(1)
       if (level.id === 65 || level.id === 174) {
         await reloadStop(p)
@@ -420,7 +419,11 @@ async function finishTrip(p: Page, level: Level) {
   const route: Level[] = []
   for (let leg: Level | undefined = level; leg; leg = leg.next) route.push(leg)
   for (const leg of route) {
-    if (route.length > 1) await expect(p.locator('.mission')).toContainText(leg.stage + '/' + route.length)
+    if (level.next || level.interiors) {
+      await expect(p.locator('.itinerary > li')).toHaveCount(route.length + 1)
+      await expect(p.locator('.itinerary [aria-current]')).toHaveAttribute('data-place', leg.biome!)
+      await expect(p.locator('.hintbox')).toHaveCount(0)
+    } else await expect(p.locator('.itinerary')).toHaveCount(0)
     await skate(p, leg)
     if (leg.alternate) {
       await screen(p, 'route')
@@ -447,7 +450,7 @@ test('complete Act I with optimal records and reach the bus', { tag: '@campaign'
   for (const level of levels.slice(0, villageLength)) await finishTrip(p, level)
   await tips(p, lessonFor(levels[villageLength])!.length)
   await screen(p, 'play')
-  await expect(p.locator('.mission')).toContainText('1/2')
+  await expect(p.locator('.itinerary [aria-current]')).toHaveAttribute('data-place', 'village')
 })
 
 // Use the real save reader to start each chapter. This bounds the size of
@@ -520,17 +523,20 @@ test('the route never overlaps the clock, controls or playfield', async ({ page:
   ]) {
     await p.setViewportSize({ width, height })
     await screen(p, 'play')
-    const rail = p.locator('.waypoints')
-    if (width < 1080) {
-      await expect(rail).toBeHidden()
-      await expect(p.locator('.mission')).toContainText('1/4')
-      continue
-    }
+    const rail = p.locator('.itinerary')
+    await expect(rail.locator('li')).toHaveCount(5)
     await expect(rail).toBeVisible()
+    await expect
+      .poll(async () => {
+        const a = (await rail.boundingBox())!,
+          b = (await p.locator('canvas').boundingBox())!
+        return width > height ? a.x - b.x - b.width : a.y - b.y - b.height
+      })
+      .toBeGreaterThanOrEqual(-0.5)
     const rect = (await rail.boundingBox())!
     expect(rect.y + rect.height).toBeLessThanOrEqual(height)
     expect(rect.x + rect.width).toBeLessThanOrEqual(width)
-    for (const area of ['.stats', '.tools', '.mission', 'canvas']) {
+    for (const area of ['.stats', '.tools', 'canvas']) {
       const b = (await p.locator(area).boundingBox())!
       expect(
         rect.y >= b.y + b.height ||
@@ -544,6 +550,21 @@ test('the route never overlaps the clock, controls or playfield', async ({ page:
   }
 })
 
+for (const id of [30, 46, 80, 110, 122, 169, 170]) {
+  test('itinerary follows the journey and resets after level ' + id, async ({ page: p }) => {
+    await resumeAt(p, id)
+    await finishTrip(p, levels[id - 1])
+    const next = levels[id]
+    if (next.next || next.interiors) {
+      await expect(p.locator('.itinerary [aria-current]')).toHaveAttribute('data-place', next.biome!)
+      await expect(p.locator('.itinerary .past')).toHaveCount(0)
+    } else {
+      await expect(p.locator('.itinerary')).toHaveCount(0)
+      await expect(p.locator('.hintbox')).toHaveCount(1)
+    }
+  })
+}
+
 test('bus transition, checkpoint and both restart actions', async ({ page: p }) => {
   const bus = levels[villageLength]
   await resumeAt(p, bus.id, false)
@@ -551,17 +572,17 @@ test('bus transition, checkpoint and both restart actions', async ({ page: p }) 
   await skate(p, bus)
   await tips(p, lessonFor(bus.next!)!.length)
   await expect(p.locator('canvas')).toHaveCount(1)
-  await expect(p.locator('.mission')).toContainText('2/2')
+  await expect(p.locator('.itinerary [aria-current]')).toHaveAttribute('data-place', 'forest')
   await p.reload()
   await action(p, 'continue').click()
-  await expect(p.locator('.mission')).toContainText('2/2')
+  await expect(p.locator('.itinerary [aria-current]')).toHaveAttribute('data-place', 'forest')
   await expect(action(p, 'undo')).toBeDisabled()
   await p.keyboard.press('Escape')
   await action(p, 'restart').click()
   await expect(p.locator('[data-moves]')).toHaveText(String(bus.optimal))
   await p.keyboard.press('Escape')
   await action(p, 'restartTrip').click()
-  await expect(p.locator('.mission')).toContainText('1/2')
+  await expect(p.locator('.itinerary [aria-current]')).toHaveAttribute('data-place', 'village')
   await expect(p.locator('[data-moves]')).toHaveText('0')
 })
 
@@ -573,11 +594,13 @@ test('the first river teaches boarding and awards three bells after the crossing
 test('the second bus line stays on the river after reloading', async ({ page: p }) => {
   const trip = levels[161]
   await resumeAt(p, trip.id)
+  await expect(p.locator('.itinerary .future').first()).toHaveAttribute('data-place', 'twoBuses')
   await skate(p, trip)
   await screen(p, 'route')
   await action(p, 'toRiver').click()
   await idle(p)
   await reloadStop(p)
+  await expect(p.locator('.itinerary [aria-current]')).toHaveAttribute('data-place', 'river')
   await skate(p, trip.alternate!)
   await screen(p, 'result')
   await expect(p.locator('[data-moves]')).toHaveAttribute(
