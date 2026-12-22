@@ -24,7 +24,9 @@ it('keeps the validated river and the same minimum from the forest', () => {
 it('counts a crossing once, protects against flooding and keeps a single introduction', () => {
   let state = initial(river)
   expect(lessonFor(river, state)).toHaveLength(1)
-  expect(lessonFor(river, state)![0].text[0]).toContain('lui disait Mamie')
+  expect(lessonFor(river, state)![0].title[0]).toContain('Mamie')
+  expect(lessonFor(river, state)![0].text[0]).toContain('trois glissades')
+  expect(lessonFor(river, state)![0].text[1]).toContain('three slides')
   const tips = new Set<string | number>()
   const route = solve(river)!
   for (const [i, dir] of route.entries()) {

@@ -2,10 +2,14 @@ import '@fontsource/press-start-2p/latin-400.css'
 import '@fontsource/nunito/latin-800.css'
 import '@fontsource/nunito/latin-900.css'
 import './style.css'
+import './itinerary.css'
+import './feedback.css'
+import { finishFeedback } from './feedback'
 import {
   trafficLight,
   chapter,
   classTime,
+  hasMedallions,
   type Command,
   type Dispatch,
   type Level,
@@ -18,9 +22,16 @@ import { chapterOf } from '../levels/chapters'
 import { backdrop } from './scenery'
 import { duration, hud, menu } from './views'
 import { showTutorial } from './tutorial'
+import { celebrate, createItinerary } from './itinerary'
+import { objectives } from './objectives'
 import { nextTab, type OptionsTab } from './options'
 
-export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: Dispatch) {
+export function createUI(
+  root: HTMLElement,
+  levels: readonly Level[],
+  dispatch: Dispatch,
+  sound?: (name: string) => void,
+) {
   root.classList.add('school')
   root.style.setProperty(
     '--winter',
@@ -37,6 +48,8 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
   const rink = root.querySelector<HTMLElement>('.rink')!
   const overlay = root.querySelector<HTMLElement>('.overlay')!
   const controls = root.querySelector<HTMLElement>('.hud')!
+  const itinerary = createItinerary(host)
+  let tasks = ''
   let model: Model
   let page = 1
   let confirmDefaults = false
@@ -48,7 +61,7 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
   let changingVolume = false
   let renderedHud = ''
   function updateClock(m: Model) {
-    root.dataset.light = trafficLight(m.elapsed)
+    root.dataset.light = trafficLight(m.roadMs ?? m.elapsed)
     const timer = controls.querySelector('[data-elapsed]')
     const status = controls.querySelector('[data-bell]')
     if (!timer || !status) return
@@ -72,6 +85,11 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
     if (action) return `[data-action="${action}"]:not(:disabled)`
     return ''
   }
+  // The next leg is saved as soon as Mika boards. Keep the old scenery and
+  // itinerary until the bus has actually left its tile on the outgoing board.
+  host.addEventListener('bus-departed', () => {
+    if (model.transferring && model.screen === 'play') render(model)
+  })
   function render(next: Model) {
     const { screen, settings, level } = next
     const playing = screen === 'play'
@@ -99,6 +117,21 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
     if (changingVolume && !changed) return
     document.documentElement.lang = settings.lang
     root.dataset.screen = screen
+    if (
+      playing &&
+      next.transferring &&
+      root.dataset.travel !== 'true' &&
+      !root.dataset.room &&
+      !level.room &&
+      settings.effects &&
+      !settings.reduced
+    ) {
+      root.dataset.travel = root.dataset.busy = 'true'
+      rink.inert = false
+      overlay.hidden = true
+      if (changed) host.focus({ preventScroll: true })
+      return
+    }
     root.dataset.room = level.room ?? ''
     root.dataset.district = chapterOf(level.id).district
     const biome = level.biome ?? 'village'
@@ -115,11 +148,42 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
     overlay.hidden = playing
     // Keep the grid tracks occupied under a modal. The inert rink cannot
     // intercept clicks or keyboard focus while the overlay is active.
-    const markup = overGame ? hud(model) : ''
+    const withRoute = overGame && hasMedallions(model.journey)
+    root.classList.toggle('with-itinerary', withRoute)
+    // The session commits the next state before its slide. Wait for landing
+    // before checking off an errand or a child at school.
+    const previousTasks = tasks
+    if (!withRoute) tasks = ''
+    else if (!model.busy || model.transferring) tasks = objectives(model)
+    const markup = overGame ? hud(model, withRoute ? tasks : undefined) : ''
     if (renderedHud !== markup) {
+      const animate =
+        tasks && previousTasks && tasks !== previousTasks && settings.effects && !settings.reduced
+      const checked = animate
+        ? [...controls.querySelectorAll<HTMLElement>('.errand:has(.route-check)')].map(
+            (el) => el.dataset.task,
+          )
+        : []
       controls.innerHTML = markup
       renderedHud = markup
+      const notice = controls.querySelector('.route-notice')
+      if (notice && settings.reduced) window.setTimeout(() => notice.remove(), 1650)
+      if (animate) {
+        const errands = controls.querySelector('.errands')!
+        const added = [...errands.querySelectorAll<HTMLElement>('.errand:has(.route-check)')].find(
+          (el) => !checked.includes(el.dataset.task),
+        )
+        if (added) {
+          celebrate(added, 10)
+          errands.animate(
+            [{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }],
+            { duration: 360 },
+          )
+        }
+      }
     }
+    if (withRoute) itinerary.update(model)
+    else itinerary.clear()
     if (overGame) updateClock(model)
     closeLesson?.()
     closeLesson = undefined
@@ -138,6 +202,8 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
     const scroller = screen === 'settings' ? '[role=tabpanel]:not([hidden])' : '.paper'
     const scrollY = changed ? 0 : (overlay.querySelector(scroller)?.scrollTop ?? 0)
     overlay.innerHTML = menu(model, levels, page, confirmDefaults, activeTab)
+    if (changed && settings.effects && !settings.reduced && (screen === 'ending' || screen === 'result'))
+      finishFeedback(root, model)
     const paper = overlay.querySelector(scroller)
     if (paper) paper.scrollTop = scrollY
     let target = !changed && focused ? focused : ''
@@ -189,6 +255,16 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
       e.preventDefault()
       cancelDefaults()
     }
+  })
+  root.addEventListener('pointerdown', (e) => {
+    const locked = e.target instanceof Element && e.target.closest<HTMLElement>('.stage:disabled')
+    if (!locked || !e.isPrimary || e.button !== 0) return
+    sound?.('locked')
+    if (model.settings.effects && !model.settings.reduced)
+      locked.animate(
+        [0, -3, 3, -2, 2, 0].map((x) => ({ translate: x + 'px' })),
+        { duration: 280 },
+      )
   })
   root.addEventListener('click', (e) => {
     const button = e.target instanceof Element ? e.target.closest('button') : null

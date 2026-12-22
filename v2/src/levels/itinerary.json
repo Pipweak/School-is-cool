@@ -63,7 +63,7 @@
   [{"biome":"forest","moves":11}],
   [{"biome":"village","moves":11},{"biome":"forest","moves":11}],
   [{"biome":"forest","moves":11}],
-  [{"biome":"village","room":"bakery","moves":11}],
+  [{"biome":"village","room":"bakery","moves":13}],
   [{"biome":"village","moves":11},{"biome":"forest","moves":11}],
   [{"biome":"village","moves":11},{"biome":"forest","moves":11}],
   [{"biome":"forest","moves":11}],

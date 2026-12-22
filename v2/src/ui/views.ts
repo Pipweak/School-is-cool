@@ -1,5 +1,4 @@
 import { bells, chapter, totalMoves, type Command, type Level, type Model, type Settings } from '../contracts'
-import { objectives } from './objectives'
 import { tidePhase } from '../core'
 import { bell, icon, logo, type Icon } from './art'
 import { copy, type Key } from './text'
@@ -115,12 +114,12 @@ export function duration(ms: number, precise = false) {
   )
 }
 
-export function hud(model: Model) {
+export function hud(model: Model, tasks?: string) {
   const { level, moves, best, settings, hint, hintDir, state } = model
   const { t, local } = copy(settings.lang)
   const number = chapter(level.id)
   const trip = !!model.journey.next
-  const task = objectives(model)
+  const withRoute = tasks !== undefined
   const record = best[level.id]
   const cue = level.cue ? local(level.cue) : ''
   const clue =
@@ -146,7 +145,13 @@ export function hud(model: Model) {
       : ''
     tide = `<span class="tide-count">${label} ${left} ${t(left === 1 ? 'turn' : 'turns')}${dots}</span>`
   }
-  const hintText = hint ? clue : notice + (task || cue) + tide
+  const hintText = hint ? clue : notice + cue + tide
+  const feedback = model.warning && !model.warning.startsWith('tide') ? notice : hint && !hintDir ? clue : ''
+  const message = withRoute
+    ? feedback
+      ? `<div class="route-notice" role="status">${feedback}</div>`
+      : ''
+    : `<div class="hintbox ${hint ? 'clue' : tide || notice ? 'mission' : ''}" role="status">${hintText}</div>`
   return `<div class="stats">
     <div class="location">
       <small>${trip && level.biome ? t(level.biome) : t('chapter') + ' ' + number} · ${t('level')} ${level.id}</small>
@@ -161,20 +166,21 @@ export function hud(model: Model) {
       settings.timer
         ? `<div class="class-clock">
       <span>${t('time')} <strong role="timer" data-elapsed></strong></span>
+      ${tasks ?? ''}
       <span class="bell-time">${bell}<span data-bell role="status"></span></span>
       </div>`
-        : ''
+        : (tasks ?? '')
     }
   </div>
   <div class="controls">
-    <div class="hintbox ${hint ? 'clue' : task || tide || notice ? 'mission' : ''}" role="status">${hintText}</div>
+    ${message}
     <div class="tools">
       ${button('undo', t('undo'), 'undo', 'tool', 'U', model.legMoves === 0)}
       ${button('restart', t('restart'), 'restart', 'tool', 'R')}
       ${button('hint', t('hint'), 'hint', 'tool gold', 'H')}
       ${button('pause', t('pause'), 'pause', 'tool wide-pause', 'Escape')}
     </div>
-    <div class="visually-hidden" aria-live="polite">${t('row')} ${state.y + 1}, ${t('column')} ${state.x + 1}, ${moves} ${t(moves === 1 ? 'move' : 'moves')}</div>
+    <div class="visually-hidden" aria-live="polite">${t('row')} ${state.y + 1}, ${t('column')} ${state.x + 1}, ${moves} ${t(moves === 1 ? 'move' : 'moves')}${withRoute && !feedback ? ' ' + hintText : ''}</div>
   </div>`
 }
 

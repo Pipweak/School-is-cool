@@ -1,0 +1,60 @@
+.ui-burst {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 4;
+}
+.ui-burst i {
+  position: absolute;
+  width: 5px;
+  height: 6px;
+  box-shadow: 1px 1px #25305266;
+}
+.school.effects:not(.min-motion) .stage:not(:disabled):is(:hover, :focus-visible) {
+  transform: translateY(-4px);
+}
+.school.effects:not(.min-motion):not([data-screen='home']) .btn:active:not(:disabled) .glyph {
+  scale: 0.86;
+}
+.school.effects:not(.min-motion)[data-screen='pause'] .stack .gold {
+  animation: ready-again 0.32s ease-out;
+}
+@keyframes ready-again {
+  from {
+    translate: 0 -7px;
+    opacity: 0.7;
+  }
+  65% {
+    translate: 0 2px;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+.school.effects:not(.min-motion) .new-time {
+  animation: record-glow 0.68s ease-out 0.18s 2;
+}
+@keyframes record-glow {
+  50% {
+    color: #923818;
+    scale: 1.06;
+    text-shadow: 0 0 10px #fcbd39;
+  }
+}
+.school[data-screen='result'] .medal {
+  position: relative;
+}
+.school .end-title:has(canvas) {
+  font-size: clamp(11px, 3.2vw, 17px);
+  white-space: nowrap;
+  gap: 0.45em;
+}
+.school .end-title:has(canvas) svg {
+  width: 2em;
+}
+.end-title canvas {
+  width: clamp(30px, 12vw, 68px);
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}

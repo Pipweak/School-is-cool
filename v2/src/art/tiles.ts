@@ -42,10 +42,15 @@ const schoolColors = {
 }
 
 export function goal(ctx: CanvasRenderingContext2D, x: number, y: number) {
-  const { box, r, sprite } = painter(ctx)
+  const { box } = painter(ctx)
   box(p.saffron, x - 12, y - 12, 24, 24, 3)
   box(p.sun, x - 11, y - 11, 22, 22, 2)
   box(p.glow, x - 10, y - 10, 20, 20, 2)
+  schoolhouse(ctx, x, y)
+}
+
+export function schoolhouse(ctx: CanvasRenderingContext2D, x: number, y: number) {
+  const { r, sprite } = painter(ctx)
   sprite(school, schoolColors, x - 11, y - 13)
   r(p.night, x, y - 6)
   r(p.night, x, y - 5, 2)

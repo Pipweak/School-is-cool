@@ -1,3 +1,4 @@
+import { roadLayout, validateRoad } from './roads'
 import type { Dir, Level, Move, Pos, State, Step } from '../contracts'
 
 // This order breaks ties between equally short solutions, including hints.
@@ -7,6 +8,18 @@ const vectors: Record<Dir, Pos> = {
   right: { x: 1, y: 0 },
   down: { x: 0, y: 1 },
   left: { x: -1, y: 0 },
+}
+// Movement and the current shown on the ice must agree, including at the edges.
+export function floeVector(level: Level) {
+  return vectors[level.drift ?? 'right']
+}
+export function floeDestination(level: Level, cell: number) {
+  const width = level.rows[0].length
+  const delta = floeVector(level)
+  const x = (cell % width) + delta.x,
+    y = Math.floor(cell / width) + delta.y
+  const floor = level.rows[y]?.[x]
+  return floor === '.' || floor === 'S' ? y * width + x : cell
 }
 const wind: Partial<Record<string, Dir>> = { '^': 'up', '>': 'right', v: 'down', '<': 'left' }
 const oneWay: Partial<Record<string, Dir>> = { 1: 'up', 2: 'right', 3: 'down', 4: 'left' }
@@ -68,6 +81,7 @@ function rules(level: Level) {
   const layout = level.rows.join('')
   return {
     items: items(layout),
+    street: roadLayout(level)?.axes,
     traffic: /[tuC]/.test(layout),
     first: layout.indexOf('o'),
     last: layout.lastIndexOf('o'),
@@ -211,6 +225,11 @@ function glide(
     const nx = x + delta.x
     const ny = y + delta.y
     let tile = level.rows[ny]?.[nx]
+    const axis = tile && board.street?.get(ny * width + nx)
+    if (axis && (tile !== 'L' || axis !== (delta.x ? 'vertical' : 'horizontal'))) {
+      if (!path.length) return { ...reject('blocked'), refusal: 'useCrosswalk' }
+      break
+    }
     if (!tile || tile === '#' || tile === '~') break
     const required = gate[tile]
     if (required && !(bits & required)) break
@@ -236,7 +255,7 @@ function glide(
       break
     }
     if (tile === 'Q' && basinDepth(bits) !== 0) break
-    if (tile === 'V' && basinDepth(bits) !== 2) break
+    if (tile === 'V' && basinDepth(bits) !== (level.sluice ? 1 : 2)) break
     if (tile === (bits & BITS.diverted ? 'J' : 'H')) break
     if (tile === 'o' && state.fox === (id === board.first ? board.last : board.first)) break
     if (tile === 'I' || tile === 'f' || tile === 'X' || tile === '!') tile = '.'
@@ -253,7 +272,10 @@ function glide(
     bits &= ~BITS.web
     if (tile === '|') bits ^= BITS.horizontal
     if (tile === 'd') bits ^= BITS.diverted
-    if (tile === 'q') bits += (basinDepth(bits) === 2 ? -2 : 1) * BITS.water
+    if (tile === 'q' && level.sluice) {
+      bits ^= BITS.water
+      limit = 0
+    } else if (tile === 'q') bits += (basinDepth(bits) === 2 ? -2 : 1) * BITS.water
     if (tile === 'w') bits |= BITS.web
     const plate = switches[tile as keyof typeof switches]
     if (plate && !pressed.has(id)) {
@@ -271,6 +293,10 @@ function glide(
         // One command can open only one room, even on a route crossing two doors.
         visiting = !!level.interiors?.[tile]
         leaveShop = tile === 'k' && board.exit >= 0
+        if (visiting && level.stopAtDoor && !leaveShop) {
+          path.push({ x, y, bits, tile })
+          break
+        }
         redirects.clear()
       }
     }
@@ -311,6 +337,7 @@ function glide(
       x = exit % width
       y = Math.floor(exit / width)
       path.push({ x, y, tile: leaveShop ? 'E' : tile, bits, teleport: true })
+      if (leaveShop && level.stopAtDoor) break
     } else {
       continue
     }
@@ -351,11 +378,8 @@ function glide(
   const next: State = { x, y, bits, won: stop === 'goal' }
   if (crate !== undefined) next.crate = crate
   if (state.fox !== undefined) next.fox = state.y * width + state.x
-  if (state.ice !== undefined) {
-    const floor = level.rows[state.y][state.x + 1]
-    const drifting = state.ice === state.y * width + state.x && floor && '.S'.includes(floor)
-    next.ice = state.ice + (drifting ? 1 : 0)
-  }
+  if (state.ice !== undefined)
+    next.ice = state.ice === state.y * width + state.x ? floeDestination(level, state.ice) : state.ice
   // Pushing or breaking a neighbouring wall still yields an animation frame.
   if (!path.length) path.push({ x, y, bits, tile: level.rows[y][x] })
   return { accepted: true, state: next, path, stop, blockedTurn, unsafeStop }
@@ -522,11 +546,14 @@ export function validate(level: Level): void {
   )
     throw new Error('Invalid board shape or tile')
   const board = rows.join('')
+  if (level.drift !== undefined && (!directions.includes(level.drift) || !board.includes('I')))
+    throw Error('Invalid floe direction')
   if (board.split('S').length !== 2 || board.split('G').length !== 2) {
     throw new Error('Expected one start and one goal')
   }
   if (board.includes('o') && board.split('o').length !== 3) throw Error('Expected two tunnel mouths')
   if (board.includes('F') && board.split('F').length !== 3) throw Error('Expected two raft landings')
+  validateRoad(level)
   if (level.ferry) {
     const { row, left, right } = level.ferry
     if (!/^F~+F$/.test(rows[row]?.slice(left, right + 1) ?? '')) throw Error('Invalid ferry channel')
@@ -549,6 +576,39 @@ export function validate(level: Level): void {
       return line.indexOf(tile) < line.indexOf('~')
     }
     if (onLeft('S') === onLeft('G')) throw Error('Expected a crossing between opposite banks')
+    if (level.sluice) {
+      const { x, y, width, leftHeight, rightHeight, riverOnRight } = level.sluice
+      const height = Math.max(leftHeight, rightHeight)
+      if (
+        ![width, leftHeight, rightHeight].every((n) => Number.isInteger(n) && n >= 1 && n <= 3) ||
+        x - width < 0 ||
+        x + width >= rows.length ||
+        rows[y]?.[x] !== 'q' ||
+        y + height >= rows.length ||
+        level.tidalBank ||
+        level.startBits !== (riverOnRight ? 0 : BITS.water)
+      )
+        throw Error('Invalid sluice')
+      for (const [j, line] of rows.entries()) {
+        const n = j - y
+        const left = n > 0 && n <= leftHeight
+        const right = n > 0 && n <= rightHeight
+        if (n > 0 && n <= height && line[x] !== '#') throw Error('Missing sluice wall')
+        if ((riverOnRight ? right : left) && line[x + (riverOnRight ? width + 1 : -width - 1)] !== '~')
+          throw Error('Detached sluice arm')
+        for (const [i, tile] of [...line].entries()) {
+          const expected =
+            n === 0 && i === x
+              ? 'q'
+              : left && i < x && i >= x - width
+                ? 'Q'
+                : right && i > x && i <= x + width
+                  ? 'V'
+                  : undefined
+          if (expected ? tile !== expected : 'qQV'.includes(tile)) throw Error('Invalid sluice arm')
+        }
+      }
+    }
     if (level.tidalBank) {
       const { x, y, width, height } = level.tidalBank
       const validSize = [width, height].every((n) => Number.isInteger(n) && n >= 1 && n <= 3)

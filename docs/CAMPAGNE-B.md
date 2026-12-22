@@ -16,7 +16,35 @@ Le jeu et l’Atlas utilisent les mêmes tracés avec les bordures **Banquise fi
 
 Le radeau attend Mika sur sa rive de départ. Mika s’arrête au ponton. Une commande vers l’autre rive déclenche la traversée et coûte une glissade, quelle que soit la largeur du chenal. La marée avance alors d’un coup. Le radeau reste au ponton d’arrivée jusqu’au retour. **Annuler** rétablit les positions et la phase de marée.
 
-Au 86, la leçon de traversée apparaît à l’embarquement. Les autres introductions restent propres aux niveaux 106 (glace flottante), 122 (marée), 141 (bassins) et 146 (écluse).
+Au 86, la leçon de traversée apparaît à l’embarquement. Les autres introductions restent propres aux niveaux 106 (glace flottante), 122 (marée), 141 (roue de l’écluse) et 146 (levier en forêt).
+
+### Écluses · 17 grilles Rivière
+
+Mika s’arrête sur la roue rouge. La vanne descend, l’eau passe de l’autre côté et la vanne remonte. Revenir sur la roue inverse le transfert. Au départ, le bras adjacent à la rivière est plein. Le bandeau indique le côté praticable. Les remous sur la glace verte ne bloquent aucune case.
+
+Les liens ouvrent directement la rivière en mode debug. Les deux épaisseurs sont en cases, les minima en glissades. Le tracé du 146 est conservé. Pour les 16 autres journées, un ancien record est archivé et un trajet en cours reprend au début de la journée sans perdre les niveaux débloqués.
+
+| Niveau | Bras gauche | Bras droit | Minimum rivière | Minimum journée |
+| --- | ---: | ---: | ---: | ---: |
+| [141](http://127.0.0.1:4173/?debug=141&board=sluice-141) | 1 | 1 | 15 | 29 |
+| [143](http://127.0.0.1:4173/?debug=143&board=sluice-143) | 1 | 3 | 15 | 30 |
+| [145](http://127.0.0.1:4173/?debug=145&board=sluice-145) | 3 | 1 | 15 | 54 |
+| [146](http://127.0.0.1:4173/?debug=146&board=sluice-146) | 2 | 2 | 15 | 30 |
+| [149](http://127.0.0.1:4173/?debug=149&board=sluice-149) | 2 | 3 | 16 | 31 |
+| [153](http://127.0.0.1:4173/?debug=153&board=sluice-153) | 1 | 3 | 16 | 57 |
+| [155](http://127.0.0.1:4173/?debug=155&board=sluice-155) | 1 | 2 | 16 | 63 |
+| [158](http://127.0.0.1:4173/?debug=158&board=sluice-158) | 3 | 1 | 16 | 60 |
+| [161](http://127.0.0.1:4173/?debug=161&board=sluice-161) | 2 | 1 | 16 | 59 |
+| [164](http://127.0.0.1:4173/?debug=164&board=sluice-164) | 3 | 3 | 16 | 59 |
+| [166](http://127.0.0.1:4173/?debug=166&board=sluice-166) | 2 | 3 | 16 | 69 |
+| [168](http://127.0.0.1:4173/?debug=168&board=sluice-168) | 3 | 2 | 16 | 71 |
+| [170](http://127.0.0.1:4173/?debug=170&board=sluice-170) | 2 | 1 | 17 | 59 |
+| [173](http://127.0.0.1:4173/?debug=173&board=sluice-173) | 2 | 2 | 17 | 75 |
+| [175](http://127.0.0.1:4173/?debug=175&board=sluice-175) | 3 | 2 | 18 | 60 |
+| [177](http://127.0.0.1:4173/?debug=177&board=sluice-177) | 3 | 3 | 18 | 61 |
+| [180](http://127.0.0.1:4173/?debug=180&board=sluice-180) | 2 | 3 | 18 | 80 |
+
+Pour tester un transfert, vérifier que Mika s’arrête sur la roue, que le bras libéré devient praticable et qu’Annuler rétablit le côté précédent. Sur les bras asymétriques, la glace sous le bras court doit rester visible. Le solveur vérifie que bloquer l’eau dans son état initial rend chaque grille impossible, même si la roue garde son effet d’arrêt.
 
 ### Marées V6 · 25 grilles Rivière
 
@@ -52,13 +80,13 @@ Les rivières des niveaux 125, 128, 129, 131, 134, 137, 154, 157, 165 et 167 ont
 
 | Acte | Niveaux | Découvertes |
 | --- | --- | --- |
-| I | 1–45 | Village, neige au 6, interrupteur au 11, deux circuits au 17, barrière fragile au 24, cartable au 30 et caisse au 36. |
-| II | 46–85 | Bus et tunnel de la forêt au 46, plaque au 55, tronc au 60, boulangerie au 65, champignon au 70, portillon au 75, premier café et double course au 80. |
-| III | 86–125 | Radeau au 86, toile au 94, trois étapes au 102, banquise au 106, courses ordonnées et première visite chez mamie au 110, clé au 114, renard au 118 et marée au 122. |
-| IV | 126–165 | Sens unique en ville au 126, circulation au 137, bassins au 141, écluse au 146, bibliothèque au 150, quatre étapes au 154, déviation au 157 et deux bus au 162. |
-| V | 166–180 | Première classe au 166, jumeaux au 169, porte latérale au 174 et dernier trajet au 180. |
+| I | 1–45 | Village, neige au 6, interrupteur au 11, deux circuits au 17, bonhomme de neige au 24, cartable au 30 et caisse au 36. |
+| II | 46–85 | Bus et tunnel de la forêt au 46, monte-charge au 55, rondin au 60, boulangerie au 65, champignon au 70, portillon au 75, premier café et double course au 80. |
+| III | 86–125 | Radeau au 86, toile au 94, trois étapes au 102, banquise à direction fixe par grille au 106, courses ordonnées et première visite chez mamie au 110, clé au 114, renard au 118 et marée au 122. |
+| IV | 126–165 | Sens unique en ville au 126, circulation au 137, écluse au 141, levier en forêt au 146, bibliothèque au 150, quatre étapes au 154, déviation au 157 et deux bus au 162. |
+| V | 166–180 | Première classe au 166, rencontre avec Miko au 169, porte latérale au 174 et dernier trajet au 180. |
 
-Les 70 journées à une étape, 62 à deux, 38 à trois et 10 à quatre donnent **348 grilles principales**. La branche alternative du 162 et les 45 intérieurs portent le total à **394 grilles distinctes**. Les deux lignes du 162 ont le même minimum. Chaque journée rapporte jusqu’à trois cloches, soit 540 au total.
+Les 70 journées à une étape, 62 à deux, 38 à trois et 10 à quatre donnent **348 grilles principales**. La branche alternative du 162 et les 46 intérieurs portent le total à **395 grilles distinctes**. Les deux lignes du 162 ont le même minimum. Chaque journée rapporte jusqu’à trois cloches, soit 540 au total.
 
 ## Rythme de la campagne
 
@@ -74,7 +102,7 @@ Sept étapes ont changé de journée. Le tableau compare les minima en glissades
 | 170 → 171 | 42 → 77 | 59 → 60 | Rivière du 171 au 170 |
 | 178 → 179 | 47 → 82 | 65 → 64 | Rivière du 179 au 178 |
 
-Le 22 réutilise les deux circuits du 17. Les cafés des 98 et 144 ont chacun une solution différente des boulangeries des 65 et 77. Le 155 conserve le feu juste devant Mika sur le chemin optimal. Au 156, elle l’aborde à distance.
+Le 22 réutilise les deux circuits du 17. Les cafés des 98 et 144 ont chacun une solution différente des boulangeries des 65 et 77. Au 155, Mika traverse deux rues à l’aller et au retour. Au 156, elle rejoint la bibliothèque entre les deux traversées de la route en S.
 
 Les outils de création appliquent [ces déplacements](../v2/tools/pace-b.mjs) à la simulation du dashboard. Les données jouées sont les grilles enregistrées dans le dépôt. Les journées modifiées sont les 22, 98, 99, 108, 109, 115, 116, 144, 149, 150, 156, 157, 163, 170, 171, 178 et 179. Leurs anciens records sont archivés et une partie en cours sur un ancien tracé reprend au début de la journée.
 
@@ -82,32 +110,36 @@ Les outils de création appliquent [ces déplacements](../v2/tools/pace-b.mjs) �
 
 Le village est présenté au niveau 1. Au 46, la première bulle vise le bus au village. La forêt au 46, la rivière au 86 et la ville au 126 sont annoncées à l’arrivée, avant le tunnel, le radeau ou le sens unique.
 
-Au 114, la clé du village ouvre le portail en forêt. Au 146, le levier en forêt équilibre les deux bassins de la rivière. Le bandeau indique ensuite quel passage est ouvert. Ces deux effets sont expliqués sur la grille d’arrivée.
+Au 114, la clé du village ouvre le portail en forêt. Au 146, le levier en forêt débloque la roue de l’écluse. Le bandeau indique ensuite quel passage est ouvert. Ces deux effets sont expliqués sur la grille d’arrivée.
 
 Les leçons d’une même journée sont mémorisées séparément par grille. Les anciennes journées déjà marquées comme vues restent silencieuses. **Revoir les tutoriels** dans les réglages permet de retrouver les nouvelles bulles.
 
 ## Missions et sorties
 
-- Au 30, Mika part sans son cartable et le reprend chez elle. Aux 166, 168, 170, 172, 173, 175, 177 et 180, elle le porte jusqu’au casier avant d’entrer à l’école. La maison et le casier sont des arrêts sur la grille extérieure. La glissade reprend automatiquement sans coup supplémentaire. Le mode à mouvements réduits supprime la pause visuelle.
+- Au [30](http://127.0.0.1:4173/?debug=30), Mika entre chez elle sans cartable. Elle le prend près du lit, revient à la porte verte et attend une nouvelle direction devant la maison. Le minimum passe de 7 à 11 glissades, dont 4 dans la chambre. La sonnerie passe à 1 min 50 s. L’ancien record est archivé et une journée 30 en cours reprend au départ.
+- Aux 166, 168, 170, 172, 173, 175, 177 et 180, Mika porte son cartable jusqu’au casier avant d’entrer à l’école. La glissade reprend automatiquement après le casier, sans coup supplémentaire. Le mode à mouvements réduits supprime la pause visuelle.
 
-- Dans 36 pièces, Mika glisse jusqu’à l’objectif, puis revient à la porte d’entrée éclairée en vert. Au [65](http://127.0.0.1:4173/atlas.html?level=65), il faut au minimum cinq glissades pour le croissant, puis trois pour retrouver la porte.
+- Dans 37 pièces, Mika glisse jusqu’à l’objectif, puis revient à la porte d’entrée éclairée en vert. Au [65](http://127.0.0.1:4173/atlas.html?level=65), il faut au minimum cinq glissades pour le croissant, puis trois pour retrouver la porte.
 - Au [80](http://127.0.0.1:4173/atlas.html?level=80), le café et la boulangerie se visitent dans l’ordre de son choix. Le minimum de la journée est de 34 glissades, dont 12 en intérieur.
 - Au [110](http://127.0.0.1:4173/atlas.html?level=110), les façades numérotées indiquent l’ordre du petit déjeuner de mamie. Visiter le café, puis la boulangerie et enfin sa maison. Le minimum est de 57 glissades, dont 18 en intérieur.
 - Les cinq pièces de ces deux journées sont définies dans `errands` dans [levels/index.ts](../v2/src/levels/index.ts). Les anciens records du 80 et du 110 sont archivés. Une partie sauvegardée au milieu d’une de ces deux anciennes journées reprend au début de la journée, avec les niveaux débloqués et les réglages conservés.
 - Au [174](http://127.0.0.1:4173/atlas.html?level=174), la sortie bleue sur le côté mène à une autre rue du village. Le minimum dans la boulangerie est de sept glissades à l’aller et quatre jusqu’à la sortie.
 - Dans les huit écoles, l’arrivée en classe termine la journée. Le [166](http://127.0.0.1:4173/atlas.html?level=166) propose une première classe en cinq glissades.
-- Mika s’arrête à la façade avant la visite. À la sortie, elle termine automatiquement la même glissade, sans coup supplémentaire. Au 174, la leçon vise la porte dans la boulangerie et la glissade reprend dans l’autre rue. Le trajet, ses objets et ses mécanismes sont reconstitués depuis les commandes sauvegardées. Annuler reste limité à l’étape en cours. La pause permet de rejouer l’étape ou de reprendre toute la journée.
+- Dans les [46 intérieurs des 43 journées concernées](BATIMENTS-B.md), la première entrée déclenche un fondu circulaire, sauf en mouvement réduit. Les huit classes terminent la journée. Le casier du cartable reste une étape extérieure.
+- Pour les 38 visites avec retour, Mika s’arrête à la façade. Après l’objectif, rejoindre la porte déclenche le fondu inverse. Mika attend une nouvelle direction devant le bâtiment, ou dans l’autre rue au 174. Une façade cochée reste visible et peut être traversée. Les trajets en bus gardent leur transition latérale.
+- Au 65, [entrer à droite](http://127.0.0.1:4173/?debug=65&start=entry) ou [sortir vers le bas](http://127.0.0.1:4173/?debug=65&start=exit). Après la sortie, le compteur reste à 17 jusqu’au prochain geste. Le minimum demeure de 21 glissades, dont 13 au village et 8 à l’intérieur.
 - Un aller-retour sur un champignon ou un tronc qui rétablit exactement l’état initial est animé sans ajouter de coup ni d’action à annuler. Si la sortie du tronc est bloquée, Mika se tourne vers l’obstacle et reste sur le tronc.
-- Les feux suivent le temps de jeu. Le vert dure trois secondes, puis clignote une seconde. Le rouge dure deux secondes. Sur une trajectoire autorisée, Mika glisse jusqu’à la case précédant le feu rouge, puis repart automatiquement au vert dans la même direction. L’ensemble compte pour une glissade. Annuler ramène au départ de cette glissade. La pause suspend le cycle et la sauvegarde conserve l’attente.
-- Si Mika est déjà devant le feu rouge, la tentative est gratuite. Il faut redonner la direction au vert. Un trajet qui finirait sur le feu lui-même reste interdit, même au vert.
+- Les [33 grilles de circulation](ROUTES-B.md) proposent cinq tracés. Chaque rue comporte deux passages obligatoires, soit quatre sur les doubles routes. Les voitures suivent les virages. Mika traverse perpendiculairement à la chaussée. Hors des bandes, Mika s’arrête au bord de la route.
+- Les feux synchronisés suivent le temps de jeu. Le rouge dure deux secondes, le vert trois secondes et l’orange une seconde. Le vert et l’orange permettent de traverser. Les voitures attendent la fin d’une traversée engagée.
+- Au rouge, Mika termine sa glissade au trottoir. Si elle y est déjà, la tentative est gratuite. Elle reste immobile au vert jusqu’à la prochaine direction, même après une sauvegarde. Les deux glissades s’annulent séparément. La pause suspend le cycle.
 - La marée alterne tous les trois coups. Le bandeau annonce le prochain retrait ou la prochaine remontée. Une glissade raccourcie compte pour un coup. Les refus ne consomment aucun coup et ne font pas avancer la marée.
-- Les jumeaux ne rencontrent ni voitures ni déviations. Le premier arrivé attend le second.
+- Mika et Miko ne rencontrent ni voitures ni déviations. Le premier arrivé attend le second.
 
 ## Vérification et réglages
 
 Depuis `v2`, lancer `npm run audit:levels -- 65` pour afficher les tracés, les solutions et le résultat du retrait de chaque obstacle. Pour voir les deux lignes de bus, remplacer 65 par 162. Le build vérifie la structure, les cibles et l’unicité de la solution minimale de chaque grille.
 
-Les 238 meubles des intérieurs ont chacun un effet sur le minimum. Aucune pièce ne comporte d’impasse. Les 25 rivières à marée, y compris celles du 151 et du 154, restent solubles depuis chaque position accessible. L’audit compare la zone inondable entière à une rive de glace permanente. Sur les autres grilles, le jeu refuse les glissades qui mèneraient à une impasse, sans décompter de coup.
+Les 238 meubles des autres intérieurs et deux meubles de la chambre modifient le minimum. Le lit du 30 modifie le chemin optimal à distance égale. Aucune pièce ne comporte d’impasse. Les 25 rivières à marée, y compris celles du 151 et du 154, restent solubles depuis chaque position accessible. L’audit compare la zone inondable entière à une rive de glace permanente. Le [contrôle des impasses](IMPASSES-B.md) vérifie que chaque état accessible permet de finir sur les 395 grilles, avant intervention de la protection du moteur.
 
 Le [dashboard](game-design/dashboard/index.html) conserve la référence à 150 niveaux et les deux simulations. Les principales de B sont à une glissade ou moins de leur cible. Le solveur vérifie les déplacements en supposant que le joueur peut attendre le vert. La difficulté ressentie et la lisibilité en conditions réelles restent à évaluer avec des joueurs.
 

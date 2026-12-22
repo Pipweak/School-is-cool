@@ -1,3 +1,4 @@
+import { bedroom, bedroomFurniture, cabin, schoolbag } from './bedroom'
 import type { Room } from '../contracts'
 import { ink as p, painter, rim, tile } from './pixels'
 import { shopping } from './transit'
@@ -6,6 +7,7 @@ import { decorateRoom, roomFurniture } from './roomDetails'
 
 type Context = CanvasRenderingContext2D
 const palettes: Record<Room, [string, string, string, string]> = {
+  home: [p.pine, p.mint, '#f7c990', '#f1ba80'],
   bakery: [p.plum, p.coral, '#ffe2a8', '#ffcf94'],
   cafe: [p.pine, p.mint, '#f7d5ab', '#edc896'],
   grandma: [p.plum, p.rose, '#ffddcb', '#ffcbba'],
@@ -73,6 +75,7 @@ function chalk(ctx: Context, x: number, y: number) {
 }
 
 export function insideGoal(ctx: Context, x: number, y: number, room: Room) {
+  if (room === 'home') return schoolbag(ctx, x, y)
   const { box } = painter(ctx)
   box(p.sienna, x - 12, y - 12, 24, 24, 4)
   box(p.gold, x - 11, y - 11, 22, 22, 3)
@@ -86,6 +89,7 @@ export function insideGoal(ctx: Context, x: number, y: number, room: Room) {
 // the object inside, with the same gold border as the main destination.
 export function storefront(ctx: Context, x: number, y: number, room: Room) {
   const { r, box, sprite } = painter(ctx)
+  if (room === 'home') return cabin(ctx, x, y)
   const [dark, light] = palettes[room]
   box(p.deep, x - 10, y + 6, 21, 5, 2)
   box(p.night, x - 10, y - 7, 20, 17)
@@ -122,20 +126,8 @@ export function storefront(ctx: Context, x: number, y: number, room: Room) {
 }
 
 export function sideDoor(ctx: Context, x: number, y: number) {
-  const { r, box, sprite } = painter(ctx)
-  box(p.night, x - 8, y - 10, 16, 19, 3)
-  box(p.cedar, x - 7, y - 9, 14, 17, 2)
-  box(p.oak, x - 5, y - 7, 10, 14, 2)
-  r(p.sienna, x - 2, y - 7, 1, 14)
-  r(p.sienna, x + 2, y - 7, 1, 14)
-  box(p.wine, x - 10, y + 7, 20, 4)
-  r(p.peach, x - 9, y + 8, 18)
-  sprite(
-    ['...www...', '...www...', '...www...', 'wwwwwwwww', '.wwwwwww.', '..wwwww..', '...www...', '....w....'],
-    colors,
-    x - 4,
-    y - 5,
-  )
+  // The street side of the bakery must be recognisable before entering it.
+  roomDoor(ctx, x, y, false, true)
 }
 
 export function roomDoor(ctx: Context, x: number, y: number, open: boolean, side: boolean) {
@@ -204,30 +196,16 @@ export function visitedGoal(ctx: Context, x: number, y: number, room: Room) {
   sprite(['......tt', '.....ttt', 'tt..ttt.', '.ttttt..', '..ttt...'], colors, x - 4, y - 1)
 }
 
-export function bagStop(ctx: Context, x: number, y: number, locker: boolean, done: boolean) {
+export function locker(ctx: Context, x: number, y: number, done: boolean) {
   const { box, r, sprite } = painter(ctx)
   box(p.deep, x - 10, y + 6, 21, 5, 2)
-  if (locker) {
-    box(p.night, x - 9, y - 11, 18, 22)
-    r(p.ice, x - 8, y - 10, 16, 19)
-    for (const dx of [-7, 1]) {
-      r(p.slate, x + dx, y - 9, 7, 18)
-      r(p.deep, x + dx, y - 8, 6, 16)
-      for (const dy of [-7, -5, 5]) r(p.night, x + dx + 1, y + dy, 4)
-      r(p.sun, x + dx + 1, y - 1, 1, 3)
-    }
-  } else {
-    box(p.night, x - 9, y - 3, 18, 13)
-    r(p.oak, x - 8, y - 2, 16, 11)
-    r(p.wine, x - 4, y, 8, 9)
-    r(p.coral, x - 3, y + 1, 6, 8)
-    for (const dx of [-7, 5]) r(p.glow, x + dx, y + 1, 2, 4)
-    for (let i = 0; i < 10; i++) {
-      r(p.night, x - i - 2, y - 12 + i, 4 + i * 2)
-      if (i) r(p.snow, x - i - 1, y - 12 + i, 2 + i * 2)
-      if (i > 2) r(p.brick, x - i + 2, y - 12 + i, i * 2 - 4)
-    }
-    r(p.wine, x - 11, y - 2, 22)
+  box(p.night, x - 9, y - 11, 18, 22)
+  r(p.ice, x - 8, y - 10, 16, 19)
+  for (const dx of [-7, 1]) {
+    r(p.slate, x + dx, y - 9, 7, 18)
+    r(p.deep, x + dx, y - 8, 6, 16)
+    for (const dy of [-7, -5, 5]) r(p.night, x + dx + 1, y + dy, 4)
+    r(p.sun, x + dx + 1, y - 1, 1, 3)
   }
   if (done) {
     box(p.forest, x - 5, y - 4, 11, 11, 3)
@@ -355,6 +333,7 @@ function sofa(ctx: Context, x: number, y: number) {
 }
 export function furniture(ctx: Context, x: number, y: number, room: Room, variant: number) {
   const { r, box } = painter(ctx)
+  if (room === 'home') return bedroomFurniture(ctx, x, y, variant)
   if (room === 'bakery') return bakeryStand(ctx, x, y, variant)
   variant %= 4
   box('#b07c77', x - 9, y + 6, 20, 5, 2)
@@ -402,6 +381,7 @@ export function furniture(ctx: Context, x: number, y: number, room: Room, varian
 }
 
 export function interior(ctx: Context, room: Room, n: number, entry: number) {
+  if (room === 'home') return bedroom(ctx)
   if (room === 'bakery') return bakery(ctx, n, entry)
   const { r, box } = painter(ctx)
   const [dark, light, floor, seam] = palettes[room]

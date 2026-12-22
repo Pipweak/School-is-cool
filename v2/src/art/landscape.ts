@@ -1,21 +1,23 @@
+import { objectiveCorners } from './bedroom'
+import { paintStreet, streetLayout } from './road'
 import type { Biome, Level } from '../contracts'
 import { chapterOf } from '../levels/chapters'
 import { dice, ink as p, painter, rim, surface, tile } from './pixels'
 import { blocker, goal, mechanism, snow, wind } from './tiles'
-import { bus, lock, oneWay, orderBadge, transit, tunnel, water, detour } from './transit'
+import { lock, oneWay, orderBadge, transit, tunnel, water } from './transit'
 import {
   interior,
   insideGoal,
   storefront,
   furniture,
   sideDoor,
-  bagStop,
+  locker,
   mission,
   roomDoor,
   visitedGoal,
 } from './interiors'
 import { terrain, raft, basin, tide } from './terrain'
-import { riverChannel } from './ferry'
+import { riverChannel, sluiceContour } from './ferry'
 import { tidalBank } from './tidalBank'
 import { awning, boulevard, riverbank, mill, townhouse } from './landmarks'
 import { BITS, pickupBit, requiredItems, roomExit } from '../core'
@@ -73,7 +75,7 @@ const sapling = [
   '.....nrbhn.....',
   '.....nnnnn.....',
 ]
-function pine(ctx: CanvasRenderingContext2D, x: number, y: number, small = false) {
+export function pine(ctx: CanvasRenderingContext2D, x: number, y: number, small = false) {
   const { box, sprite } = painter(ctx)
   box(p.frost, x - 5, y - 2, 13, 4, 2)
   const rows = small ? sapling : spruce
@@ -95,7 +97,7 @@ function pine(ctx: CanvasRenderingContext2D, x: number, y: number, small = false
   )
 }
 
-function house(ctx: CanvasRenderingContext2D, x: number, y: number, style: number) {
+export function house(ctx: CanvasRenderingContext2D, x: number, y: number, style: number) {
   const { r, box } = painter(ctx)
   const roof = [p.brick, p.pine, p.grape][style]
   box(p.frost, x - 13, y - 2, 28, 4)
@@ -305,7 +307,11 @@ export function board(level: Level) {
       rim + tile * ((level.rows.join('').indexOf('S') % level.rows.length) + 0.5),
     )
   else frame(ctx, size, district, level.id, level.rows.length)
+  // Restore the exact ice texture under a moving gate, spring or switch.
+  const underlay = level.rows.some((row) => /[aAbBh|]/.test(row)) ? surface(size) : undefined
+  underlay?.drawImage(ctx.canvas, 0, 0)
   const current = level.ferry ? riverChannel(ctx, level) : undefined
+  const junction = level.sluice ? sluiceContour(level) : undefined
   const shore = level.tidalBank ? tidalBank(level) : undefined
   const mechanics: { x: number; y: number; symbol: string }[] = []
   const crossings: { x: number; y: number }[] = []
@@ -320,6 +326,21 @@ export function board(level: Level) {
       const x = rim + i * tile + tile / 2,
         y = rim + j * tile + tile / 2
       if (level.ferry && (symbol === '~' || symbol === 'F')) return
+      // These pieces are animated by the scene instead of baked into the ice.
+      if (
+        (level.mechanics?.snowman && symbol === '!') ||
+        (level.mechanics?.lift && '=D'.includes(symbol)) ||
+        (level.mechanics?.log && '/%'.includes(symbol)) ||
+        (level.mechanics?.web && symbol === 'w')
+      )
+        return
+      const gate = level.sluice
+      if (
+        gate &&
+        ('qQV'.includes(symbol) ||
+          (i === gate.x && j > gate.y && j <= gate.y + Math.max(gate.leftHeight, gate.rightHeight)))
+      )
+        return
       if (shore && symbol === 'z') return
       if (symbol === '#') {
         if (level.room === 'bakery' && fixture % 5 === 0) ovens.push({ x, y })
@@ -343,8 +364,7 @@ export function board(level: Level) {
       if (symbol === 'G') {
         if (door) mechanics.push({ x, y, symbol })
         else if (level.room) insideGoal(ctx, x, y, level.room)
-        else if (level.next) bus(ctx, x, y)
-        else goal(ctx, x, y)
+        else if (!level.next) goal(ctx, x, y)
         school = { x, y }
       }
       if (symbol === '*') snow(ctx, x, y)
@@ -359,11 +379,15 @@ export function board(level: Level) {
         mechanics.push({ x, y, symbol })
       } else if (symbol === 'E') sideDoor(ctx, x, y)
       if ('/%hwK'.includes(symbol)) terrain(ctx, x, y, symbol, 0)
-      if ('aAbBpPrRckmtu!=D|FzqQVdHJ'.includes(symbol)) mechanics.push({ x, y, symbol })
+      if ('aAbBpPrRckmtu!=D|FzqQV'.includes(symbol)) mechanics.push({ x, y, symbol })
     }),
   )
+  const street = streetLayout(level)
+  if (street) paintStreet(ctx, street)
   // Repaint the stateful sprites only when a plate fires, a pickup is
   // collected or the traffic changes. The car animation is composited last.
+  const house =
+    level.interiors?.c?.room === 'home' ? mechanics.find((point) => point.symbol === 'c') : undefined
   const dock = mechanics.find((a) => a.symbol === 'F')
   const dynamic = mechanics.length ? surface(size) : undefined
   let lastBits: number | undefined
@@ -381,12 +405,11 @@ export function board(level: Level) {
           else insideGoal(dynamic, x, y, level.room)
         } else if ('aAbB'.includes(symbol)) mechanism(dynamic, x, y, symbol, bits)
         else if ('!=D|'.includes(symbol)) terrain(dynamic, x, y, symbol, bits)
-        else if ('dHJ'.includes(symbol)) detour(dynamic, x, y, symbol, bits)
         else if ('qQV'.includes(symbol)) basin(dynamic, x, y, symbol, bits)
         else if (symbol === 'z') tide(dynamic, x, y, bits)
         else if (symbol === 'F') raft(dynamic, x, y, (dock === point) !== !!(bits & BITS.raft))
-        else if (visit === 'school' || (symbol === 'c' && level.id === 30)) {
-          bagStop(dynamic, x, y, visit === 'school', !!(bits & pickupBit(symbol)))
+        else if (visit === 'school') {
+          locker(dynamic, x, y, !!(bits & pickupBit(symbol)))
         } else if (visit) {
           if (!(bits & pickupBit(symbol))) {
             const number = order.indexOf(symbol)
@@ -398,17 +421,47 @@ export function board(level: Level) {
             if (number >= 0) orderBadge(dynamic, x, y, number)
           } else {
             const { box, sprite } = painter(dynamic)
-            box(p.forest, x - 5, y - 5, 11, 11, 3)
-            sprite(['......ww', '.....ww.', 'ww..ww..', '.wwww...', '..ww....'], { w: p.jade }, x - 4, y - 2)
+            if (level.stopAtDoor) storefront(dynamic, x, y, visit)
+            const offset = level.stopAtDoor ? 7 : 0
+            box(p.forest, x + offset - 5, y - offset - 5, 11, 11, 3)
+            sprite(
+              ['......ww', '.....ww.', 'ww..ww..', '.wwww...', '..ww....'],
+              { w: p.jade },
+              x + offset - 4,
+              y - offset - 2,
+            )
           }
         } else if (symbol === 'c' && [114, 146].includes(level.id)) {
           if (!(bits & pickupBit('c'))) mission(dynamic, x, y, level.id)
         } else transit(dynamic, x, y, symbol, bits, order.indexOf(symbol))
       }
       if ((required & bits) !== required) lock(dynamic, school.x, school.y)
+      if (level.room === 'home' || house) {
+        const target = house
+          ? bits & pickupBit('c')
+            ? school
+            : house
+          : bits & BITS.visit
+            ? threshold
+            : school
+        objectiveCorners(dynamic, target.x, target.y)
+      }
       lastBits = bits
     }
     return dynamic.canvas
   }
-  return { size, background, school, cars, crossings, ovens, threshold, current, shore }
+  return {
+    size,
+    background,
+    underlay: underlay?.canvas,
+    school,
+    cars,
+    crossings,
+    street,
+    ovens,
+    threshold,
+    current,
+    shore,
+    junction,
+  }
 }

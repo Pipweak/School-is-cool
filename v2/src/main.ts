@@ -1,15 +1,17 @@
+import { actionFeedback } from './ui/feedback'
 import { createUI } from './ui'
 import { load, tabWriter } from './app/save'
 import { session } from './app/session'
 import { levels } from './levels'
 import { soundtrack } from './audio'
+import { firstMorning } from './app/lessons'
 import type { Command, Dispatch, Model } from './contracts'
 
 const root = document.getElementById('app')!
 const french = navigator.language.startsWith('fr')
 const audio = soundtrack()
 let send: Dispatch = () => {}
-const ui = createUI(root, levels, (action) => send(action))
+const ui = createUI(root, levels, (action) => send(action), audio.sound)
 const overlay = root.querySelector('.overlay')!
 overlay.innerHTML = '<p class="loading">School is Cool</p>'
 
@@ -40,8 +42,8 @@ async function boot() {
       music: audio.update,
       sound(name, n) {
         audio.sound(name, n)
-        if (save.settings.vibration && ['win', 'wall', 'switch'].includes(name))
-          navigator.vibrate?.(name === 'win' ? [35, 45, 40] : 12)
+        if (save.settings.vibration && ['win', 'record', 'wall', 'switch'].includes(name))
+          navigator.vibrate?.(name === 'win' || name === 'record' ? [35, 45, 40] : 12)
       },
       fullscreen() {
         const request = document.fullscreenElement
@@ -53,7 +55,11 @@ async function boot() {
     corrupt,
     unavailable,
   )
-  send = dispatch
+  send = (action) => {
+    const before = model.state
+    dispatch(action)
+    actionFeedback(root, model, action, before)
+  }
   window.setInterval(() => {
     if (model.screen !== 'play' || document.hidden) return
     tick()
@@ -67,6 +73,7 @@ async function boot() {
   if (debug) dispatch('continue')
 }
 function bindInput(model: Model) {
+  const guided = () => model.screen === 'tutorial' && firstMorning(model.level) && model.lesson === 3
   const keys: Record<string, Command> = {
     arrowleft: 'left',
     a: 'left',
@@ -93,29 +100,47 @@ function bindInput(model: Model) {
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented || e.isComposing) return
     const key = e.key.toLowerCase()
-    const command = key === 'escape' ? 'back' : model.screen === 'play' ? keys[key] : undefined
+    const command =
+      key === 'escape'
+        ? 'back'
+        : model.screen === 'play' || (guided() && keys[key] === 'right')
+          ? keys[key]
+          : undefined
     if (!command) return
     e.preventDefault()
     if (!e.repeat) send(command)
   })
   let swipe: PointerEvent | undefined
+  let swipeLevel: Model['level']
   ui.host.style.touchAction = 'none'
-  ui.host.addEventListener('pointerdown', (e) => {
-    if (model.screen !== 'play' || !e.isPrimary || e.button !== 0) {
+  root.addEventListener('pointerdown', (e) => {
+    const target = e.target as Element
+    // The standard bubble can cover the middle of the rink on phones.
+    // Keep OK clickable, but accept a guided swipe across the text too.
+    const receiver = guided() && !target.closest('button') ? overlay : ui.host
+    if (
+      (model.screen !== 'play' && !guided()) ||
+      !receiver.contains(target) ||
+      !e.isPrimary ||
+      e.button !== 0 ||
+      model.transferring
+    ) {
       swipe = undefined
       return
     }
-    ui.host.setPointerCapture(e.pointerId)
+    receiver.setPointerCapture(e.pointerId)
+    swipeLevel = model.level
     swipe = e
   })
-  ui.host.addEventListener('lostpointercapture', () => {
+  root.addEventListener('lostpointercapture', () => {
     swipe = undefined
   })
-  ui.host.addEventListener('pointerup', (e) => {
+  root.addEventListener('pointerup', (e) => {
     if (!swipe || swipe.pointerId !== e.pointerId) return
     const x = e.clientX - swipe.clientX,
       y = e.clientY - swipe.clientY
     swipe = undefined
+    if (swipeLevel !== model.level) return
     const long = Math.max(Math.abs(x), Math.abs(y))
     if (long < 20 || long < 1.1 * Math.min(Math.abs(x), Math.abs(y))) return
     send(Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : y < 0 ? 'up' : 'down')

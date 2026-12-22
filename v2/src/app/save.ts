@@ -1,18 +1,24 @@
 import { totalMoves, type Dir, type Level, type Move, type Settings, type State } from '../contracts'
-import { BITS, initial, pickupBit, simulateMove } from '../core'
+import { initial, pickupBit, simulateMove } from '../core'
 import { chapters } from '../levels/classicChapters'
+
+export const curbCommands = { up: 'curbUp', down: 'curbDown', left: 'curbLeft', right: 'curbRight' } as const
 
 export type Save = {
   settings: Settings
   best: Record<number, number>
   id: number
   started: boolean
-  route: Dir[]
+  // A red light can end a slide at the curb. Replay must reproduce
+  // that stop without consulting the current phase of the signal.
+  route: (Dir | (typeof curbCommands)[Dir])[]
   // The command waiting at a crossing is not part of the completed route yet.
   waiting?: Dir
+  roadMs?: number
   branch?: 'forest' | 'river'
   elapsed?: number
   seen?: (number | string)[]
+  morningStep?: number
   legacyRecords?: { best: Record<number, number>; times: Record<number, number> }
   retiredRecords?: Record<string, { moves: number; time?: number }>
   importedUnlock?: number
@@ -102,7 +108,7 @@ function validatedProgress(
   return completed
 }
 
-// Classroom visits finish the trip. Other shops resume the outdoor slide.
+// Classroom visits finish the trip. Other shops return to the street.
 export function visitFor(level: Level, before: State, after: State) {
   if (!level.interiors) return
   const gained = after.bits & ~before.bits
@@ -111,44 +117,44 @@ export function visitFor(level: Level, before: State, after: State) {
   }
 }
 
-// A visit interrupts one command. Keep the full endpoint for saves and search,
-// but play the two halves on opposite sides of the interior.
+// Show the entrance even when the saved outdoor stop is a side exit.
 export function visitMotion(level: Level, before: State, move: Move) {
   const room = visitFor(level, before, move.state)
   if (!room || room.room === 'school') return
-  const index = move.path.findIndex((step) => level.interiors?.[step.tile] === room)
-  const door = move.path[index]
-  const twin = move.twinPath?.[index]
-  const state: State = { ...before, x: door.x, y: door.y, bits: door.bits }
-  if (twin) state.twin = twin.tile === 'G' ? -1 : twin.y * level.rows[0].length + twin.x
+  const side = move.path.at(-1)?.tile === 'E'
+  const path = side ? move.path.slice(0, -1) : move.path
+  const door = path.at(-1)!
   const approach: Move = {
-    accepted: true,
+    ...move,
     entrance: door.tile,
     stop: 'pickup',
-    state,
-    path: move.path.slice(0, index + 1),
-    twinPath: move.twinPath?.slice(0, index + 1),
+    state: { ...move.state, x: door.x, y: door.y },
+    path,
   }
-  const exit = move.path[index + 1]
-  const side = exit?.teleport && exit.tile === 'E'
-  const start = side ? { ...state, x: exit.x, y: exit.y } : state
-  const offset = index + (side ? 2 : 1)
-  const remaining = { ...move, path: move.path.slice(offset), twinPath: move.twinPath?.slice(offset) }
-  return { approach, start, remaining }
+  return { approach }
 }
 
 // The bus is a checkpoint in the same sequence of inputs. Derive its
 // position, inventory and move count from the replay instead of trusting a
 // saved leg number or a copy of the game state.
-export function replayTrip(level: Level, route: Dir[], branch?: Save['branch'], allowFinish = false) {
+export function replayTrip(level: Level, route: Save['route'], branch?: Save['branch'], allowFinish = false) {
   const history: State[] = []
   let state = initial(level)
   let checkpoint = 0
-  let outside:
-    | { level: Level; state: State; checkpoint: number; dir: Dir; motion?: ReturnType<typeof visitMotion> }
-    | undefined
-  let returning: typeof outside
-  for (const [index, dir] of route.entries()) {
+  let outside: { level: Level; state: State; checkpoint: number } | undefined
+  for (const [index, command] of route.entries()) {
+    if (command === 'curbUp' || command === 'curbDown' || command === 'curbLeft' || command === 'curbRight') {
+      if (level.road === undefined) return
+      const dir = (Object.keys(curbCommands) as Dir[]).find((d) => curbCommands[d] === command)!
+      const move = simulateMove(level, state, dir)
+      const light = move.path.findIndex((step) => step.tile === 'L')
+      if (!move.accepted || light <= 0) return
+      const { x, y, bits } = move.path[light - 1]
+      history.push(state)
+      state = { ...state, x, y, bits }
+      continue
+    }
+    const dir = command
     if (dir !== 'up' && dir !== 'right' && dir !== 'down' && dir !== 'left') return
     const move = simulateMove(level, state, dir)
     if (!move.accepted) return
@@ -160,7 +166,7 @@ export function replayTrip(level: Level, route: Dir[], branch?: Save['branch'], 
     }
     history.length = 0
     if (entered) {
-      outside = { level, state: move.state, checkpoint, dir, motion: visitMotion(level, state, move) }
+      outside = { level, state: move.state, checkpoint }
       checkpoint = index + 1
       level = entered
       state = initial(level)
@@ -168,23 +174,22 @@ export function replayTrip(level: Level, route: Dir[], branch?: Save['branch'], 
     }
     const departure = outside?.state ?? move.state
     if (outside) {
-      if (index === route.length - 1) returning = outside
       level = outside.level
       state = outside.state
       checkpoint = outside.checkpoint
       outside = undefined
-      // The entrance and the bus may be on the same glide.
+      // Only the classroom ends the journey instead of returning to the street.
       if (!state.won) continue
     }
     if (!level.next) {
       if (allowFinish && index === route.length - 1)
-        return { level, state: departure, history, checkpoint, outside, returning, finished: true }
+        return { level, state: departure, history, checkpoint, outside, finished: true }
       return
     }
     // These two journeys have a compulsory action before boarding. Never
     // let a replay grant the key or the lock change without its pickup.
     if (
-      (level.next.rows.some((row) => row.includes('K')) || (level.next.startBits ?? 0) & BITS.water) &&
+      (level.next.rows.some((row) => row.includes('K')) || (level.id === 146 && level.next.sluice)) &&
       level.stage &&
       !(departure.bits & pickupBit('c'))
     )
@@ -194,7 +199,7 @@ export function replayTrip(level: Level, route: Dir[], branch?: Save['branch'], 
     state = initial(level)
     checkpoint = index + 1
   }
-  return { level, state, history, checkpoint, outside, returning, finished: false }
+  return { level, state, history, checkpoint, outside, finished: false }
 }
 
 // The catalogue records the exact assignment of keys to ordinals at save time.
@@ -248,6 +253,18 @@ function classicLessons(levels: Level[], seen: unknown[]) {
   const pair = levels.find((l) => l.rows.some((row) => row.includes('b')))
   if (pair && seen.includes(32)) ids.push(pair.id)
   return ids
+}
+
+function riverCurrent(day: Level | undefined): Dir | undefined {
+  for (let level = day; level; level = level.next) if (level.drift) return level.drift
+}
+
+function formerCurrent(level: Level, drift: Dir): Level {
+  return {
+    ...level,
+    drift: level.drift ? drift : undefined,
+    next: level.next && formerCurrent(level.next, drift),
+  }
 }
 
 function decode(raw: string | null, levels: Level[]) {
@@ -319,6 +336,16 @@ function decode(raw: string | null, levels: Level[]) {
   if (legacyRecords) save.legacyRecords = legacyRecords
   if (version === 1 && completed) save.legacyRecords = { best, times } as Save['legacyRecords']
   if (version !== 1) {
+    const step = envelope.save.morningStep
+    if (
+      version === VERSION &&
+      active?.id === 1 &&
+      typeof step === 'number' &&
+      Number.isInteger(step) &&
+      step > 0 &&
+      step <= 3
+    )
+      save.morningStep = step
     const retired = version === VERSION ? (envelope.save.retiredRecords ?? {}) : {}
     if (!restoreScores(save, keys, current, best, times, retired)) return
     if (Array.isArray(seen)) {
@@ -351,10 +378,43 @@ function decode(raw: string | null, levels: Level[]) {
   )
   if (started && levels.slice(0, unlocked - 1).some((l) => !save.best[l.id])) save.importedUnlock = unlocked
   if (!active) return { valid: true, save }
+  // Before the indoor lessons, an unfinished day could already be marked
+  // read at the storefront. Keep that greeting read without hiding the visit.
+  if (
+    started &&
+    !save.best[active.id] &&
+    save.seen?.includes(active.id) &&
+    [30, 65, 80, 110, 150].includes(active.id)
+  ) {
+    const street = active.id === 150 ? active.next : active
+    if (street?.key) save.seen[save.seen.indexOf(active.id)] = street.key
+  }
   const branch = envelope.save.branch
   if (active.alternate && (branch === 'forest' || branch === 'river')) save.branch = branch
   const valid =
     Array.isArray(route) && !!replayTrip(active, route, save.branch) && (started || route.length === 0)
+  // Before directional ice, all rivers flowed right. An old detour may
+  // no longer replay. Verify it under the original rules before restoring
+  // the last checkpoint, so a genuine corrupt route still uses the backup.
+  const drift = riverCurrent(active)
+  if (
+    !valid &&
+    started &&
+    Array.isArray(route) &&
+    drift &&
+    drift !== 'right' &&
+    envelope.riverCurrent === undefined
+  ) {
+    const old = replayTrip(formerCurrent(active, 'right'), route, save.branch)
+    if (old) {
+      const prefix = route.slice(0, old.checkpoint)
+      const checkpoint = replayTrip(active, prefix, save.branch)
+      if (checkpoint?.level.key === old.level.key) {
+        save.route = prefix
+        return { valid: true, save }
+      }
+    }
+  }
   if (valid) {
     save.route = route
     const waiting = envelope.save.waiting
@@ -370,6 +430,9 @@ function decode(raw: string | null, levels: Level[]) {
       levels.length > keys.length
     )
       save.id = active.id + 1
+    const roadMs = envelope.save.roadMs
+    if (started && typeof roadMs === 'number' && Number.isSafeInteger(roadMs) && roadMs >= 0)
+      save.roadMs = roadMs
     const elapsed = envelope.save.elapsed
     if (started && typeof elapsed === 'number' && Number.isSafeInteger(elapsed) && elapsed > 0)
       save.elapsed = elapsed
@@ -422,6 +485,7 @@ export function write(save: Save, levels: Level[], committed?: (raw: string) => 
     const raw = JSON.stringify({
       version: VERSION,
       keys: levels.map(levelKey),
+      riverCurrent: riverCurrent(levels[save.id - 1]),
       updatedAt: new Date().toISOString(),
       save,
     })

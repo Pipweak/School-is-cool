@@ -2,6 +2,7 @@ import type { Room } from '../contracts'
 
 type Label = [string, string]
 export const buildings: Record<Room, Label> = {
+  home: ['La chambre de Mika', 'Mika’s bedroom'],
   bakery: ['La boulangerie', 'The bakery'],
   cafe: ['Le café', 'The café'],
   grandma: ['Chez mamie', 'Grandma’s house'],
@@ -158,7 +159,7 @@ L’écluse lointaine|The distant lock
 Un croissant, vite !|A croissant in a hurry
 Le tram du matin|Morning tram
 Par les quais|Along the quays
-Un livre à rendre|A book to return
+Le livre d’exercices|The workbook
 Le grand carrefour|The crossroads
 Le jardin de mamie|Grandma’s garden
 Une minute de pause|A minute to spare

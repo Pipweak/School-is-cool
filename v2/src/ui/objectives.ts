@@ -1,109 +1,108 @@
 import { basinDepth, BITS, pickupBit, requiredItems, roomExit } from '../core'
-import type { Level, Model, Room } from '../contracts'
+import type { Model, Room } from '../contracts'
 import { surface } from '../art/pixels'
-import { bagStop, insideGoal, mission, roomDoor } from '../art/interiors'
-import { bus } from '../art/transit'
+import { locker, insideGoal, mission, roomDoor } from '../art/interiors'
+import { portrait } from '../art/mika'
+import { schoolhouse } from '../art/tiles'
 import { icon } from './art'
 import { copy, type Key } from './text'
 
-const sprites = new Map<string, string>()
-function badge(name: Room | 'bus' | 'S' | 'E' | 'locker' | number, label: string, done: boolean) {
-  const k = String(name)
-  if (!sprites.has(k)) {
-    const ctx = surface(28)
-    if (typeof name === 'number') mission(ctx, 14, 14, name)
-    else if (name === 'locker') bagStop(ctx, 14, 14, true, false)
-    else if (name === 'bus') bus(ctx, 14, 14)
+type SymbolName = Room | 'mika' | 'miko' | 'destination' | 'locker' | 'E' | 'S' | 114 | 146
+const symbols = new Map<SymbolName, string>()
+export function image(name: SymbolName) {
+  let src = symbols.get(name)
+  if (!src) {
+    const head = name === 'mika' || name === 'miko'
+    const ctx = surface(head ? 22 : 28)
+    if (head) portrait(ctx, 11, 10, name === 'miko')
+    else if (name === 'destination') schoolhouse(ctx, 14, 15)
+    else if (name === 'locker') locker(ctx, 14, 14, false)
+    else if (typeof name === 'number') mission(ctx, 14, 14, name)
     else if (name === 'S' || name === 'E') roomDoor(ctx, 14, 14, true, name === 'E')
     else insideGoal(ctx, 14, 14, name)
-    sprites.set(k, ctx.canvas.toDataURL())
+    src = ctx.canvas.toDataURL()
+    symbols.set(name, src)
   }
-  return `<span class="token${done ? ' collected' : ''}" title="${label}" aria-label="${label}${done ? ' ✓' : ''}" role="img"><img src="${sprites.get(k)}" alt="">${done ? icon('check') : ''}</span>`
+  return '<img alt="" src="' + src + '">'
+}
+export const check = '<i class="route-check">' + icon('check') + '</i>'
+function badge(name: SymbolName, label: string, done: boolean, later = false) {
+  return `<span data-task="${name}" role="img" aria-label="${label}${done ? ' ✓' : ''}" class="errand${later ? ' later' : ''}">${image(name)}${done ? check : ''}</span>`
 }
 
-export function objectives(m: Pick<Model, 'level' | 'state' | 'journey' | 'settings' | 'transferring'>) {
-  const { level, state, journey } = m
+const roomNames: Record<Room, Key> = {
+  home: 'schoolbag',
+  bakery: 'croissant',
+  cafe: 'coffee',
+  grandma: 'grandma',
+  school: 'classroom',
+  library: 'book',
+}
+
+export function objectives(m: Pick<Model, 'level' | 'state' | 'settings' | 'outside'>) {
+  const { level, state, outside } = m
   const { t, local } = copy(m.settings.lang)
-  const items = requiredItems(level)
-  const places: Level[] = []
-  for (let stop: Level | undefined = journey; stop; stop = stop.next) places.push(stop)
-  const stage = level.stage ?? 1
-  const route =
-    places.length > 1
-      ? `<span class="leg" aria-label="${t('leg')} ${stage}/${places.length}">${stage}/${places.length}</span>`
-      : ''
-  const roomNames: Record<Room, Key> = {
-    bakery: 'croissant',
-    cafe: 'coffee',
-    grandma: 'grandma',
-    school: 'classroom',
-    library: 'book',
-  }
-  const destination = level.next ? (level.alternate ? t('twoBuses') : t(level.next.biome!)) : t('school')
-  const destinationIcon = level.next ? 'bus' : 'home'
-  const active = level.room
-  const objectives: string[] = []
+  const tasks: string[] = []
   let label = ''
-  if (active) {
-    label = t(roomNames[active])
-    const done = !!(state.bits & BITS.visit)
-    objectives.push(badge(active, label, done))
-    if (done) label = ''
-    const door = roomExit(level)
-    if (done && door) {
-      label = t(door === 'E' ? 'sideExit' : 'entrance')
-      objectives.push('→', badge(door, label, false))
-    }
+  // The street records a visit on entry. Check its icon only once the item
+  // is collected inside. Retain previous visits even when the order is free.
+  const street = outside?.level ?? level
+  const progress = outside?.state ?? state
+  const items = requiredItems(street)
+  if (level.room === 'school' || (level.room && !outside)) {
+    label = t(roomNames[level.room])
+    tasks.push(badge(level.room, label, !!(state.bits & BITS.visit) || state.won))
   } else {
-    const goals: Room[] = ['cafe', 'bakery', 'grandma']
-    for (const [i, item] of [...'ckm'].entries()) {
+    for (const item of 'ckm') {
       const bit = pickupBit(item)
       if (!(items & bit)) continue
-      const special =
-        level.id === 30 ? 'schoolbag' : level.id === 114 ? 'key' : level.id === 146 ? 'lockControl' : null
-      const interior = level.interiors?.[item]
-      const bag = interior?.room === 'school'
-      const text = bag ? t('locker') : interior ? local(interior.title) : t(special ?? roomNames[goals[i]])
-      const done = !!(state.bits & bit)
-      objectives.push(badge(bag ? 'locker' : special ? level.id : (interior?.room ?? goals[i]), text, done))
-      if (!label && !done) label = text
+      const destination = street.interiors?.[item]
+      const room = destination?.room
+      const visiting = room && room === level.room
+      const done = visiting ? !!(state.bits & BITS.visit) : !!(progress.bits & bit)
+      const name = room === 'school' ? 'locker' : (room ?? (street.id === 114 ? 114 : 146))
+      const text = visiting
+        ? t(roomNames[room])
+        : room === 'home'
+          ? t('mikaHome')
+          : room === 'school'
+            ? t('locker')
+            : destination
+              ? local(destination.title)
+              : t(name === 114 ? 'key' : 'lockControl')
+      tasks.push(badge(name, text, done, street.ordered && !!label && !done))
+      if (!done && (!label || visiting)) label = text
     }
-    if (level.interiors && !level.ordered && objectives.length > 1 && !(state.bits & items))
-      label = t('anyOrder')
+    if (!level.room && !street.ordered && tasks.length > 1 && !(progress.bits & items)) label = t('anyOrder')
+  }
+  if (level.room && state.bits & BITS.visit) {
+    const door = roomExit(level)
+    if (door) {
+      label = t(door === 'E' ? 'sideExit' : 'entrance')
+      if (tasks.length === 1) tasks.push(icon('right'), badge(door, label, false))
+    }
   }
   if (level.id === 114 && level.biome === 'forest') {
     label = t('gateOpen')
-    objectives.push(badge(114, label, true))
+    tasks.push(badge(114, label, true))
   }
-  if (level.id === 146 && level.biome === 'river') {
-    const depth = basinDepth(state.bits)
-    label = t(depth === 1 ? 'poolsLevel' : depth === 0 ? 'pinkOpen' : 'yellowOpen')
-    objectives.push(badge(146, label, true))
+  if (level.sluice) {
+    const right = basinDepth(state.bits) === 1
+    label = t(right ? 'rightBank' : 'leftBank')
+    tasks.push(badge(146, label, true), icon(right ? 'right' : 'left'))
   }
-  if (state.twin !== undefined) {
-    const arrived = Number(state.twin < 0) + Number(level.rows[state.y][state.x] === 'G')
-    objectives.push(`<span class="twins">${t('twins')} ${arrived}/2</span>`)
+  const friends = street.mechanics?.duo && progress.twin !== undefined && level.room !== 'school'
+  let path = tasks.join(street.ordered ? icon('right') : '')
+  if (friends) {
+    const mika = street.rows[progress.y][progress.x] === 'G'
+    const miko = progress.twin! < 0
+    path +=
+      badge('mika', 'Mika', mika) +
+      badge('miko', 'Miko', miko) +
+      icon('right') +
+      image('destination') +
+      `<span class="visually-hidden">${t('school')}</span>${Number(mika) + Number(miko)}/2`
   }
-  if (m.transferring) return route + ' ' + t(level.room ? 'indoors' : 'ride')
-  if (!route && !objectives.length) return ''
-  const target = level.room ? '' : icon(destinationIcon) + ' ' + destination
-  const path = objectives.join(level.ordered ? ' → ' : '')
-  const progress = places
-    .map((stop, i) => {
-      const current = i + 1 === stage
-      const place =
-        journey.alternate && stage === 1 && i === 1 ? '?' : t((current ? level.biome : stop.biome)!)
-      const destination = places[i + 1]?.biome
-      return `<span class="waypoint ${current ? 'here' : i + 1 < stage ? 'past' : ''}">${destination ? badge('bus', t('bus'), i + 1 < stage) : icon('home')}${place}${i + 1 < stage ? ' ✓' : ''}</span>`
-    })
-    .join('')
-  const rail = places.length > 1 ? `<span class="waypoints" aria-hidden="true">${progress}</span>` : ''
-  return (
-    route +
-    path +
-    (label ? `<span class="goal-name">${label}</span>` : '') +
-    (label && target ? ' → ' : '') +
-    target +
-    rail
-  )
+  if (!path) return ''
+  return `<div class="errands${friends ? ' friends' : ''}" role="status">${path}${label ? `<span class="visually-hidden goal-name">${label}</span>` : ''}</div>`
 }

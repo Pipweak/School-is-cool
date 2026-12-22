@@ -25,9 +25,9 @@ const moves: Record<Dir, [string, string]> = {
 }
 const mechanics: [RegExp, string][] = [
   [/\*/, 'Neige'],
-  [/!/, 'Barrière fragile'],
+  [/!/, 'Bonhomme de neige'],
   [/X/, 'Caisse'],
-  [/=/, 'Plaque'],
+  [/=/, 'Monte-charge'],
   [/\|/, 'Portillon'],
   [/E/, 'Sortie latérale'],
   [/o/, 'Tunnel'],
@@ -42,17 +42,18 @@ const mechanics: [RegExp, string][] = [
   [/q/, 'Bassins'],
   [/[1-4]/, 'Sens unique'],
   [/L/, 'Feu au vert'],
-  [/d/, 'Déviation'],
-  [/T/, 'Jumeaux'],
+  [/d/, 'Bornes escamotables'],
+  [/T/, 'Mika et Miko'],
 ]
 
 function note(level: Level) {
   if (level.room) {
     const task = {
+      home: 'Prendre le cartable',
       bakery: 'Attraper le croissant',
       cafe: 'Trouver la tasse',
       grandma: 'Rejoindre mamie',
-      library: 'Rendre le livre',
+      library: 'Emprunter le livre',
       school: 'Trouver la classe',
     }[level.room]
     const door = roomExit(level)
@@ -69,15 +70,7 @@ function note(level: Level) {
     labels.push(stops.join(level.ordered ? ' → ' : ' et '))
     if (stops.length > 1 && !level.ordered) labels.push('Ordre libre')
   } else if (map.includes('c'))
-    labels.push(
-      level.id === 30
-        ? 'Cartable à la maison'
-        : level.id === 114
-          ? 'Clé'
-          : level.id === 146
-            ? 'Écluse'
-            : 'Courses',
-    )
+    labels.push(level.id === 114 ? 'Clé' : level.id === 146 ? 'Écluse' : 'Courses')
   return labels.join(' · ') || 'Glissade et obstacles fixes'
 }
 
@@ -103,15 +96,17 @@ function panel(level: Level, label: string) {
   if (localDebug) {
     const play = document.createElement('a')
     play.className = 'play'
-    const key = level.tidalBank ? 'tide-' + level.id : level.key!
+    const key = level.sluice ? 'sluice-' + level.id : level.tidalBank ? 'tide-' + level.id : level.key!
     play.href = `./?debug=${level.id}&board=${encodeURIComponent(key)}`
-    play.textContent = level.tidalBank
-      ? 'Jouer la marée'
-      : level.ferry
-        ? 'Jouer la traversée'
-        : level.room
-          ? 'Jouer dans ce bâtiment'
-          : 'Jouer cette étape'
+    play.textContent = level.sluice
+      ? 'Jouer l’écluse'
+      : level.tidalBank
+        ? 'Jouer la marée'
+        : level.ferry
+          ? 'Jouer la traversée'
+          : level.room
+            ? 'Jouer dans ce bâtiment'
+            : 'Jouer cette étape'
     find('.replay', card).prepend(play)
   }
   const canvas = find<HTMLCanvasElement>('canvas', card)

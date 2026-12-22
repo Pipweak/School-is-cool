@@ -2,6 +2,7 @@ import type { Level, Biome, Room, Pos } from '../contracts'
 import { lessons as classic } from './classicLessons'
 
 export type Lesson = {
+  focusRoute?: boolean
   target: string
   title: [string, string]
   text: [string, string]
@@ -13,19 +14,46 @@ const tip = (target: string, fr: string, en: string, textFr: string, textEn: str
   text: [textFr, textEn],
 })
 
+const routeTip = (fr: string, en: string, textFr: string, textEn: string): Lesson => ({
+  ...tip('S', fr, en, textFr, textEn),
+  focusRoute: true,
+})
+
 // Each lesson waits until the relevant board is visible. Multiple stops never
 // introduce a rule on a map that cannot demonstrate it.
+export const firstMorning = (level: Level) => level.id === 1 && level.stage === 1 && level.biome === 'village'
+
 const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
   1: {
     village: [
       tip(
         'S',
-        'Mika au village',
-        'Mika in the village',
-        'Mika adore l’école ! Mais ce matin, les rues du village sont couvertes de glace. Aide-la à faire le trajet.',
-        'Mika loves school! But this morning the village streets are covered in ice. Help her get there.',
+        'Voici Mika !',
+        'Meet Mika!',
+        'Mika adore aller à l’école ! Mais cette nuit, il a tellement gelé que les rues de son village se sont transformées en patinoire !',
+        'Mika loves going to school! But it was so cold last night that the streets of her village turned into an ice rink!',
       ),
-      ...classic[1]!.slice(1),
+      tip(
+        'G',
+        'Vite, la cloche va sonner !',
+        'Hurry, the bell’s about to ring!',
+        'Mika a promis à Mamie d’être à l’heure. Tu l’aides à rejoindre l’école ?',
+        'Mika promised Grandma she’d be on time. Will you help her get to school?',
+      ),
+      tip(
+        '#',
+        'Heureusement, il y a ce rocher !',
+        'Good thing there’s a rock!',
+        'Sur la glace, Mika file sans pouvoir freiner ! Elle s’arrête juste avant un obstacle ou au bord de la patinoire.',
+        'Mika can’t brake on the ice! She stops just before an obstacle or at the edge of the rink.',
+      ),
+      tip(
+        'S',
+        'À toi de jouer !',
+        'Your turn!',
+        'Une petite poussée et c’est parti ! Fais glisser Mika vers la droite jusqu’au rocher. Elle pourra ensuite changer de direction.',
+        'One little push and off she goes! Slide Mika to the right, towards the rock. Once she stops, she can change direction.',
+      ),
     ],
   },
   6: {
@@ -34,31 +62,37 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
         '*',
         'La première neige',
         'First snow',
-        'Il a neigé cette nuit ! Ce petit tas de neige arrête Mika. Elle peut en profiter pour changer de direction.',
-        'It snowed overnight! This snowdrift stops Mika so she can change direction.',
+        'Mika reconnaît les traces de Mamie dans la neige. Glisse sur ce tas pour t’arrêter et choisir une autre direction.',
+        'Mika spots Grandma’s footprints in the snow. Slide onto this snowdrift to stop and pick a new direction.',
       ),
     ],
   },
   11: {
     village: [
       tip(
-        'a',
+        'A',
         'Le chemin est fermé !',
-        'The path is closed!',
-        'Mika a repéré un interrupteur sur la glace. Glisse dessus pour ouvrir la grille. Un autre passage la referme.',
-        'Mika spotted a switch on the ice. Slide over it to open the gate. Cross it again to close it.',
+        'The way is blocked!',
+        'Mika aperçoit l’école derrière la grille. Comment l’ouvrir ? Cherche sur la glace le même symbole.',
+        'Mika can see the school behind the gate. How can she open it? Look for the same symbol on the ice.',
       ),
-      classic[55]![1],
+      tip(
+        'a',
+        'Le bouton de Mika',
+        'Mika’s button',
+        'Le voilà ! Glisse sur ce bouton pour ouvrir la grille. Si Mika repasse dessus, la grille se referme.',
+        'There it is! Slide over this button to open the gate. If Mika crosses it again, the gate closes.',
+      ),
     ],
   },
   17: {
     village: [
       tip(
         'b',
-        'Deux circuits',
-        'Two circuits',
-        'La croix et le cercle commandent chacun leur grille. Suis les symboles.',
-        'Cross and circle each operate their own gate. Match the symbols.',
+        'Le jeu des paires',
+        'A matching game',
+        '« À chaque bouton sa grille », dit Mamie. Aide Mika à retrouver les paires. La croix va avec la croix, le cercle avec le cercle.',
+        '“Every button has its own gate,” says Grandma. Help Mika match the crosses and the circles.',
       ),
     ],
   },
@@ -66,10 +100,10 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     village: [
       tip(
         '!',
-        'Une barrière fragile',
-        'A fragile fence',
-        'Avec le gel, la barrière se fendille. Elle arrête Mika au premier choc, puis se brise.',
-        'The frost has cracked the fence. It stops Mika once, then breaks apart.',
+        'Un nez de travers',
+        'A crooked nose',
+        'Oups ! Au premier choc, le bonhomme s’écroule et Mika s’arrête. Donne-lui un nouvel élan pour passer.',
+        'Oops! One bump knocks the snowman down and Mika stops. Give her another push to get through.',
       ),
     ],
   },
@@ -77,10 +111,19 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     village: [
       tip(
         'c',
-        'Retour à la maison',
-        'Back home',
-        'Mika a oublié son cartable dans l’entrée ! Retourne le chercher chez elle avant de filer à l’école.',
-        'Mika left her schoolbag by the front door! Stop by her house to pick it up on the way to school.',
+        'Un oubli à la maison',
+        'Something’s missing!',
+        '« Ton cartable, Mika ! » Mamie a raison, son dos est bien léger. Entre dans la maison pour le récupérer.',
+        '“Your schoolbag, Mika!” Grandma’s right. No wonder Mika’s back feels so light! Go inside to get it.',
+      ),
+    ],
+    home: [
+      tip(
+        'G',
+        'Le voilà !',
+        'There it is!',
+        'Glisse jusqu’au cartable de Mika. Une fois sur son dos, reviens à la porte verte.',
+        'Slide over to Mika’s schoolbag. Once it’s on her back, return to the green door.',
       ),
     ],
   },
@@ -88,10 +131,10 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     village: [
       tip(
         'X',
-        'Un coup de pouce',
-        'Give it a push',
-        'Pousse la caisse d’une case libre pour créer un nouvel arrêt. Annule si tu la coinces.',
-        'Push the crate one free tile to make a new stop. Undo if it gets stuck.',
+        'Une caisse sur la route',
+        'A crate in the way',
+        'Mika a une idée ! Pousse la caisse d’une case libre pour lui créer un arrêt. Coincée ? Touche Annuler.',
+        'Mika has an idea! Push the crate one space onto clear ice to give her a place to stop. Stuck? Tap Undo.',
       ),
     ],
   },
@@ -99,26 +142,25 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     village: [
       tip(
         'G',
-        'Le premier bus de Mika',
-        'Mika’s first bus',
-        'Aujourd’hui, Mika prend le bus pour la forêt. Rejoins l’arrêt jaune. Le bus sauvegarde le trajet.',
-        'Today Mika is taking the bus to the forest. Reach the yellow bus stop to save your progress.',
+        'Le premier bus',
+        'The first bus',
+        'La forêt est loin à pied ! Guide Mika jusqu’à l’arrêt jaune. Quand elle monte dans le bus, ton trajet est sauvegardé.',
+        'It’s a long walk to the forest! Guide Mika to the yellow bus stop. Getting on the bus saves your progress.',
       ),
     ],
     forest: [
-      tip(
-        'S',
+      routeTip(
         'Bienvenue en forêt !',
         'Welcome to the forest!',
-        'Les sapins cachent l’école ! Mika doit encore traverser la forêt. Les deux étapes comptent pour son record.',
-        'The pines hide the school! Mika still has to cross the forest. Both stages count towards her record.',
+        'Le bus repart. Tu vois Mika entre les sapins ? Ses glissades au village et en forêt comptent pour le même record.',
+        'There goes the bus. See Mika among the pines? Her slides in the village and the forest count towards one record.',
       ),
       tip(
         'o',
-        'Sous les pins',
+        'Sous les sapins',
         'Under the pines',
-        'Le tunnel te fait ressortir de l’autre côté sans changer ta direction. Vise la neige pour t’arrêter.',
-        'Slide through the tunnel without changing direction. Aim for snow to stop.',
+        'Où mène ce tunnel ? Mika ressort de l’autre côté sans changer de direction. La neige peut l’arrêter.',
+        'Where does this tunnel go? Mika slides out the other end in the same direction. Snow can stop her.',
       ),
     ],
   },
@@ -126,10 +168,10 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     village: [
       tip(
         '=',
-        'Garde la porte ouverte',
-        'Hold the door',
-        'Mika ne peut pas rester sur la plaque et franchir la porte en même temps ! Pousse la caisse dessus pour garder la porte ouverte.',
-        'Mika can’t stand on the plate and go through the gate at the same time! Push the crate onto the plate to keep the gate open.',
+        'Une idée de Mamie',
+        'Grandma’s idea',
+        '« Essaie avec la caisse ! » Pousse-la sur la plaque. Elle reste là et fait monter le plancher qui couvre le puits.',
+        '“Try the crate!” Push it onto the plate. It stays there and raises a wooden floor over the pit.',
       ),
     ],
   },
@@ -137,10 +179,10 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     forest: [
       tip(
         '/%',
-        'Un arbre est tombé !',
-        'A fallen tree!',
-        'Le tronc fait tourner Mika à angle droit. Si la sortie est bloquée, elle s’arrête sur le tronc.',
-        'The log turns Mika 90°. If the way out is blocked, she stops on the log.',
+        'Un tronc sur la piste',
+        'A log on the ice',
+        'Un arbre est tombé ! Le rondin fait tourner Mika d’un quart de tour. Si la sortie est bloquée, elle s’arrête dessus.',
+        'A tree fell over! The log turns Mika a quarter turn. If the way out is blocked, she stops on the log.',
       ),
     ],
   },
@@ -148,10 +190,19 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     village: [
       tip(
         'k',
-        'La boulangerie',
-        'The bakery',
-        'Mika est partie sans déjeuner ! Entre à la boulangerie, prends un croissant et reviens à la porte verte.',
-        'Mika missed breakfast! Go into the bakery, grab a croissant and return to the green door.',
+        'Ça sent bon !',
+        'That smells good!',
+        'Mika reconnaît l’odeur des croissants. Entre dans la boulangerie pour lui en chercher un.',
+        'Mika knows that smell. Fresh croissants! Go into the bakery to get one for her.',
+      ),
+    ],
+    bakery: [
+      tip(
+        'G',
+        'Tout chaud !',
+        'Fresh from the oven!',
+        'La boulangère a gardé un croissant pour Mika. Prends-le, puis reviens à la porte verte.',
+        'The baker saved a croissant for Mika. Pick it up, then return to the green door.',
       ),
     ],
   },
@@ -160,9 +211,9 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
       tip(
         'h',
         'Boïng !',
-        'Bounce!',
-        'Drôle de champignon ! Mika rebondit sur son chapeau et recule de deux cases au maximum avant de s’arrêter.',
-        'What a springy mushroom! Mika bounces off its cap and slides back up to two squares before stopping.',
+        'Boing!',
+        'Mika a touché le chapeau d’un champignon ! Elle rebondit et recule de deux cases au maximum, puis s’arrête.',
+        'Mika touched the mushroom’s cap! She bounces back up to two squares, then stops.',
       ),
     ],
   },
@@ -170,10 +221,10 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     village: [
       tip(
         '|',
-        'Le portillon',
-        'Turnstile',
-        'Mika passe le portillon dans le sens des flèches. Attention au retour ! Il pivote d’un quart de tour à chaque passage.',
-        'Mika can go through the gate along the arrows. Watch out on the way back! It turns a quarter turn each time.',
+        'Un tour de manège',
+        'Round and round',
+        'Mika passe dans le sens des flèches. À chaque passage, le portillon pivote d’un quart de tour. Regarde avant de revenir !',
+        'Mika follows the arrows through the gate. It turns a quarter turn each time. Look before you go back!',
       ),
     ],
   },
@@ -181,28 +232,36 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     village: [
       tip(
         'c',
-        'Le petit déjeuner',
-        'Breakfast to go',
-        'Mika a le ventre vide ! Entre au café pour la boisson et à la boulangerie pour le croissant. Commence où tu veux.',
-        'Mika is hungry! Visit the café for a drink and the bakery for a croissant. Start with either one.',
+        'Chocolat ou croissant ?',
+        'Cocoa or a croissant?',
+        'Mika découvre le café ! Pour son petit déjeuner, passe au café et à la boulangerie. À toi de choisir l’ordre.',
+        'Mika found a café! Visit the café and the bakery for breakfast. You choose where to go first.',
+      ),
+    ],
+    cafe: [
+      tip(
+        'G',
+        'Un chocolat chaud',
+        'Hot chocolate',
+        'La tasse de Mika l’attend au comptoir. Récupère-la, puis reviens à la porte verte.',
+        'Mika’s cup is waiting at the counter. Pick it up, then return to the green door.',
       ),
     ],
   },
   86: {
     river: [
-      tip(
-        'S',
+      routeTip(
         'Bienvenue à la rivière !',
         'Welcome to the river!',
-        'Le bus a déposé Mika sur la rive. Son école est de l’autre côté de l’eau. Comment traverser ?',
-        'The bus dropped Mika off by the river. Her school is on the other bank. How can she get across?',
+        'Le bus dépose Mika au bord de l’eau. Son école est sur l’autre rive. Tu vois de quoi traverser ?',
+        'The bus drops Mika off by the water. Her school is on the other side. Can you spot a way across?',
       ),
       tip(
         'F',
-        'Le radeau',
-        'The raft',
-        'Un radeau attend Mika au ponton de droite. Aide-la à le rejoindre. Elle s’arrêtera en montant à bord.',
-        'A raft is waiting at the dock on the right. Help Mika reach it. She’ll stop when she steps aboard.',
+        'Un radeau pour Mika',
+        'A raft for Mika',
+        'Mika a repéré un radeau au ponton de droite ! Guide-la jusque-là. Elle s’arrêtera en montant à bord.',
+        'Mika spotted a raft at the dock on the right! Guide her there. She’ll stop as soon as she gets on.',
       ),
     ],
   },
@@ -210,32 +269,20 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     forest: [
       tip(
         'w',
-        'Un fil à la patte',
-        'Caught in a web',
-        'Les patins de Mika se prennent dans la toile ! Elle s’arrête et sa prochaine glissade ne dépassera pas deux cases.',
-        'Mika’s skates get tangled in the web! She stops and can only slide up to two squares on her next move.',
-      ),
-    ],
-  },
-  98: {
-    village: [
-      tip(
-        'k',
-        'Au café',
-        'At the café',
-        'Mika grelotte ! Entre au café pour une boisson chaude. Prends sa tasse, puis reviens à la porte verte.',
-        'Mika is shivering! Stop at the café for a hot drink. Get her cup, then return to the green door.',
+        'Des fils aux patins',
+        'Tangled skates',
+        'Zut, la toile a pris les patins de Mika ! Elle s’arrête. À sa prochaine glissade, elle avancera de deux cases au maximum.',
+        'Oh no, Mika’s skates are caught in a web! She stops. Her next slide will take her at most two squares.',
       ),
     ],
   },
   102: {
     village: [
-      tip(
-        'G',
-        'Trois étapes',
-        'Three stops',
-        'Deux bus ce matin ! Le premier dépose Mika en forêt et le second au bord de la rivière. Chaque bus enregistre ton trajet.',
-        'Two buses this morning! The first takes Mika to the forest and the next to the river. Each bus saves your progress.',
+      routeTip(
+        'Deux bus ce matin !',
+        'Two buses this morning!',
+        'Suis le portrait de Mika du village à la forêt, puis à la rivière. À chaque arrêt de bus, ton trajet est sauvegardé.',
+        'Follow Mika’s picture from the village to the forest, then to the river. Each bus stop saves your progress.',
       ),
     ],
   },
@@ -243,21 +290,30 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     river: [
       tip(
         'I',
-        'La banquise',
-        'Drifting ice',
-        'Un morceau de glace flotte sur la rivière ! Il arrête Mika, puis dérive vers la droite à son départ si la voie est libre.',
-        'A piece of ice is floating on the river! It stops Mika, then drifts right when she leaves if there’s space.',
+        'Une île qui bouge',
+        'A moving island',
+        'La banquise arrête Mika. Dès qu’elle repart, la glace dérive d’une case si la voie est libre. La flèche garde le même sens.',
+        'The ice floe stops Mika. When she leaves, it drifts one square if there’s room. The arrow always points the same way.',
       ),
     ],
   },
   110: {
     village: [
       tip(
-        'c',
-        'Une surprise pour mamie',
+        'm',
+        'Une surprise pour Mamie',
         'A surprise for Grandma',
-        'C’est l’anniversaire de mamie ! Passe au café, puis à la boulangerie. Apporte-lui son petit déjeuner chez elle.',
-        'It’s Grandma’s birthday! Visit the café, then the bakery. Bring breakfast to her house.',
+        'C’est l’anniversaire de Mamie ! Passe au café, puis à la boulangerie. Apporte-lui son petit déjeuner dans cette maison.',
+        'It’s Grandma’s birthday! Stop at the café, then the bakery. Bring her breakfast to this house.',
+      ),
+    ],
+    grandma: [
+      tip(
+        'G',
+        'Joyeux anniversaire !',
+        'Happy birthday!',
+        'Mamie attend dans son fauteuil. Glisse jusqu’à elle pour lui offrir le petit déjeuner, puis reviens à la porte verte.',
+        'Grandma’s waiting in her armchair. Slide over to give her breakfast, then return to the green door.',
       ),
     ],
   },
@@ -285,10 +341,10 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     forest: [
       tip(
         'f',
-        'Sur tes pas',
-        'A little follower',
-        'Un renard suit Mika ! Il rejoint la case d’où elle est partie. Elle peut s’appuyer sur lui pour s’arrêter.',
-        'A fox is following Mika! It moves to the square she just left. She can use it to stop.',
+        'Des pas dans la neige',
+        'Snowy footprints',
+        'Un renard suit Mika ! Après chaque glissade, il rejoint la case qu’elle vient de quitter. Mika peut s’arrêter juste devant lui.',
+        'A fox is following Mika! After each slide, it moves to the square she left. She can stop right in front of it.',
       ),
     ],
   },
@@ -296,39 +352,27 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     river: [
       tip(
         'z',
-        'La marée',
-        'Changing tide',
-        '« Observe bien les vagues, Mika », lui disait Mamie. « Quand la marée se retire, la rivière dévoile un passage secret. »',
-        '“Watch the waves closely, Mika,” Grandma used to say. “When the tide goes out, the river reveals a secret passage.”',
+        'Le secret de Mamie',
+        'Grandma’s secret',
+        '« Regarde les vagues, Mika ! » Toutes les trois glissades, l’eau monte ou descend. Traverse quand la glace apparaît.',
+        '“Watch the waves, Mika!” Every three slides, the water rises or falls. Cross when the ice appears.',
       ),
     ],
   },
   126: {
     city: [
-      tip(
-        'S',
+      routeTip(
         'Bienvenue en ville !',
         'Welcome to the city!',
-        'Enfin les lumières de la ville ! Entre les immeubles, Mika doit suivre les panneaux pour rejoindre l’école.',
-        'City lights at last! Mika needs to follow the street signs between the buildings to reach school.',
+        'Que de lumières ! Le bus dépose Mika entre les immeubles. Pour trouver l’école, elle va devoir lire les panneaux.',
+        'So many lights! The bus drops Mika off among the tall buildings. She’ll need the signs to find her school.',
       ),
       tip(
         '1234',
-        'Sens unique',
-        'One way',
-        'Entre dans cette rue en suivant les chevrons. Les autres directions te bloquent.',
-        'Follow the chevrons to enter this street. Other directions are blocked.',
-      ),
-    ],
-  },
-  134: {
-    forest: [
-      tip(
-        'k',
-        'Un bisou pour mamie',
-        'A kiss for Grandma',
-        'Mika a promis un bisou à mamie avant l’école. Retrouve-la près du fauteuil, puis reviens à la porte verte.',
-        'Mika promised Grandma a kiss before school. Find her by the armchair, then return to the green door.',
+        'Dans le bon sens',
+        'One way only',
+        'Mika a repéré les flèches sur la chaussée. On ne peut entrer ici que dans le sens indiqué.',
+        'Mika spotted arrows on the road. You can only enter this street in the direction they point.',
       ),
     ],
   },
@@ -336,10 +380,10 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     city: [
       tip(
         'L',
-        'Regarde le feu',
-        'Watch the light',
-        'Au rouge, Mika s’arrête devant le feu et repart au vert en une seule glissade. Déjà devant le feu ? Attends le vert.',
-        'On red, Mika stops before the crossing and continues on green in one move. Already at the light? Wait for green.',
+        'Au feu rouge',
+        'Red light!',
+        '« Sur les bandes blanches, Mika ! » Au rouge, elle s’arrête au bord de la rue. Au vert, relance-la pour traverser.',
+        '“Use the crosswalk, Mika!” At a red light, she stops at the curb. When it turns green, slide again to cross.',
       ),
     ],
   },
@@ -347,30 +391,30 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     river: [
       tip(
         'q',
-        'Les bassins',
-        'Water levels',
-        'Mika ne peut traverser qu’un bassin vide. Glisse sur la roue rouge pour déplacer l’eau. Trois passages rétablissent le niveau de départ.',
-        'Mika can only cross an empty pool. Slide over the red wheel to shift the water. Three passes restore the starting levels.',
+        'Les deux bassins',
+        'The two pools',
+        'La rivière coupe le chemin ! En glissant sur la roue rouge, Mika déplace l’eau d’un côté à l’autre et libère la glace.',
+        'The river is in the way! Slide onto the red wheel to send the water to the other side and uncover the ice.',
       ),
     ],
   },
   146: {
-    river: [
-      tip(
-        'q',
-        'Les bassins sont à niveau',
-        'The pools are level',
-        'Le levier a mis les deux bassins au même niveau. Passe sur la roue rouge pour vider un côté et ouvrir le passage.',
-        'The lever levelled the pools. Slide over the red wheel to drain one side and open a path.',
-      ),
-    ],
     forest: [
       tip(
         'c',
-        'Le levier de l’écluse',
-        'The lock lever',
-        'L’eau est trop haute sur une rive. Avant le bus, passe sur ce levier pour équilibrer les deux bassins.',
-        'The water is too high on one bank. Slide over this lever before boarding to balance the two pools.',
+        'Le levier des bois',
+        'The forest lever',
+        'Mamie a reconnu le levier de l’écluse ! Glisse dessus avant de prendre le bus pour déverrouiller la roue.',
+        'Grandma knows this lever! Slide over it before catching the bus to unlock the wheel at the dam.',
+      ),
+    ],
+    river: [
+      tip(
+        'q',
+        'La roue est libre !',
+        'The wheel is free!',
+        'Ça a marché ! Grâce au levier de la forêt, Mika peut tourner la roue rouge. Glisse dessus pour déplacer l’eau.',
+        'It worked! The lever in the forest unlocked the red wheel. Slide onto it to move the water.',
       ),
     ],
   },
@@ -378,21 +422,29 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     city: [
       tip(
         'k',
-        'Un livre à rendre',
-        'A book due today',
-        'Mika a fini son livre hier soir. Entre à la bibliothèque, rends-le au comptoir et reviens à la porte verte.',
-        'Mika finished her book last night. Go into the library, return it at the desk and head back to the green door.',
+        'Le livre d’exercices',
+        'The workbook',
+        'Mika a besoin d’un livre d’exercices pour la classe. Entre à la bibliothèque pour l’emprunter.',
+        'Mika needs a workbook for class. Go into the library to borrow it.',
+      ),
+    ],
+    library: [
+      tip(
+        'G',
+        'Au comptoir',
+        'At the counter',
+        'Le livre de Mika est prêt ! Glisse jusqu’au comptoir pour l’emprunter, puis reviens à la porte verte.',
+        'Mika’s book is ready! Slide up to the counter to borrow it, then return to the green door.',
       ),
     ],
   },
   154: {
     village: [
-      tip(
-        'G',
-        'La grande traversée',
-        'The long way',
-        'Mika a quatre étapes devant elle ! Dans le menu Pause, tu peux rejouer une étape ou tout le trajet.',
-        'Mika has four stops ahead! Pause to replay a stage or the whole trip.',
+      routeTip(
+        'Quatre étapes !',
+        'Four stops!',
+        'Quelle matinée ! Suis le portrait de Mika. Dans Pause, tu peux rejouer l’étape en cours ou tout le trajet.',
+        'What a morning! Follow Mika’s picture. Open Pause to replay this stage or the whole trip.',
       ),
     ],
   },
@@ -400,10 +452,10 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     city: [
       tip(
         'd',
-        'Déviation',
-        'Diversion',
-        'Des travaux sur le chemin de l’école ! Glisse sur la commande pour ouvrir la rue barrée et fermer l’autre.',
-        'Roadworks on the way to school! Slide over the switch to open the blocked street and close the other one.',
+        'Les bornes jaunes',
+        'Yellow bollards',
+        'Mika a trouvé le bouton jaune ! Glisse dessus pour baisser les bornes d’un côté et lever les autres. Repasse pour inverser.',
+        'Mika found the yellow button! Slide over it to lower the posts on one side and raise the others. Cross it again to swap sides.',
       ),
     ],
   },
@@ -419,22 +471,22 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     ],
   },
   166: {
+    city: [
+      tip(
+        'k',
+        'Le casier de Mika',
+        'Mika’s locker',
+        'Mika arrive à l’école avec son cartable. Glisse sur le casier pour le ranger, puis rejoins l’entrée de l’école.',
+        'Mika’s at school with her schoolbag. Slide over the locker to put it away, then head to the school entrance.',
+      ),
+    ],
     school: [
       tip(
         'G',
         'La cloche va sonner !',
-        'The bell is about to ring!',
-        'Le cartable est rangé. Guide Mika entre les casiers jusqu’à sa classe. Pas besoin de revenir à la porte !',
-        'Her bag is put away. Guide Mika past the lockers to class. No need to go back to the door!',
-      ),
-    ],
-    city: [
-      tip(
-        'k',
-        'Un casier pour Mika',
-        'Mika’s locker',
-        'Mika doit ranger son cartable avant le cours. Passe au casier, puis rejoins l’école pour trouver sa classe.',
-        'Mika needs to put her bag away before class. Visit the locker, then head to the school to find her classroom.',
+        'The bell’s about to ring!',
+        'Le cartable est rangé ! Guide Mika jusqu’à sa classe. Cette fois, elle reste à l’école.',
+        'Her bag is put away! Guide Mika to her classroom. This time she’s staying at school.',
       ),
     ],
   },
@@ -442,10 +494,10 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     city: [
       tip(
         'T',
-        'Les jumeaux',
-        'Twins',
-        'Deux enfants, une glissade ! Le premier arrivé attend l’autre à l’école. Seule Mika peut faire les courses.',
-        'Two children, one slide! The first to arrive waits at school. Only Mika can run the errands.',
+        'Salut, Miko !',
+        'Hi, Miko!',
+        'Voici Miko, l’ami de Mika ! Une seule direction fait glisser les deux amis. Amène-les à l’école. Le premier arrivé attend l’autre.',
+        'Meet Mika’s friend Miko! One swipe moves both friends in the same direction. Get them to school. The first to arrive waits for the other.',
       ),
     ],
   },
@@ -453,10 +505,10 @@ const days: Record<number, Partial<Record<Biome | Room, Lesson[]>>> = {
     bakery: [
       tip(
         'E',
-        'La porte de côté',
-        'The side door',
-        'Après le croissant, sors par cette porte bleue. Tu reprendras ta glissade dans une autre rue !',
-        'After collecting the croissant, leave through this blue door. Your slide continues on another street!',
+        'Une sortie secrète',
+        'A secret exit',
+        'La boulangère montre une porte bleue à Mika. Après le croissant, sors par là. Tu déboucheras dans une autre rue !',
+        'The baker shows Mika a blue door. After you get the croissant, leave through it to reach a different street!',
       ),
     ],
   },
@@ -467,8 +519,8 @@ const aboard = [
     'F',
     'Tous à bord !',
     'All aboard!',
-    'Va à gauche pour traverser. Le radeau reste à l’autre ponton. De là, va à droite pour revenir.',
-    'Go left to cross. The raft stays at the other dock. From there, go right to return.',
+    'Mika est à bord ! Glisse à gauche pour traverser. Le radeau reste là où tu le laisses. À droite pour revenir !',
+    'Mika’s on board! Slide left to cross. The raft stays where you leave it. Slide right to come back!',
   ),
 ]
 

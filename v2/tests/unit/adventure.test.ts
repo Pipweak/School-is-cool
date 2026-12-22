@@ -1,13 +1,19 @@
+import { review } from '../../tools/adventure'
+import { debugSave } from '../../tools/debug-game'
 import { expect, test, vi } from 'vitest'
 import { session, type Ports } from '../../src/app/session'
 import { fresh, load, replayTrip, write, type Save } from '../../src/app/save'
-import { levels } from '../../src/levels'
-import { lessonFor } from '../../src/app/lessons'
+import { levels, stages } from '../../src/levels'
+import { atRaft, lessonFor, lessonKey } from '../../src/app/lessons'
 import { levels as previous } from '../../src/levels/classic'
 import { BITS, initial, pickupBit, simulateMove, solve, tidePhase } from '../../src/core'
 import { totalMoves, type Dir, type Level } from '../../src/contracts'
 
-function play(id: number, run: Save = { ...fresh(), started: true, id, seen: [id], importedUnlock: id }) {
+function play(
+  id: number,
+  run: Save = { ...fresh(), started: true, id, seen: [id], importedUnlock: id },
+  campaign = levels,
+) {
   let now = 0
   const ports: Ports = {
     now: () => now,
@@ -29,19 +35,27 @@ function play(id: number, run: Save = { ...fresh(), started: true, id, seen: [id
       },
     },
   }
-  const game = session(levels, run, ports)
+  const game = session(campaign, run, ports)
   const { dispatch, model } = game
   dispatch('continue')
+  function optimalSlide() {
+    if (model.roadMs !== undefined && model.roadMs % 6000 >= 4000) {
+      now += 6000 - (model.roadMs % 6000)
+      game.tick()
+    }
+    dispatch(solve(model.level, model.state)![0])
+  }
   function advanceUntil(stop: (l: Level) => boolean) {
     for (let i = 0; i < 95 && !stop(model.level); i++) {
       expect(model.screen).toBe('play')
-      dispatch(solve(model.level, model.state)![0])
+      optimalSlide()
     }
     expect(stop(model.level)).toBe(true)
   }
   return {
     ...game,
     advanceUntil,
+    optimalSlide,
     run,
     ports,
     clock: (ms: number) => {
@@ -59,14 +73,22 @@ test('no morning doubles the preceding minimum while adding at least fifteen sli
   expect(spikes).toEqual([])
 })
 
-test.each([22, 98, 99, 108, 109, 115, 116, 144, 149, 150, 156, 157, 163, 170, 171, 178, 179])(
+const redesignedDays = [
+  45, 57, 61, 69, 77, 90, 100, 118, 119, 121, 124, 126, 130, 138, 139, 142, 145, 147, 148, 152, 155, 160, 161,
+  163, 165, 166, 168, 171, 173, 175, 177, 179,
+]
+const sluiceDays = levels.filter((day) => [...stages(day)].some((level) => level.sluice)).map((day) => day.id)
+const roadDays = levels
+  .filter((day) => [...stages(day)].some((l) => l.road !== undefined))
+  .map((day) => day.id)
+test.each([...new Set([22, 98, 99, 108, 109, 115, 116, 178, ...redesignedDays, ...sluiceDays, ...roadDays])])(
   'rebalanced day %i can still earn all three bells',
   (id) => {
-    const { model, dispatch, run } = play(id)
+    const { model, optimalSlide, run } = play(id)
     const minimum = totalMoves(model.journey)
     for (let i = 0; i < minimum; i++) {
       expect(model.screen).toBe('play')
-      dispatch(solve(model.level, model.state)![0])
+      optimalSlide()
     }
     expect(model.screen).toBe('result')
     expect(run.best[id]).toBe(minimum)
@@ -133,6 +155,7 @@ test.each([65, 98, 140, 150, 159, 174, 176])(
     game.advanceUntil((l) => !!l.interiors)
     const { model, dispatch, ports } = game
     const street = model.level
+    if (street.road !== undefined) game.clock(2000)
     for (const dir of solve(street)!) {
       const full = simulateMove(street, model.state, dir)
       const door = full.path.findIndex((s) => s.tile === 'k')
@@ -156,7 +179,9 @@ test.each([65, 98, 140, 150, 159, 174, 176])(
       const exit = door + (id === 174 ? 1 : 0)
       const { x, y } = full.path[exit]
       expect(show.mock.calls[0][1]).toMatchObject({ x, y })
-      expect(slides.mock.calls.at(-1)![0].path).toEqual(full.path.slice(exit + 1))
+      expect(full.path).toHaveLength(exit + 1)
+      expect(slides).toHaveBeenCalledTimes(steps.length)
+      expect(full.path[exit].tile).toBe(id === 174 ? 'E' : 'k')
       expect(resumed.model.moves).toBe(start + steps.length)
       expect(resumed.model.level).toBe(full.state.won ? street.next : street)
       if (!full.state.won) expect(resumed.model.state).toEqual(full.state)
@@ -167,10 +192,65 @@ test.each([65, 98, 140, 150, 159, 174, 176])(
   },
 )
 
+test('first morning teaches on entry, resumes unread steps and counts only the guided slide', () => {
+  const data = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => data.set(k, v),
+  })
+  try {
+    const game = play(1, debugSave(levels, new URLSearchParams('debug=1')))
+    expect(game.model.screen).toBe('tutorial')
+    expect(game.model.lesson).toBe(0)
+    expect(lessonFor(game.model.level)?.map((s) => s.target)).toEqual(['S', 'G', '#', 'S'])
+    for (let i = 0; i < 2; i++) {
+      game.dispatch('right')
+      expect(game.model.moves).toBe(0)
+      game.dispatch('advance')
+    }
+    expect(game.model.lesson).toBe(2)
+    expect(write(game.run, levels)).toBe(true)
+    const resumed = play(1, load(levels).save)
+    expect(resumed.model.lesson).toBe(2)
+    resumed.dispatch('advance')
+    expect(resumed.ports.sound).toHaveBeenCalledWith('morning', 3)
+    resumed.dispatch('up')
+    resumed.clock(15000)
+    expect(resumed.model).toMatchObject({ screen: 'tutorial', lesson: 3, moves: 0, elapsed: 0 })
+    expect(resumed.run.route).toEqual([])
+    expect(resumed.run.seen).toEqual([])
+    const dismissed = play(1, structuredClone(resumed.run))
+    dismissed.dispatch('advance')
+    expect(dismissed.model).toMatchObject({ screen: 'play', moves: 0, state: { x: 0, y: 4 } })
+    expect(dismissed.run.seen).toEqual([1])
+    expect(dismissed.run.route).toEqual([])
+    resumed.dispatch('right')
+    expect(resumed.model).toMatchObject({ screen: 'play', moves: 1, state: { x: 2, y: 4 } })
+    expect(resumed.run.route).toEqual(['right'])
+    expect(resumed.run.seen).toEqual([1])
+    expect(resumed.run.morningStep).toBeUndefined()
+    resumed.dispatch('undo')
+    expect(resumed.model).toMatchObject({ screen: 'play', moves: 0, state: { x: 0, y: 4 } })
+    resumed.dispatch('restart')
+    expect(resumed.model.screen).toBe('play')
+    resumed.dispatch('pause')
+    resumed.dispatch('settings')
+    resumed.dispatch('resetLessons')
+    resumed.dispatch('back')
+    resumed.dispatch('restart')
+    expect(resumed.model).toMatchObject({ screen: 'tutorial', lesson: 0 })
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
 test.each([
+  [30, 'c', 'G'],
   [46, 'G', 'So'],
+  [65, 'k', 'G'],
   [114, 'c', 'K'],
   [146, 'c', 'q'],
+  [150, 'k', 'G'],
   [166, 'k', 'G'],
 ] as const)('day %i remembers the two lessons separately after reloading', (id, first, second) => {
   const data = new Map<string, string>()
@@ -216,8 +296,55 @@ test.each([
   while (board.biome !== biome) board = board.next!
   const steps = lessonFor(board)!
   expect(steps[0].target).toBe('S')
-  expect(steps[0].title[1].toLowerCase()).toContain(biome)
+  // The first morning names Mika in the title and the village in the story.
+  const introduction = id === 1 ? steps[0].text : steps[0].title
+  expect(introduction[1].toLowerCase()).toContain(biome)
   expect(steps[1].target).toBe(target)
+})
+
+test('Atlas opens each distinct lesson on the right board, including interiors and boarding', () => {
+  const keys = new Set<string | number>()
+  const medallions: number[] = []
+  let count = 0
+  for (const day of levels) {
+    for (const board of stages(day)) {
+      const steps = lessonFor(board)
+      if (!steps) continue
+      const run = debugSave(
+        levels,
+        new URLSearchParams({ debug: String(day.id), board: board.key!, lang: 'en' }),
+      )
+      const game = play(day.id, run)
+      expect(game.model.level).toBe(board)
+      expect(game.model.settings.lang).toBe('en')
+      keys.add(lessonKey(board))
+      for (const [i, step] of steps.entries()) {
+        expect(game.model.screen).toBe('tutorial')
+        expect(game.model.lesson).toBe(i)
+        if (step.focusRoute) medallions.push(day.id)
+        game.dispatch('advance')
+        count++
+      }
+      expect(game.model.screen).toBe('play')
+    }
+  }
+  expect(keys.size).toBe(42)
+  expect(count).toBe(49)
+  expect(medallions).toEqual([46, 86, 102, 126, 154])
+  const run = debugSave(levels, new URLSearchParams('debug=86&start=aboard'))
+  const boat = play(86, run)
+  expect(atRaft(boat.model.level, boat.model.state)).toBe(true)
+  expect(boat.model.screen).toBe('tutorial')
+  boat.dispatch('advance')
+  expect(play(86, structuredClone(run)).model.screen).toBe('play')
+})
+
+test('introductions follow the first encounters without repeating at later shops', () => {
+  expect(lessonFor(levels[10])?.map((step) => step.target)).toEqual(['A', 'a'])
+  expect(lessonFor(levels[16])?.[0].target).toBe('b')
+  expect(lessonFor(levels[109])?.[0].target).toBe('m')
+  for (const id of [98, 134])
+    for (const board of stages(levels[id - 1])) expect(lessonFor(board)).toBeUndefined()
 })
 
 test('the side door lesson targets the bakery exit, not the outdoor street', () => {
@@ -228,19 +355,52 @@ test('the side door lesson targets the bakery exit, not the outdoor street', () 
   expect(lessonFor(game.model.level)?.[0].target).toBe('E')
 })
 
+test('a legacy storefront dismissal only skips the greeting on an unfinished visit', () => {
+  const data = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => data.set(key, value),
+  })
+  try {
+    const run = debugSave(levels, new URLSearchParams('debug=65&start=entry'))
+    expect(run.seen).toEqual([65])
+    expect(write(run, levels)).toBe(true)
+    const game = play(65, load(levels).save)
+    expect(game.model.screen).toBe('play')
+    game.dispatch('right')
+    expect(game.model.level.room).toBe('bakery')
+    expect(game.model.screen).toBe('tutorial')
+    game.dispatch('advance')
+    expect(write(game.run, levels)).toBe(true)
+    expect(play(65, load(levels).save).model.screen).toBe('play')
+    run.best[65] = totalMoves(levels[64])
+    expect(write(run, levels)).toBe(true)
+    expect(load(levels).save.seen).toEqual([65])
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
 test.each([
-  [80, '→↑←↑←↓←↑→↓←', ['bakery', 'cafe'], 34],
-  [80, '→↑←↓←→↑←↓←↓↓→↓', ['cafe', 'bakery'], 37],
-  [110, '↑←↓↓→↓←↑→↑↑→↓', ['cafe', 'bakery', 'grandma'], 57],
+  [80, '↑←↑←↑↓←↑→↓←', ['bakery', 'cafe'], 34],
+  [80, '↑←↓←↓→↑←↓↓→↓', ['cafe', 'bakery'], 35],
+  [110, '↑←↓→↓↓→↑←↑→↓↓', ['cafe', 'bakery', 'grandma'], 57],
 ] as const)('day %i plays each visit once along %s, even after reloading', (id, path, order, score) => {
   const arrows = { '↑': 'up', '←': 'left', '→': 'right', '↓': 'down' } as const
-  let game = play(id)
+  let game = play(id, { ...fresh(), started: true, id, importedUnlock: id, seen: [] })
+  expect(game.model.screen).toBe('tutorial')
+  game.dispatch('advance')
   const visits = []
   for (const arrow of path) {
     game.dispatch(arrows[arrow as keyof typeof arrows])
     const room = game.model.level
     if (!room.room) continue
     visits.push(room.room)
+    if (room.room === (id === 80 ? 'cafe' : 'grandma')) {
+      expect(game.model.screen).toBe('tutorial')
+      game.dispatch('advance')
+    }
+    expect(game.model.screen).toBe('play')
     const inside = solve(room)!
     game.dispatch(inside[0])
     game = play(id, structuredClone(game.run))
@@ -304,7 +464,7 @@ test('only the replaced errands lose their active records and unfinished command
   }
 })
 
-test('all 37 errands require a second leg after pickup, including the side door', () => {
+test('all 38 errands require a second leg after pickup, including the side door', () => {
   const exits: string[] = []
   for (const day of levels)
     for (let l: Level | undefined = day; l; l = l.next)
@@ -330,7 +490,7 @@ test('all 37 errands require a second leg after pickup, including the side door'
         expect(exit).toBe(day.id === 174 ? 'E' : 'S')
         exits.push(exit)
       }
-  expect(exits).toHaveLength(37)
+  expect(exits).toHaveLength(38)
 })
 
 test.each([65, 174])('pickup and opened door survive reload and can be undone on day %i', (id) => {
@@ -354,6 +514,149 @@ test.each([65, 174])('pickup and opened door survive reload and can be undone on
   expect(resumed.model.state).toEqual(game.model.state)
   left.forEach(resumed.dispatch)
   expect(resumed.model.level).toBe(levels[id - 1])
+})
+
+const buildingDays = levels.filter((day) => [...stages(day)].some((leg) => leg.interiors))
+
+test.each(buildingDays)(
+  'day $id completes every visit at the original minimum with an iris only at doors',
+  (day) => {
+    const game = play(day.id)
+    const { model, ports, run } = game
+    const rooms = [...stages(day)].filter((leg) => leg.room)
+    const visits: Level[] = []
+    const minimum = totalMoves(day)
+    let returns = 0
+    for (const leg of stages(day)) if (leg.interiors) expect(leg.optimal).toBe(leg.target)
+    ports.view.transfer = (next, state, _settings, done, from) => {
+      if (next.room) {
+        const outside = replayTrip(day, run.route)!.outside!
+        const tile = outside.level.rows[from!.y][from!.x]
+        if (next.room === 'school') expect(tile).toBe('G')
+        else expect(outside.level.interiors![tile]).toBe(next)
+        expect(state).toEqual(initial(next))
+        visits.push(next)
+      } else if (from) {
+        returns++
+        const room = visits.at(-1)!
+        const side = day.id === 174
+        expect(room.rows[from.y][from.x]).toBe(side ? 'E' : 'S')
+        const tile = next.rows[state.y][state.x]
+        if (side) expect(tile).toBe('E')
+        else expect(next.interiors![tile]).toBe(room)
+        expect(play(day.id, structuredClone(run)).model.state).toEqual(state)
+      }
+      done()
+    }
+    for (let i = 0; i < minimum; i++) {
+      const before = model.level
+      game.optimalSlide()
+      expect(model.moves).toBe(i + 1)
+      if (before.room && before !== model.level) expect(model.level.stopAtDoor).toBe(true)
+    }
+    expect(model.screen).toBe('result')
+    expect(run.best[day.id]).toBe(minimum)
+    expect(returns).toBe(rooms.filter((room) => room.room !== 'school').length)
+    expect(visits).toHaveLength(rooms.length)
+    for (const room of rooms) expect(visits).toContain(room)
+  },
+)
+
+test('day 30 retrieves the bag by the bed and resumes outside on a fresh command', () => {
+  const day = levels[29]
+  const bedroom = day.interiors!.c
+  for (const level of [day, bedroom]) {
+    const { stats, removal } = review(level)
+    expect(stats).toMatchObject({ optimalRoutes: 1, losing: 0, unused: [] })
+    expect(removal.filter((r) => r.effect === 'none')).toEqual([])
+  }
+  expect(totalMoves(day)).toBe(11)
+  const game = play(30)
+  const { model, dispatch, run } = game
+  const street = solve(day)!
+  expect(street).toHaveLength(7)
+  street.slice(0, 5).forEach(dispatch)
+  expect(model.level).toBe(bedroom)
+  expect(model.state.bits & BITS.visit).toBe(0)
+  expect(solve(bedroom)).toEqual(['up', 'right', 'left', 'down'])
+  dispatch('up')
+  dispatch('right')
+  expect(model.state.bits & BITS.visit).toBeTruthy()
+  const resumed = play(30, structuredClone(run))
+  expect(resumed.model.state).toEqual(model.state)
+  resumed.dispatch('undo')
+  expect(resumed.model.state.bits & BITS.visit).toBe(0)
+  resumed.dispatch('right')
+  resumed.dispatch('left')
+  resumed.dispatch('down')
+  resumed.clock(3000)
+  expect(resumed.model.level).toBe(day)
+  expect(resumed.model.state).toMatchObject({ x: 6, y: 0 })
+  expect(resumed.model.state.bits & pickupBit('c')).toBeTruthy()
+  expect(resumed.model.moves).toBe(9)
+  street.slice(5).forEach(resumed.dispatch)
+  expect(resumed.run.best[30]).toBe(11)
+})
+
+test('day 65 stops at the bakery in both directions and waits for a new command', () => {
+  const level = levels[64]
+  expect(level.stopAtDoor).toBe(true)
+  const { stats, removal } = review(level)
+  expect(stats).toMatchObject({ optimal: 13, optimalRoutes: 1, losing: 0, unused: [] })
+  expect(removal.filter((r) => r.effect === 'none')).toEqual([])
+  expect(totalMoves(level)).toBe(21)
+  const run = debugSave(levels, new URLSearchParams('debug=65&start=entry'))
+  const game = play(65, run)
+  const { model, dispatch, ports } = game
+  let finish = () => {}
+  const door = { x: 6, y: 3 }
+  const mat = { x: 3, y: 4 }
+  ports.view.transfer = (next, state, _settings, done, from) => {
+    expect(from).toMatchObject(next.room ? door : mat)
+    expect(state).toMatchObject(next.room ? mat : door)
+    finish = done
+  }
+  expect(model.moves).toBe(8)
+  dispatch('right')
+  expect(model.transferring).toBe(true)
+  dispatch('up')
+  finish()
+  expect(model.moves).toBe(9)
+  expect(model.level.room).toBe('bakery')
+  const indoors = solve(model.level)!
+  indoors.slice(0, -1).forEach(dispatch)
+  expect(run.route).toEqual(debugSave(levels, new URLSearchParams('debug=65&start=exit')).route)
+  dispatch('down')
+  expect(model.transferring).toBe(true)
+  dispatch('right')
+  finish()
+  game.clock(3000)
+  expect(model.state).toMatchObject(door)
+  expect(model.moves).toBe(17)
+  const resumed = play(65, structuredClone(run))
+  expect(resumed.model.state).toEqual(model.state)
+  resumed.dispatch('hint')
+  expect(resumed.model.hintDir).toBe('right')
+  resumed.dispatch('right')
+  expect(resumed.model.moves).toBe(18)
+  resumed.dispatch('undo')
+  expect(resumed.model.state).toEqual(model.state)
+  solve(level, model.state)!.forEach(resumed.dispatch)
+  expect(resumed.model.screen).toBe('result')
+  expect(resumed.run.best[65]).toBe(21)
+})
+
+test('day 65 keeps the same doorway with reduced motion', () => {
+  const run = debugSave(levels, new URLSearchParams('debug=65&start=exit'))
+  run.settings.reduced = true
+  const game = play(65, run)
+  const transfer = vi.fn()
+  game.ports.view.transfer = transfer
+  game.dispatch('down')
+  expect(transfer).not.toHaveBeenCalled()
+  expect(game.model.state).toMatchObject({ x: 6, y: 3 })
+  expect(game.model.busy).toBe(false)
+  expect(game.model.moves).toBe(17)
 })
 
 test('undoing an interrupted entrance does not erase the previous glide', () => {
@@ -426,70 +729,223 @@ test('the route choice survives a restart of the second board only', () => {
   expect(model.level).toBe(model.journey.next)
 })
 
-test('day 137 pauses before red and automatically finishes one slide on green', () => {
+test('day 137 uses the road, with two required crossings and one shortest path', () => {
+  const city = levels[136].next!.next!
+  expect(city.road).toBe(5)
+  const { stats, removal } = review(city)
+  expect(stats).toMatchObject({ optimal: 14, optimalRoutes: 1, losing: 0 })
+  expect(removal.some((item) => item.effect === 'none')).toBe(false)
+  expect(removal.filter((item) => item.tile === 'L').map((item) => item.effect)).toEqual([
+    'required',
+    'required',
+  ])
+  const save = debugSave(levels, new URLSearchParams('debug=137&board=road-137'))
+  const game = play(137, save)
+  expect(game.model.level).toBe(city)
+  expect(game.model.screen).toBe('tutorial')
+  game.dispatch('advance')
+  expect(game.model.screen).toBe('play')
+  expect(game.model.moves).toBe(28)
+  const red = play(137, debugSave(levels, new URLSearchParams('debug=137&board=road-137&start=red')))
+  expect(red.model.state).toMatchObject({ x: 7, y: 4 })
+  red.dispatch('down')
+  expect(red.model.warning).toBe('redLight')
+  expect(red.run.waiting).toBeUndefined()
+  // A waiting direction saved by the earlier prototype cannot start a slide.
+  const restored = play(137, { ...structuredClone(red.run), waiting: 'down' })
+  restored.clock(2000)
+  expect(restored.model.moves).toBe(33)
+  expect(restored.model.state).toMatchObject({ x: 7, y: 4 })
+  restored.dispatch('down')
+  expect(restored.model.moves).toBe(34)
+  expect(restored.model.state).toMatchObject({ x: 7, y: 8 })
+})
+
+function atCrosswalk() {
   const game = play(137)
   game.advanceUntil((l) => l.biome === 'city')
-  const { model, dispatch, clock, run } = game
-  solve(model.level)!.slice(0, 9).forEach(dispatch)
+  solve(game.model.level)!.slice(0, 5).forEach(game.dispatch)
+  expect(game.model.state).toMatchObject({ x: 7, y: 4 })
+  return game
+}
+
+test('day 137 requires another input at both lights and still finishes in 42 moves', () => {
+  const { model, dispatch, clock, run } = atCrosswalk()
+  const count = model.moves
   const before = model.state
-  const expected = simulateMove(model.level, before, 'left')
-  const route = run.route.slice()
-  clock(4500)
-  dispatch('left')
-  expect(model.state).toMatchObject({ x: 3, y: 5 })
-  expect(model.warning).toBe('waitingGreen')
-  expect(model.moves).toBe(route.length + 1)
+  dispatch('hint')
+  expect(model.hintDir).toBe('down')
   dispatch('down')
-  expect(run.route).toEqual(route)
-  expect(run.waiting).toBe('left')
+  dispatch('down')
+  expect(model.warning).toBe('redLight')
+  expect(model.busy).toBe(false)
+  expect(model.moves).toBe(count)
+  expect(run.waiting).toBeUndefined()
+  dispatch('right')
+  expect(model.moves).toBe(count + 1)
+  dispatch('down')
+  expect(model.warning).toBe('useCrosswalk')
+  expect(model.moves).toBe(count + 1)
+  dispatch('undo')
+  dispatch('down')
+  clock(1999)
+  clock(2000)
+  expect(model.state).toEqual(before)
+  expect(model.moves).toBe(count)
+  expect(model.warning).toBeUndefined()
+  dispatch('down')
+  expect(model.moves).toBe(count + 1)
+  expect(model.state).toMatchObject({ x: 7, y: 8 })
+  const rest = solve(model.level, model.state)!
+  rest.slice(0, -1).forEach(dispatch)
+  clock(6000)
+  dispatch('up')
+  expect(model.warning).toBe('redLight')
+  clock(8000)
+  expect(model.screen).toBe('play')
+  expect(model.moves).toBe(41)
+  dispatch('up')
+  expect(model.screen).toBe('result')
+  expect(run.best[137]).toBe(42)
+})
+
+test('day 137 checks the signal on arrival and protects an active crossing through amber', () => {
+  const { model, dispatch, clock, ports } = atCrosswalk()
+  dispatch('up')
+  clock(5900)
+  let finish: () => void
+  ports.view.slide = (_move, _dir, _step, done) => {
+    finish = done
+  }
+  dispatch('down')
+  clock(6100)
+  finish!()
+  expect(model.warning).toBe('redLight')
+  clock(8000)
+  expect(model.busy).toBe(false)
+  expect(model.state).toMatchObject({ x: 7, y: 4 })
+  clock(11900)
+  dispatch('down')
+  clock(12100)
+  expect(model.roadMs).toBe(15999)
+  expect(model.elapsed).toBe(12100)
+  finish!()
+  clock(12200)
+  expect(model.roadMs).toBe(16099)
+  expect(model.busy).toBe(false)
+})
+
+test('day 137 saves a real curb stop and undoes crossing and approach separately', () => {
+  const { model, dispatch, clock, run } = play(
+    137,
+    debugSave(levels, new URLSearchParams('debug=137&board=road-137&start=approach')),
+  )
+  const before = model.state
+  expect(before).toMatchObject({ x: 7, y: 0 })
+  const expected = simulateMove(model.level, before, 'down')
+  const count = model.moves
+  clock(500)
+  dispatch('down')
+  const curb = model.state
+  expect(curb).toMatchObject({ x: 7, y: 4 })
+  expect(model.warning).toBe('redLight')
+  expect(model.moves).toBe(count + 1)
+  expect(run.waiting).toBeUndefined()
   dispatch('pause')
   clock(10000)
-  expect(model.elapsed).toBe(4500)
-  const restored = play(137, structuredClone(run))
-  expect(restored.model.state).toEqual(model.state)
-  restored.clock(1500)
-  expect(restored.model.state).toEqual(expected.state)
-  expect(restored.run.waiting).toBeUndefined()
-  expect(restored.run.route).toEqual([...route, 'left'])
-  restored.dispatch('undo')
-  expect(restored.model.state).toEqual(before)
+  expect(model.elapsed).toBe(500)
+  const data = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => data.set(k, v),
+  })
+  try {
+    expect(write(run, levels)).toBe(true)
+    const restored = play(137, load(levels).save)
+    expect(restored.model.state).toEqual(curb)
+    restored.clock(1500)
+    restored.clock(7500)
+    expect(restored.model.state).toEqual(curb)
+    expect(restored.model.moves).toBe(count + 1)
+    restored.dispatch('down')
+    expect(restored.model.state).toEqual(expected.state)
+    expect(restored.model.moves).toBe(count + 2)
+    expect(replayTrip(model.journey, restored.run.route)?.state).toEqual(expected.state)
+    restored.dispatch('undo')
+    expect(restored.model.state).toEqual(curb)
+    restored.dispatch('undo')
+    expect(restored.model.state).toEqual(before)
+  } finally {
+    vi.unstubAllGlobals()
+  }
   dispatch('pause')
+  dispatch('right')
+  expect(model.state).toMatchObject({ x: 8, y: 4 })
+  dispatch('undo')
   dispatch('undo')
   clock(11500)
-  expect(model.state).toEqual(before)
-  expect(model.moves).toBe(route.length)
+  dispatch('down')
+  expect(model.state).toEqual(expected.state)
+  expect(model.moves).toBe(count + 1)
+})
+
+test('day 137 replays a northbound stop only when the crossing is ahead', () => {
+  const { model, dispatch, clock, run } = atCrosswalk()
+  clock(2000)
+  dispatch('down')
+  clock(6000)
+  dispatch('up')
+  expect(model.state).toMatchObject({ x: 7, y: 6 })
+  expect(replayTrip(model.journey, run.route)?.state).toEqual(model.state)
+  expect(replayTrip(model.journey, [...run.route, 'curbUp'])).toBeUndefined()
+  expect(replayTrip(model.journey, ['curbDown'])).toBeUndefined()
+  clock(8000)
+  expect(model.state).toMatchObject({ x: 7, y: 6 })
+  dispatch('up')
+  expect(model.state).toMatchObject({ x: 7, y: 0 })
+})
+
+test.each(roadDays)('road day %i waits for a fresh input after red, including after reload', (id) => {
+  const run = debugSave(levels, new URLSearchParams('debug=' + id + '&board=road-' + id + '&start=red'))
+  const game = play(id, run)
+  const { model, dispatch } = game
+  if (model.screen === 'tutorial') dispatch('advance')
+  expect(model.level.road).toBeDefined()
+  const dir = solve(model.level, model.state)![0]
+  const move = simulateMove(model.level, model.state, dir)
+  const light = move.path.findIndex((step) => step.tile === 'L')
+  expect(light).toBeGreaterThanOrEqual(0)
+  const count = model.moves
+  const signal = vi.fn()
+  game.ports.view.clock = signal
+  dispatch(dir)
+  expect(model.warning).toBe('redLight')
+  expect(signal).toHaveBeenCalledWith(expect.any(Number), dir)
+  expect(model.busy).toBe(false)
+  expect(model.moves).toBe(count + Number(light > 0))
+  const stopped = model.state
+  dispatch(dir)
+  expect(model.state).toEqual(stopped)
   expect(run.waiting).toBeUndefined()
+  const resumed = play(id, structuredClone(run))
+  resumed.clock(2000)
+  expect(resumed.model.state).toEqual(stopped)
+  expect(resumed.model.moves).toBe(model.moves)
+  resumed.dispatch(dir)
+  expect(resumed.model.moves).toBe(model.moves + 1)
+  if (!move.state.won) expect(resumed.model.state).toEqual(move.state)
 })
 
-test('already adjacent to red, a blocked attempt is free and does not auto-start', () => {
-  const game = play(155)
-  game.advanceUntil((l) => l.biome === 'city')
-  const { model, dispatch, clock } = game
-  for (const d of solve(model.level)!) {
-    if (simulateMove(model.level, model.state, d).path[0]?.tile !== 'L') {
-      dispatch(d)
-      continue
-    }
-    const count = model.moves
-    clock(4500)
-    dispatch(d)
-    expect(model.warning).toBe('redLight')
-    clock(6000)
-    expect(model.warning).toBeUndefined()
-    expect(model.moves).toBe(count)
-    dispatch(d)
-    expect(model.moves).toBe(count + 1)
-    return
-  }
-  throw Error('No adjacent crossing')
-})
-
-test('stopping on a crossing is explained even at green', () => {
+test('day 141 stops at the curb outside the stripes even on green', () => {
   const game = play(141)
   game.advanceUntil((l) => l.biome === 'city')
-  game.dispatch('right')
-  expect(game.model.warning).toBe('lightStop')
-  expect(game.model.legMoves).toBe(0)
+  game.clock(2000)
+  game.dispatch('down')
+  const before = game.model.state
+  game.dispatch('down')
+  expect(game.model.warning).toBe('useCrosswalk')
+  expect(game.model.state).toEqual(before)
+  expect(game.model.legMoves).toBe(1)
 })
 
 test('day 154 advances to the edge before a three-tile flood and undo restores the tide', () => {
@@ -540,40 +996,77 @@ test('day 132 refuses an adjacent unsafe tidal stop without advancing the phase'
   expect(game.model.legMoves).toBe(6)
 })
 
-test('day 147 offers a playable escape without spending a slide', () => {
-  const game = play(147)
-  game.advanceUntil((level) => level.biome === 'village')
-  const { dispatch, model } = game
-  dispatch('right')
-  const { state, moves } = model
+test('day 75 has no dead ends even without the session guard', () => {
+  const { stats, removal } = review(levels[74])
+  expect(stats).toMatchObject({ optimal: 11, optimalRoutes: 1, losing: 0, cycles: 0, unused: [] })
+  expect(removal.filter((item) => item.effect === 'none')).toEqual([])
+})
+
+test.each([
+  ['left', 14],
+  ['right', 13],
+  ['up', 11],
+] as const)('day 75 can be finished after starting %s', (dir, total) => {
+  const { model, dispatch, run } = play(75)
+  dispatch(dir)
+  expect(model.warning).toBeUndefined()
+  expect(run.route).toEqual([dir])
+  expect(model.moves).toBe(1)
+  solve(model.level, model.state)!.forEach(dispatch)
+  expect(model.screen).toBe('result')
+  expect(run.best[75]).toBe(total)
+})
+
+test.each([
+  [45, ['up', 'left']],
+  [45, ['up', 'right']],
+  [100, ['right', 'right', 'left', 'up']],
+  [100, ['right', 'right', 'left', 'down']],
+  [119, ['left']],
+  [124, ['up']],
+  [124, ['down']],
+  [147, ['right', 'up']],
+  [163, ['left']],
+  [175, ['down', 'right', 'left', 'left']],
+] as const)('day %i accepts the detour %j and remains solvable after reload', (id, path) => {
+  const { model, dispatch, run } = play(id)
+  path.forEach(dispatch)
+  expect(model.warning).toBeUndefined()
+  expect(run.route).toEqual(path)
+  expect(model.moves).toBe(path.length)
+  const resumed = play(id, structuredClone(run))
+  expect(resumed.model.state).toEqual(model.state)
+  resumed.dispatch('hint')
+  const route = solve(model.level, model.state)!
+  expect(resumed.model.hintDir).toBe(route[0])
+  resumed.dispatch('undo')
+  expect(resumed.model.moves).toBe(path.length - 1)
+  resumed.dispatch(path.at(-1)!)
+  expect(resumed.model.state).toEqual(model.state)
+})
+
+test('day 100 can go north after leaving the bakery and then finish', () => {
+  const { model, dispatch, run, optimalSlide } = play(100)
   dispatch('up')
-  expect(model.warning).toBe('deadEnd')
-  expect(model.exits).toEqual(['left'])
-  expect(model.state).toBe(state)
-  expect(model.moves).toBe(moves)
-  dispatch('left')
-  expect(model.warning).toBeUndefined()
+  dispatch('right')
+  dispatch('down')
+  expect(model.level.room).toBe('bakery')
+  solve(model.level)!.forEach(dispatch)
+  const moves = model.moves
+  dispatch('up')
   expect(model.moves).toBe(moves + 1)
-})
-
-test('day 100 identifies the only recoverable exit after breaking the barrier', () => {
-  const { model, dispatch } = play(100)
-  dispatch('right')
-  dispatch('right')
-  dispatch('left')
-  for (const dir of ['up', 'down'] as const) {
-    dispatch(dir)
-    expect(model.warning).toBe('deadEnd')
-    expect(model.exits).toEqual(['right'])
-    expect(model.moves).toBe(3)
-  }
-  dispatch('right')
   expect(model.warning).toBeUndefined()
-  expect(model.moves).toBe(4)
+  for (let i = 0; i < 50 && model.screen === 'play'; i++) optimalSlide()
+  expect(run.best[100]).toBe(model.moves)
 })
 
-test('a dead end is blocked before committing to a move', () => {
-  const { model, dispatch, run } = play(45)
+test('the safety guard still rejects a dead end on the old day 45 layout', () => {
+  const campaign = levels.slice()
+  campaign[44] = {
+    ...levels[44],
+    rows: ['........', 'A.......', '..#.X...', '....*...', '#.G.#...', '...#....', '........', '#S..a#..'],
+  }
+  const { model, dispatch, run } = play(45, undefined, campaign)
   dispatch('up')
   const stop = model.state
   const trap = simulateMove(model.level, stop, 'left')
@@ -630,4 +1123,96 @@ test('old records stay with their boards and the unlocked frontier is preserved'
   } finally {
     vi.unstubAllGlobals()
   }
+})
+
+test('all fourteen diversion boards use bollards and introduce them only on day 157', () => {
+  const boards = levels.flatMap((day) => [...stages(day)])
+  const streets = boards.filter((b) => b.mechanics?.bollards)
+  expect(streets).toEqual(boards.filter((b) => b.rows.join('').includes('d')))
+  expect(streets).toHaveLength(14)
+  expect(streets.every((b) => b.road !== undefined && b.biome === 'city')).toBe(true)
+  expect(lessonFor(streets[0])?.[0]).toMatchObject({
+    target: 'd',
+    title: ['Les bornes jaunes', 'Yellow bollards'],
+  })
+  for (const other of streets.slice(1))
+    expect(lessonFor(other)?.some((step) => step.target === 'd')).not.toBe(true)
+})
+
+test.each([
+  { id: 157, prefix: 3, approach: [] as Dir[], speed: 136 },
+  { id: 158, prefix: 13, approach: [] as Dir[], speed: 460 },
+  { id: 159, prefix: 10, approach: [] as Dir[], speed: 460 },
+  { id: 160, prefix: 6, approach: [] as Dir[], speed: 460 },
+  { id: 163, prefix: 5, approach: ['up'] as Dir[], speed: 460 },
+  { id: 164, prefix: 5, approach: [] as Dir[], speed: 460 },
+  { id: 165, prefix: 11, approach: [] as Dir[], speed: 460 },
+  { id: 166, prefix: 5, approach: [] as Dir[], speed: 460 },
+  { id: 167, prefix: 2, approach: [] as Dir[], speed: 460 },
+  { id: 168, prefix: 6, approach: [] as Dir[], speed: 460 },
+  { id: 173, prefix: 5, approach: [] as Dir[], speed: 460 },
+  { id: 175, prefix: 4, approach: [] as Dir[], speed: 460 },
+  { id: 177, prefix: 9, approach: [] as Dir[], speed: 460 },
+  { id: 180, prefix: 8, approach: [] as Dir[], speed: 460 },
+])('bollards on day $id flip once and undo restores the previous lane', ({ id, prefix, approach, speed }) => {
+  const save = debugSave(levels, new URLSearchParams({ debug: String(id), start: 'bollards' }))
+  const { model, dispatch, ports } = play(id, save)
+  expect(model.legMoves).toBe(prefix)
+  for (const dir of approach) dispatch(dir)
+  const before = model.state
+  const dir = solve(model.level, model.state)![0]
+  const route = save.route.slice()
+  dispatch(dir)
+  expect(model.state.bits & BITS.diverted).toBeTruthy()
+  expect(ports.sound).toHaveBeenCalledWith('trial:bollards', speed)
+  expect(ports.sound).not.toHaveBeenCalledWith('switch')
+  expect(replayTrip(levels[id - 1], save.route)?.state).toEqual(model.state)
+  dispatch('undo')
+  expect(model.state).toEqual(before)
+  expect(save.route).toEqual(route)
+})
+
+test.each([0, 4000])('day 159 sounds only once per toggle including a crossing at %i ms', (roadMs) => {
+  const save = debugSave(levels, new URLSearchParams('debug=159&start=bollards'))
+  save.roadMs = roadMs
+  const { model, dispatch, ports } = play(159, save)
+  dispatch('down')
+  dispatch('left')
+  expect(model.state.bits & BITS.diverted).toBeTruthy()
+  dispatch('right')
+  expect(model.state.bits & BITS.diverted).toBe(0)
+  expect(model.state.x).toBe(roadMs === 0 ? 8 : 4)
+  expect(replayTrip(levels[158], save.route)?.state).toEqual(model.state)
+  expect(vi.mocked(ports.sound).mock.calls.filter(([name]) => name === 'trial:bollards')).toHaveLength(2)
+  dispatch('undo')
+  expect(model.state.bits & BITS.diverted).toBeTruthy()
+})
+
+test('day 175 shortcut resumes at the second switch, with the bag stored and the first lane open', () => {
+  const save = debugSave(levels, new URLSearchParams('debug=175&start=bollards&activation=2'))
+  const { model, dispatch } = play(175, save)
+  expect(model.legMoves).toBe(14)
+  const before = model.state
+  expect(before.bits).toBe(BITS.diverted | pickupBit('k'))
+  expect(solve(model.level, before)).toEqual(['up', 'down', 'left'])
+  dispatch('up')
+  expect(model.state.bits).toBe(pickupBit('k'))
+  expect(replayTrip(levels[174], save.route)?.state).toEqual(model.state)
+  dispatch('undo')
+  expect(model.state).toEqual(before)
+})
+
+test('the second day 167 switch resumes after the library and undo retains the visit', () => {
+  const save = debugSave(levels, new URLSearchParams('debug=167&start=bollards&activation=2'))
+  const { model, dispatch, ports } = play(167, save)
+  const before = model.state
+  expect(model.level.biome).toBe('city')
+  expect(before.bits).toBe(BITS.diverted | pickupBit('k'))
+  expect(solve(model.level, before)).toEqual(['right', 'down'])
+  dispatch('right')
+  expect(model.state.bits).toBe(pickupBit('k'))
+  expect(ports.sound).toHaveBeenCalledWith('trial:bollards', 460)
+  dispatch('undo')
+  expect(model.state).toEqual(before)
+  expect(replayTrip(levels[166], save.route)?.state).toEqual(before)
 })

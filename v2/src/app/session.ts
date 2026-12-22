@@ -1,8 +1,9 @@
 import type { Action, Dir, Level, Model, Move, SceneView, Screen, Settings, Step, State } from '../contracts'
-import { initial, pickupBit, safeExits, simulateMove, solve } from '../core'
-import { classTime, trafficLight } from '../contracts'
-import { atRaft, lessonFor, lessonKey } from './lessons'
-import { fresh, defaults, replayTrip, visitFor, visitMotion, type Save } from './save'
+import { BITS, initial, pickupBit, roomExit, safeExits, simulateMove, solve, tidePhase } from '../core'
+import { webPullMs, webTravel, foxTravel, bollardMs } from '../game/trialTiming'
+import { classTime, hasMedallions, trafficLight } from '../contracts'
+import { atRaft, firstMorning, lessonFor, lessonKey } from './lessons'
+import { curbCommands, fresh, defaults, replayTrip, visitFor, visitMotion, type Save } from './save'
 
 export interface Ports {
   view: SceneView
@@ -43,6 +44,14 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
   let history: State[] = []
   let pending: Dir | undefined
   let crossing: { before: State; dir: Dir; remaining: Move; stopped: boolean } | undefined
+  let onRoad = false
+  const signalTime = () => model.roadMs ?? model.elapsed
+  let stoppedDir: Dir | undefined
+  function updateSignal() {
+    const road = model.level.road
+    const arrow = road !== undefined && model.warning === 'redLight' ? stoppedDir : undefined
+    view.clock?.(signalTime(), arrow)
+  }
   let checkpoint = 0
   let boarding: Dir | undefined
   function needsTip() {
@@ -71,28 +80,29 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
   function tick() {
     if (model.screen !== 'play' || model.transferring) return
     const now = ports.now()
-    model.elapsed += Math.max(0, now - since)
+    const delta = Math.max(0, now - since)
+    model.elapsed += delta
+    // Hold amber for a committed crossing without delaying the school bell.
+    if (model.roadMs !== undefined) {
+      const untilRed = 4000 - (model.roadMs % 6000)
+      model.roadMs += onRoad && delta >= untilRed ? Math.max(0, untilRed - 1) : delta
+      run.roadMs = Math.floor(model.roadMs)
+    }
     since = now
-    if (model.warning === 'redLight' && trafficLight(model.elapsed) !== 'red') {
+    if (model.warning === 'redLight' && trafficLight(signalTime()) !== 'red') {
       model.warning = undefined
+      sound('green')
       draw()
     }
-    view.clock?.(model.elapsed)
+    updateSignal()
     run.elapsed = Math.floor(model.elapsed)
     if (!rang && model.elapsed >= classTime(model.journey)) {
       rang = true
       sound('school')
       save()
     }
-    if (crossing?.stopped && trafficLight(model.elapsed) !== 'red') {
-      const { before, dir, remaining } = crossing
-      crossing = undefined
-      delete run.waiting
-      // Commit the original command once, with its original undo point.
-      model.state = before
-      model.warning = undefined
-      present(remaining, dir)
-    }
+    if (model.level.road === undefined && crossing?.stopped && trafficLight(signalTime()) !== 'red')
+      continueCrossing()
   }
   function navigate(screen: Screen, push = false) {
     const prev = model.screen
@@ -111,6 +121,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     revision++
     pending = undefined
     crossing = undefined
+    onRoad = false
     const waiting = restoreCrossing && run.waiting
     delete run.waiting
     model.warning = undefined
@@ -126,7 +137,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
       if (move.accepted && (move.state.won || solve(model.level, move.state)))
         approachLight(move, waiting, true)
     }
-    view.clock?.(model.elapsed)
+    updateSignal()
     view.show(model.level, model.state, run.settings)
     save()
   }
@@ -148,14 +159,24 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     const replay = replayTrip(model.journey, run.route, run.branch)!
     checkpoint = replay.checkpoint
     model.level = replay.level
+    model.outside = replay.outside
+    model.roadMs = model.level.road === undefined ? undefined : ((resume ? run.roadMs : undefined) ?? 4000)
+    run.roadMs = model.roadMs
     model.state = replay.state
     history = replay.history
     // Legacy saves need no new interruptions on already completed levels.
     run.seen ??= Object.keys(run.best).map(Number)
-    model.lesson = 0
+    model.lesson = firstMorning(model.level) ? (run.morningStep ?? 0) : 0
     model.lessonsReset = false
     sync(resume)
-    navigate(needsTip() ? 'tutorial' : 'play')
+    const teaching = needsTip()
+    navigate(teaching ? 'tutorial' : 'play')
+    if (hasMedallions(model.journey)) sound('routeStart')
+    if (teaching && firstMorning(model.level)) morningCue()
+  }
+  function morningCue() {
+    view.firstMorning?.(model.lesson, simulateMove(model.level, model.state, 'right'))
+    sound('morning', model.lesson)
   }
   function won() {
     const {
@@ -167,6 +188,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     model.elapsed = ms
     model.faster = run.times[id] !== undefined && ms < run.times[id]
     delete run.elapsed
+    delete run.roadMs
     run.best[id] = Math.min(run.best[id] ?? Infinity, moves)
     run.times[id] = Math.min(run.times[id] ?? Infinity, ms)
     run.id = Math.min(levels.length, id + 1)
@@ -177,11 +199,12 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     save()
     view.victory()
     navigate('result')
-    sound('win')
+    sound(model.faster ? 'record' : model.level.mechanics?.duo ? 'trial:end' : 'win')
   }
-  function changeBoard(ready: () => void) {
-    view.clock?.(model.elapsed)
-    if (view.transfer && !run.settings.reduced) view.transfer(model.level, model.state, run.settings, ready)
+  function changeBoard(ready: () => void, irisFrom?: State) {
+    updateSignal()
+    if (view.transfer && !run.settings.reduced)
+      view.transfer(model.level, model.state, run.settings, ready, irisFrom)
     else {
       view.show(model.level, model.state, run.settings)
       ready()
@@ -197,56 +220,32 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
       return
     }
     const visiting = !!(model.level.room || next.level.room)
-    const returning = next.returning
-    const motion = returning?.motion
-    if (returning && motion?.remaining.path.length) {
-      // Finish the interrupted slide before boarding a bus or accepting input.
-      // The last indoor command stays provisional until the street is settled.
-      const token = ++revision
-      model.transferring = model.busy = true
-      model.level = returning.level
-      model.state = motion.start
-      model.legMoves = 0
-      draw()
-      changeBoard(() => {
-        if (token !== revision) return
-        view.slide(motion.remaining, returning.dir, step, () => {
-          if (token !== revision) return
-          model.state = returning.state
-          arrive(next, dir, next.level === returning.level ? 'resumed' : 'bus')
-        })
-      })
-      return
-    }
-    arrive(next, dir, visiting ? 'visit' : 'bus')
-  }
-  function arrive(
-    next: NonNullable<ReturnType<typeof replayTrip>>,
-    dir: Dir,
-    transition: 'resumed' | 'visit' | 'bus',
-  ) {
+    const doorSound =
+      roomExit(model.level) === 'E' ? 'blueDoor' : next.level.room === 'bakery' ? 'chime' : 'door'
     if (next.finished) {
-      if (model.transferring) since = ports.now()
-      model.transferring = model.busy = false
       won()
       return
     }
     run.route.push(dir)
     pending = undefined
+    const irisFrom = visiting ? model.state : undefined
     history = next.history
     checkpoint = next.checkpoint
     model.legMoves = 0
     model.lesson = 0
     model.level = next.level
+    model.outside = next.outside
+    model.roadMs = run.roadMs = model.level.road === undefined ? undefined : 4000
     model.state = next.state
     model.transferring = model.busy = true
     save()
-    if (transition !== 'resumed') sound(transition === 'visit' ? 'pickup' : 'bus')
+    sound(visiting ? doorSound : hasMedallions(model.journey) ? 'routeTravel' : 'bus')
     draw()
     const token = ++revision
     const ready = () => {
       if (token !== revision) return
       model.transferring = model.busy = false
+      if (!visiting && hasMedallions(model.journey)) sound('routeArrival')
       since = ports.now()
       if (needsTip()) {
         if (model.screen === 'pause') stack[stack.length - 1] = 'tutorial'
@@ -254,16 +253,38 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
       }
       draw()
     }
-    if (transition === 'resumed') ready()
-    else changeBoard(ready)
+    changeBoard(ready, irisFrom)
   }
-  function step(s: Step) {
-    if ('abpr|dq'.includes(s.tile)) sound('switch')
+  function step(s: Step, move: Move) {
+    if (s.tile === 'd') sound('trial:bollards', bollardMs(move))
+    else if (s.tile === 'q') sound('sluice')
+    else if (s.tile === '|') sound('turnstile')
+    else if (s.tile === 'h') sound('spring')
+    else if (s.tile === 'L') sound('traffic')
+    else if ('abpr'.includes(s.tile)) sound('switch')
     if (s.teleport) sound('tunnel')
-    if ('^v<>/%h'.includes(s.tile)) sound('wind')
+    if ('^v<>'.includes(s.tile) || ('/%'.includes(s.tile) && !model.level.mechanics?.log)) sound('wind')
   }
-  // The stop is temporary. Turning here would introduce shortcuts that neither
-  // the solver nor a replay of the direction alone can reproduce.
+  function continueCrossing() {
+    if (!crossing) return
+    const { before, dir, remaining } = crossing
+    crossing = undefined
+    delete run.waiting
+    // A continuous crossing has only one undo point.
+    model.state = before
+    present(remaining, dir)
+  }
+  function stopAtCurb() {
+    if (!crossing) return
+    const { before, dir } = crossing
+    crossing = undefined
+    delete run.waiting
+    history.push(before)
+    run.route.push(curbCommands[dir])
+    stoppedDir = dir
+    model.busy = false
+    model.warning = trafficLight(signalTime()) === 'red' ? 'redLight' : undefined
+  }
   function approachLight(move: Move, dir: Dir, restoring = false) {
     const index = move.path.findIndex((s) => s.tile === 'L')
     if (index <= 0) return false
@@ -274,24 +295,39 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     crossing = { before, dir, remaining, stopped: restoring }
     run.waiting = dir
     model.state = state
-    model.warning = 'waitingGreen'
+    const road = model.level.road !== undefined
+    model.warning = road ? undefined : 'waitingGreen'
     model.exits = undefined
     model.hint = 0
     model.hintDir = undefined
     model.busy = true
     model.moves = run.route.length + 1
     model.legMoves = history.length + 1
-    if (!restoring) {
-      const token = ++revision
-      save()
-      draw()
-      sound('slide', index)
-      view.slide({ accepted: true, path: move.path.slice(0, index), state, stop: 'wall' }, dir, step, () => {
+    if (restoring) {
+      if (road) stopAtCurb()
+      return true
+    }
+    const token = ++revision
+    save()
+    draw()
+    sound('slide', index)
+    view.slide(
+      { accepted: true, path: move.path.slice(0, index), state, stop: 'wall' },
+      dir,
+      (s) => step(s, move),
+      () => {
         if (token !== revision || !crossing) return
         crossing.stopped = true
         tick()
-      })
-    }
+        if (!road) return
+        // Only a slide still in motion can continue through an open crossing.
+        if (trafficLight(signalTime()) !== 'red') return continueCrossing()
+        stopAtCurb()
+        updateSignal()
+        save()
+        draw()
+      },
+    )
     return true
   }
   function present(move: Move, dir: Dir) {
@@ -300,6 +336,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     model.warning = undefined
     model.exits = undefined
     const before = model.state
+    onRoad = model.roadMs !== undefined && move.path[0]?.tile === 'L'
     const visible = visitMotion(model.level, before, move)?.approach ?? move
     if (move.accepted) {
       history.push(before)
@@ -319,20 +356,54 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     }
     draw()
     sound(visible.sailing ? 'sail' : 'slide', visible.path.length)
+    const { mechanics } = model.level
+    const pulled = mechanics?.web && !!(before.bits & BITS.web)
+    const broken = mechanics?.snowman && !!((before.bits ^ visible.state.bits) & BITS.broken)
+    const lifted = mechanics?.lift && !!((before.bits ^ visible.state.bits) & BITS.plate)
+    const pushed = move.accepted && before.crate !== visible.state.crate
+    if (lifted) sound('trial:crate')
+    else if (pushed && !visible.path.length) sound('crate')
+    if (pulled && !model.settings.reduced) sound('trial:pull', webPullMs)
+    if (mechanics?.fox && move.accepted)
+      sound('trial:paws', model.settings.reduced ? 90 : pulled ? webTravel(visible) : foxTravel(visible))
+    if (mechanics?.ice && before.ice !== visible.state.ice) sound('trial:drift')
     let previousBits = before.bits
+    let firstStep = true
     view.slide(
       visible,
       dir,
       (s) => {
         if (revision === token) {
-          step(s)
-          if (!visible.entrance && (s.bits ^ previousBits) & pickupBit(s.tile)) sound('pickup')
+          step(s, visible)
+          if (pushed && !lifted && s === visible.path.at(-1)) sound('crate')
+          if (firstStep && pulled) sound('trial:snap', visible.path.length)
+          firstStep = false
+          if (mechanics?.log && '/%'.includes(s.tile))
+            sound(s === visible.path.at(-1) && visible.blockedTurn ? 'trial:block' : 'trial:wood')
+          if (!visible.entrance && (s.bits ^ previousBits) & pickupBit(s.tile))
+            sound(model.level.interiors?.[s.tile]?.room === 'school' ? 'locker' : 'pickup')
           previousBits = s.bits
         }
       },
       () => {
         if (token !== revision) return
+        if (onRoad) {
+          tick()
+          onRoad = false
+        }
         model.busy = false
+        if (hasMedallions(model.journey) && move.accepted) {
+          if (model.level.tidalBank && tidePhase(before.bits) % 3 === 2)
+            sound(tidePhase(before.bits) === 2 ? 'routeWater' : 'routeEbb')
+          if (
+            mechanics?.duo &&
+            !move.state.won &&
+            ((before.twin! >= 0 && move.state.twin! < 0) ||
+              (model.level.rows[before.y][before.x] !== 'G' &&
+                model.level.rows[move.state.y][move.state.x] === 'G'))
+          )
+            sound('routeCheck')
+        }
         if (boundary) {
           if (model.level.alternate) {
             tick()
@@ -343,7 +414,20 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
           return
         }
         const docked = model.level.ferry && move.path.at(-1)?.tile === 'F'
-        if (move.accepted) sound(move.sailing ? 'dock' : docked ? 'board' : move.stop)
+        if (move.accepted) {
+          if (broken) sound('trial:snow')
+          else if (lifted) sound('trial:lift')
+          else if (mechanics?.web && visible.state.bits & BITS.web) sound('trial:catch')
+          else if (mechanics?.ice && visible.path.at(-1)?.tile === 'I') sound('trial:land')
+          else if (move.stop === 'pickup' && model.level.room) sound(model.level.room)
+          else if (
+            !pushed &&
+            !pulled &&
+            visible.path.at(-1)?.tile !== 'q' &&
+            !(mechanics?.log && move.blockedTurn)
+          )
+            sound(move.sailing ? 'dock' : docked ? 'board' : move.stop)
+        }
         if (docked && atRaft(model.level, model.state) && needsTip()) {
           model.lesson = 0
           navigate('tutorial')
@@ -367,7 +451,9 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
       // moves that leave no possible continuation, never a recoverable detour.
       if (model.level.stage && !move.state.won && !solve(model.level, move.state)) return warn(dir, 'deadEnd')
       tick()
-      if (trafficLight(model.elapsed) === 'red' && move.path.some((s) => s.tile === 'L')) {
+      // On the boulevard the signal is checked on arrival at the curb.
+      const light = move.path.findIndex((s) => s.tile === 'L')
+      if (light >= 0 && (trafficLight(signalTime()) === 'red' || (model.roadMs !== undefined && light > 0))) {
         if (!approachLight(move, dir)) warn(dir, 'redLight')
         return
       }
@@ -384,10 +470,15 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
   }
   function warn(dir: Dir, warning: NonNullable<Model['warning']>) {
     model.warning = warning
-    model.exits = warning === 'redLight' ? undefined : safeExits(model.level, model.state, dir)
+    if (warning === 'redLight') stoppedDir = dir
+    model.exits =
+      warning === 'redLight' || warning === 'useCrosswalk'
+        ? undefined
+        : safeExits(model.level, model.state, dir)
     model.hint = 0
     model.hintDir = undefined
     view.bump(dir)
+    if (model.level.road !== undefined) updateSignal()
     sound('blocked')
     draw()
   }
@@ -422,32 +513,55 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
       return
     }
     if (screen === 'tutorial') {
-      if (action !== 'advance' && action !== 'back') return
-      sound('tap')
+      const morning = firstMorning(model.level)
+      const slide = morning && model.lesson === 3 && action === 'right'
+      if (action !== 'advance' && action !== 'back' && !slide) return
+      if (!morning) sound('tap')
       if (action === 'advance' && model.lesson + 1 < lessonFor(model.level, model.state)!.length) {
         model.lesson++
+        if (morning) {
+          run.morningStep = model.lesson
+          save()
+          morningCue()
+        }
         draw()
       } else {
+        if (morning) {
+          delete run.morningStep
+          if (!slide) view.show(model.level, model.state, run.settings)
+        }
         run.seen!.push(lessonKey(model.level, model.state))
-        save()
+        if (!slide) save()
         navigate('play')
+        if (slide) direction('right')
+        if (model.level.mechanics?.duo) {
+          view.greet?.()
+          sound('trial:hi')
+        }
       }
       return
     }
     if (typeof action === 'object') {
       if ('settings' in action) configure(action.settings)
-      else if (screen === 'map') enter(action.level)
+      else if (screen === 'map') {
+        sound('select')
+        enter(action.level)
+      }
       return
     }
     if (action === 'up' || action === 'down' || action === 'left' || action === 'right') {
       direction(action)
       return
     }
-    if (action !== 'hint') sound(action === 'back' ? 'back' : 'tap')
+    if (action === 'restart' || action === 'restartTrip') sound('retry')
+    else if (action === 'undo' && screen === 'play' && (history.length || crossing)) sound('undo')
+    else if ((action === 'pause' || action === 'back') && screen === 'play') sound('pause')
+    else if (action !== 'hint') sound(action === 'back' ? 'back' : screen === 'home' ? 'tap' : 'press')
     switch (action) {
       case 'resetLessons':
         if (screen === 'settings') {
           run.seen = []
+          delete run.morningStep
           model.lessonsReset = true
           save()
           draw()
@@ -464,6 +578,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
         if ((screen === 'pause' || screen === 'play') && checkpoint > 0) {
           run.route.splice(checkpoint)
           delete run.waiting
+          delete run.roadMs
           enter(model.level.id, true)
           break
         }
@@ -529,12 +644,14 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
           delete run.branch
           delete run.elapsed
           delete run.seen
+          delete run.morningStep
           delete run.legacyRecords
           delete run.retiredRecords
           delete run.importedUnlock
           model.lessonsReset = false
           model.level = levels[0]
           model.journey = model.level
+          model.outside = undefined
           model.state = initial(levels[0])
           model.unlocked = 1
           history = []
