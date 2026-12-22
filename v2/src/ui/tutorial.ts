@@ -20,27 +20,30 @@ export function showTutorial(overlay: HTMLElement, host: HTMLElement, model: Mod
       </footer>
     </section>`
   const canvas = host.querySelector('canvas')
-  // Only biome greetings point at the route. The following tips still target the board.
-  const stop =
-    step.target === 'S' && step.introducesBiome
-      ? host.parentElement?.querySelector<HTMLElement>('.itinerary [aria-current]')
-      : null
+  // Biome greetings and longer journeys point at the current medallion.
+  const stop = step.focusRoute
+    ? host.parentElement?.querySelector<HTMLElement>('.itinerary [aria-current]')
+    : null
   const bubble = overlay.querySelector<HTMLElement>('.lesson')!
   const spot = overlay.querySelector<HTMLElement>('.spot')!
-  const channel = step.target === 'F' && model.level.ferry
+  const dock = step.target === 'F' ? model.level.ferry : undefined
+  const channel = atRaft(model.level, model.state) ? dock : undefined
   const bank = step.target === 'z' ? model.level.tidalBank : undefined
   if (bank) spot.classList.add('river-spot')
   if (channel) {
     spot.classList.add('river-spot')
-    if (atRaft(model.level, model.state)) {
-      spot.innerHTML = '<span class="river-arrow"></span>'
-    }
+    spot.innerHTML = '<span class="river-arrow"></span>'
   }
   bubble.querySelector('button')!.focus({ preventScroll: true })
   if (!canvas) return
   const rows = model.level.rows
   const row = rows.findIndex((line) => line.includes(step.target))
-  const col = rows[row].indexOf(step.target)
+  const col = dock && !channel ? dock.right : rows[row].indexOf(step.target)
+  // The circle gate is between the two crosses. Split the dimming layer
+  // halfway between them to leave only the matching pair lit.
+  const gateCol = step.target === 'b' ? rows[row].indexOf('B') : -1
+  const gate = gateCol >= 0 ? (spot.cloneNode() as HTMLElement) : null
+  if (gate) spot.after(gate)
   // In the first street, frame both lanes but keep the pointer on the button.
   const lanes =
     step.target === 'd' ? [...rows[row]].flatMap((symbol, i) => ('HJ'.includes(symbol) ? [i] : [])) : []
@@ -84,6 +87,20 @@ export function showTutorial(overlay: HTMLElement, host: HTMLElement, model: Mod
       width: 2 * (radius + half) + (leftCells + rightCells) * scale * tile + 'px',
       height: 2 * vertical + 'px',
     })
+    if (gate) {
+      const dx = (gateCol - col) * tile * scale
+      const gap = Math.abs(dx) / 2 - radius
+      const right = `inset(-150vmax -150vmax -150vmax ${-gap}px)`
+      const left = `inset(-150vmax ${-gap}px -150vmax -150vmax)`
+      spot.style.clipPath = dx < 0 ? right : left
+      Object.assign(gate.style, {
+        left: x + dx - radius + 'px',
+        top: spot.style.top,
+        width: spot.style.width,
+        height: spot.style.height,
+        clipPath: dx < 0 ? left : right,
+      })
+    }
     const style = getComputedStyle(overlay)
     const beside = x + radius + half + 14
     const space = area.width - beside - parseFloat(style.paddingRight)

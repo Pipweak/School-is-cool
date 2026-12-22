@@ -44,11 +44,11 @@ Les huit mécaniques couvrent 258 grilles sur 140 niveaux. Le [tableau interacti
 
 ## P3 — Tutoriels et narration
 
-**À valider avant intégration.** Le [tableau P3](P3-TUTORIELS-B.md) détaille les constats, les priorités proposées, la complexité et les liens d’essai.
+**P3.1 et P3.2 validées par Vincent et clôturées.** Les [liens de test FR et EN](TESTS-P3.2.md) couvrent 50 bulles sur 33 niveaux. Le [tableau P3](P3-TUTORIELS-B.md) conserve l’audit initial, les textes validés et le bilan des contrôles.
 
-Prévoir les textes français et anglais, lisibles sur mobile et sur ordinateur. Vérifier l’apparition réelle des bulles, leur cible, leur ordre, la reprise de partie et la possibilité de retrouver l’étape dans l’Atlas.
+Les contrôles ont porté sur les 395 grilles, les déclenchements, la lisibilité, la reprise de partie et les accès directs depuis l’Atlas.
 
-| Niveaux | Travail prévu |
+| Niveaux | Objectifs validés |
 | --- | --- |
 | 1 | P3.1 validée. Quatre bulles natives sur Mika, l’école, l’obstacle et le déplacement avec fantôme de destination. |
 | 6, 11, 17, 36 | Harmoniser les titres et les termes. Présenter la grille avant le bouton au 11. Au 17, entourer ensemble un bouton et la grille du même symbole. |
@@ -70,13 +70,15 @@ Repères pour les tutoriels signalés comme absents ou difficiles à retrouver
 
 **P4.1 clôturée et validée par Vincent.** La variante A couvre les 110 trajets à plusieurs étapes et les 6 trajets à une étape avec visite, soit 331 grilles. Les 64 parcours simples restent inchangés. Les médaillons sont à droite en paysage et sous la grille en portrait. Les objectifs figurent dans le compteur, sans bandeau. Les visites restent rattachées à leur étape, sauf la classe qui active l’école. Les médaillons suivent le trajet sans permettre de sauter une étape.
 
-Les accueils de la forêt (46), de la rivière (86) et de la ville (126) ciblent le médaillon actif. Le ciblage de la progression au 102 et au 154 relève de la P3.2. Les 395 grilles ont été validées par le solveur. Les essais de la P4.1 couvrent 39 parcours de test et 216 contrôles de mise en page sur ordinateur et mobile émulé.
+Les accueils de la forêt (46), de la rivière (86) et de la ville (126) ciblent le médaillon actif. La P3.2 a étendu ce ciblage aux trajets de trois et quatre étapes (102 et 154). Les 395 grilles ont été validées par le solveur. Les essais de la P4.1 couvrent 39 parcours de test et 216 contrôles de mise en page sur ordinateur et mobile émulé.
 
-Travaux P4 encore ouverts
+### P4 restante · ordre proposé
 
-- Montrer le bus de profil, son attente, son départ et son arrivée. Ajouter les bruitages correspondants.
-- Revoir la représentation de la sortie secondaire au 174.
-- Harmoniser les sprites et les messages système.
+| Sujet | Déjà livré | Reste à vérifier ou à réaliser |
+| --- | --- | --- |
+| Bus · [46](http://127.0.0.1:4173/?debug=46) et [102](http://127.0.0.1:4173/?debug=102) | Arrêt, transition entre les grilles, progression animée et sons de trajet. | Montrer le bus de profil à l’attente, au départ et à l’arrivée. Synchroniser les sons du véhicule sans allonger inutilement le trajet. |
+| Sortie secondaire · [174](http://127.0.0.1:4173/?debug=174&start=exit) | Porte bleue fonctionnelle et tutoriel à l’intérieur de la boulangerie. | Vérifier si le joueur reconnaît la sortie depuis la rue et comprend où Mika réapparaît. Ajuster le repère visuel si nécessaire. |
+| Sprites et messages système | Bulles et médaillons validés. | Relever les incohérences restantes sur ordinateur et mobile, notamment pour les indices, les blocages et les messages de circulation. Limiter les retouches aux écarts observés. |
 
 ## Méthode de validation
 

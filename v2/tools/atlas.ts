@@ -53,7 +53,7 @@ function note(level: Level) {
       bakery: 'Attraper le croissant',
       cafe: 'Trouver la tasse',
       grandma: 'Rejoindre mamie',
-      library: 'Rendre le livre',
+      library: 'Emprunter le livre',
       school: 'Trouver la classe',
     }[level.room]
     const door = roomExit(level)

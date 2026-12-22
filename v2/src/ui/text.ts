@@ -43,7 +43,7 @@ const lexicon = {
   lockControl: ['Actionne le levier', 'Pull the lever'],
   rightBank: ['Passage à droite', 'Right path open'],
   leftBank: ['Passage à gauche', 'Left path open'],
-  book: ['Rends le livre', 'Return the book'],
+  book: ['Emprunte le livre', 'Borrow the book'],
   twins: ['Jumeaux', 'Twins'],
   friends: ['Amis', 'Friends'],
   indoors: ['Entrons !', 'Going inside!'],

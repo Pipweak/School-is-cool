@@ -343,11 +343,12 @@ async function idle(p: Page) {
   await ready.dispose()
 }
 
-async function reloadStop(p: Page) {
+async function reloadStop(p: Page, expected: 'play' | 'tutorial' = 'play') {
+  await screen(p, expected)
   const moves = await p.locator('[data-moves]').getAttribute('data-moves')
   await p.reload()
   await action(p, 'continue').click()
-  await screen(p, 'play')
+  await screen(p, expected)
   await expect(p.locator('[data-moves]')).toHaveAttribute('data-moves', moves!)
 }
 
@@ -406,7 +407,7 @@ async function skate(p: Page, level: Level) {
     // from the very same stop, even if the entrance is on the final slide.
     const room = visitFor(level, state, move.state)
     if (room) {
-      if (level.id === 65) await reloadStop(p)
+      if (level.id === 65) await reloadStop(p, 'tutorial')
       await skate(p, room)
       if (!move.state.won) await expect(p.locator('#app')).toHaveAttribute('data-room', '')
     }

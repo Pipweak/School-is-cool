@@ -4,7 +4,7 @@ import { expect, test, vi } from 'vitest'
 import { session, type Ports } from '../../src/app/session'
 import { fresh, load, replayTrip, write, type Save } from '../../src/app/save'
 import { levels, stages } from '../../src/levels'
-import { lessonFor } from '../../src/app/lessons'
+import { atRaft, lessonFor, lessonKey } from '../../src/app/lessons'
 import { levels as previous } from '../../src/levels/classic'
 import { BITS, initial, pickupBit, simulateMove, solve, tidePhase } from '../../src/core'
 import { totalMoves, type Dir, type Level } from '../../src/contracts'
@@ -245,9 +245,12 @@ test('first morning teaches on entry, resumes unread steps and counts only the g
 })
 
 test.each([
+  [30, 'c', 'G'],
   [46, 'G', 'So'],
+  [65, 'k', 'G'],
   [114, 'c', 'K'],
   [146, 'c', 'q'],
+  [150, 'k', 'G'],
   [166, 'k', 'G'],
 ] as const)('day %i remembers the two lessons separately after reloading', (id, first, second) => {
   const data = new Map<string, string>()
@@ -299,6 +302,51 @@ test.each([
   expect(steps[1].target).toBe(target)
 })
 
+test('Atlas opens each distinct lesson on the right board, including interiors and boarding', () => {
+  const keys = new Set<string | number>()
+  const medallions: number[] = []
+  let count = 0
+  for (const day of levels) {
+    for (const board of stages(day)) {
+      const steps = lessonFor(board)
+      if (!steps) continue
+      const run = debugSave(
+        levels,
+        new URLSearchParams({ debug: String(day.id), board: board.key!, lang: 'en' }),
+      )
+      const game = play(day.id, run)
+      expect(game.model.level).toBe(board)
+      expect(game.model.settings.lang).toBe('en')
+      keys.add(lessonKey(board))
+      for (const [i, step] of steps.entries()) {
+        expect(game.model.screen).toBe('tutorial')
+        expect(game.model.lesson).toBe(i)
+        if (step.focusRoute) medallions.push(day.id)
+        game.dispatch('advance')
+        count++
+      }
+      expect(game.model.screen).toBe('play')
+    }
+  }
+  expect(keys.size).toBe(42)
+  expect(count).toBe(49)
+  expect(medallions).toEqual([46, 86, 102, 126, 154])
+  const run = debugSave(levels, new URLSearchParams('debug=86&start=aboard'))
+  const boat = play(86, run)
+  expect(atRaft(boat.model.level, boat.model.state)).toBe(true)
+  expect(boat.model.screen).toBe('tutorial')
+  boat.dispatch('advance')
+  expect(play(86, structuredClone(run)).model.screen).toBe('play')
+})
+
+test('introductions follow the first encounters without repeating at later shops', () => {
+  expect(lessonFor(levels[10])?.map((step) => step.target)).toEqual(['A', 'a'])
+  expect(lessonFor(levels[16])?.[0].target).toBe('b')
+  expect(lessonFor(levels[109])?.[0].target).toBe('m')
+  for (const id of [98, 134])
+    for (const board of stages(levels[id - 1])) expect(lessonFor(board)).toBeUndefined()
+})
+
 test('the side door lesson targets the bakery exit, not the outdoor street', () => {
   const game = play(174, { ...fresh(), id: 174, importedUnlock: 174, seen: [] })
   expect(game.model.screen).toBe('play')
@@ -307,19 +355,52 @@ test('the side door lesson targets the bakery exit, not the outdoor street', () 
   expect(lessonFor(game.model.level)?.[0].target).toBe('E')
 })
 
+test('a legacy storefront dismissal only skips the greeting on an unfinished visit', () => {
+  const data = new Map<string, string>()
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => data.set(key, value),
+  })
+  try {
+    const run = debugSave(levels, new URLSearchParams('debug=65&start=entry'))
+    expect(run.seen).toEqual([65])
+    expect(write(run, levels)).toBe(true)
+    const game = play(65, load(levels).save)
+    expect(game.model.screen).toBe('play')
+    game.dispatch('right')
+    expect(game.model.level.room).toBe('bakery')
+    expect(game.model.screen).toBe('tutorial')
+    game.dispatch('advance')
+    expect(write(game.run, levels)).toBe(true)
+    expect(play(65, load(levels).save).model.screen).toBe('play')
+    run.best[65] = totalMoves(levels[64])
+    expect(write(run, levels)).toBe(true)
+    expect(load(levels).save.seen).toEqual([65])
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
 test.each([
   [80, '↑←↑←↑↓←↑→↓←', ['bakery', 'cafe'], 34],
   [80, '↑←↓←↓→↑←↓↓→↓', ['cafe', 'bakery'], 35],
   [110, '↑←↓→↓↓→↑←↑→↓↓', ['cafe', 'bakery', 'grandma'], 57],
 ] as const)('day %i plays each visit once along %s, even after reloading', (id, path, order, score) => {
   const arrows = { '↑': 'up', '←': 'left', '→': 'right', '↓': 'down' } as const
-  let game = play(id)
+  let game = play(id, { ...fresh(), started: true, id, importedUnlock: id, seen: [] })
+  expect(game.model.screen).toBe('tutorial')
+  game.dispatch('advance')
   const visits = []
   for (const arrow of path) {
     game.dispatch(arrows[arrow as keyof typeof arrows])
     const room = game.model.level
     if (!room.room) continue
     visits.push(room.room)
+    if (room.room === (id === 80 ? 'cafe' : 'grandma')) {
+      expect(game.model.screen).toBe('tutorial')
+      game.dispatch('advance')
+    }
+    expect(game.model.screen).toBe('play')
     const inside = solve(room)!
     game.dispatch(inside[0])
     game = play(id, structuredClone(game.run))
@@ -1052,7 +1133,7 @@ test('all fourteen diversion boards use bollards and introduce them only on day 
   expect(streets.every((b) => b.road !== undefined && b.biome === 'city')).toBe(true)
   expect(lessonFor(streets[0])?.[0]).toMatchObject({
     target: 'd',
-    title: ['Les bornes escamotables', 'Retractable bollards'],
+    title: ['Les bornes jaunes', 'Yellow bollards'],
   })
   for (const other of streets.slice(1))
     expect(lessonFor(other)?.some((step) => step.target === 'd')).not.toBe(true)

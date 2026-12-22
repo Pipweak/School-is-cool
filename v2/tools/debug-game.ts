@@ -3,6 +3,7 @@ import { approaches, references } from './preview'
 import type { Level, Mechanic } from '../src/contracts'
 import { initial, simulateMove, solve } from '../src/core'
 import { stages } from '../src/levels'
+import { atRaft, lessonKey } from '../src/app/lessons'
 
 // Build a real resume point so undo, visits and return trips use the normal session.
 export function debugSave(levels: Level[], params: URLSearchParams): Save {
@@ -16,11 +17,12 @@ export function debugSave(levels: Level[], params: URLSearchParams): Save {
     key = [...stages(first)].find((level) => level.tidalBank)?.key
   }
   const save = fresh()
-  save.settings.lang = 'fr'
+  save.settings.lang = params.get('lang') === 'en' ? 'en' : 'fr'
   save.id = first.id
   save.started = true
   save.importedUnlock = levels.length
   const start = params.get('start')
+  if (start === 'aboard' && first.id === 86) key = first.next!.key
   const preview = start === 'entry' || start === 'exit'
   let visit = Number(params.get('visit') ?? 1)
   if (start === 'trial' || start === 'bollards') {
@@ -28,7 +30,10 @@ export function debugSave(levels: Level[], params: URLSearchParams): Save {
       start === 'bollards' ? 'bollards' : ((params.get('piece') as Mechanic | null) ?? references[first.id])
     const target = [...stages(first)].find((level) => piece && level.mechanics?.[piece] === true)
     if (target) {
-      const resume = debugSave(levels, new URLSearchParams({ debug: String(first.id), board: target.key! }))
+      const resume = debugSave(
+        levels,
+        new URLSearchParams({ debug: String(first.id), board: target.key!, lang: save.settings.lang }),
+      )
       const options = approaches(target, piece)
       const selected = options[Number(params.get('activation')) - 1] ?? options[0]
       resume.route.push(...selected.prefix)
@@ -57,7 +62,8 @@ export function debugSave(levels: Level[], params: URLSearchParams): Save {
       save.route.push(dir)
       if (room) {
         if (room.key === key) {
-          save.seen = [first.id]
+          // A direct visit should teach the interior, not mark the entire day as read.
+          save.seen = leg.key ? [leg.key] : []
           return save
         }
         save.route.push(...(solve(room) ?? []))
@@ -67,6 +73,15 @@ export function debugSave(levels: Level[], params: URLSearchParams): Save {
     const replay = replayTrip(first, save.route, save.branch)
     if (!replay) break
     if (replay.level.key === key) {
+      if (start === 'aboard' && replay.level.id === 86 && replay.level.ferry) {
+        save.seen = [lessonKey(replay.level)]
+        let state = replay.state
+        for (const dir of solve(replay.level, state) ?? []) {
+          state = simulateMove(replay.level, state, dir).state
+          save.route.push(dir)
+          if (atRaft(replay.level, state)) break
+        }
+      }
       // Follow the actual route up to the first crossing, including library visits.
       if (
         replay.level.road !== undefined &&

@@ -1,6 +1,8 @@
 # P3.2 — Les matins de Mika
 
-**Étape 1 · Proposition éditoriale française à valider.** Référence du jeu après clôture de la P4.1, commit 1ba48ff. Le tableau compare les 47 bulles actuelles et propose cinq ajouts et deux retraits, soit 50 bulles au total. Aucune modification des textes ou des déclenchements dans le jeu à cette étape.
+**P3.2 validée par Vincent et clôturée.** [Tester les 43 séquences et leurs 50 bulles en français et en anglais](TESTS-P3.2.md). Les accès directs à la classe du 166 et à la boulangerie du 174 sont corrigés. La suite du document conserve l’audit avant intégration et les propositions validées, sur la base de la P4.1 au commit 1ba48ff.
+
+Le parcours simulé a couvert les 395 grilles, dont les deux branches du niveau 162. Les 86 liens ont été ouverts dans le navigateur. Les 500 contrôles de lisibilité correspondent à 50 bulles, deux langues et cinq formats. Les 858 tests du projet et 21 essais Playwright ciblés ont réussi. Les essais mobiles ont utilisé des profils émulés.
 
 [Plan de correction](PLAN-CORRECTIONS-B.md) · [Atlas local](http://127.0.0.1:4173/atlas.html) · [Tableau avant/après](#tableau-avantaprès)
 
@@ -22,7 +24,7 @@ Mika apprend une règle quand elle en a besoin. Le trajet indique où elle se tr
 
 ## Tableau avant/après
 
-Les liens ouvrent le jeu actuel. Pour les intérieurs 166 et 174, partir de l’extérieur indiqué et entrer dans le bâtiment. Les liens du 86 ouvrent la même grille. Monter à bord pour voir sa troisième bulle. Les nouveaux textes ci-dessous sont des propositions.
+Les liens ouvrent le jeu actuel. Pour les intérieurs 166 et 174, ce tableau conserve le parcours depuis l’extérieur. Les liens du 86 ouvrent la même grille. Monter à bord pour voir sa troisième bulle. Les [liens de test bilingues](TESTS-P3.2.md) permettent aussi de rejoindre directement ces trois situations.
 
 | Niveau et lieu | Moment et cible proposés | Aujourd’hui | Proposition française |
 | --- | --- | --- | --- |
@@ -79,7 +81,7 @@ Les liens ouvrent le jeu actuel. Pour les intérieurs 166 et 174, partir de l’
 | [169 · Ville](http://127.0.0.1:4173/?debug=169&board=morning-169-morq0o-2) | À l’arrivée · Miko | **Salut, Miko !** Mika a retrouvé son ami Miko ! Une même direction fait glisser les deux enfants. Guide-les jusqu’à l’école. Le premier arrivé attend l’autre. | **Salut, Miko !** Voici Miko, l’ami de Mika ! Une seule direction fait glisser les deux amis. Amène-les à l’école. Le premier arrivé attend l’autre. |
 | [174 · Boulangerie](http://127.0.0.1:4173/?debug=174) | À l’entrée dans la boulangerie · Porte bleue | **La porte de côté** Après le croissant, sors par cette porte bleue. Dans l’autre rue, choisis où repartir ! | **Une sortie secrète** La boulangère montre une porte bleue à Mika. Après le croissant, sors par là. Tu déboucheras dans une autre rue ! |
 
-## Contrôle de cohérence
+## Contrôle de cohérence avant intégration
 
 - **Campagne** — session simulée sur les 180 niveaux avec les deux branches du 162. Les 395 grilles ont été parcourues. Les 47 bulles existantes se déclenchent sur 35 niveaux. Toutes les cibles existent sur leur grille. Après chaque séquence lue, la reprise simulée n’a pas relancé la séquence.
 - **Liens directs** — 37 entrées sur 39 ouvrent leur séquence. Les deux exceptions sont détaillées plus haut. La consigne du radeau à bord dépend d’un mouvement et ne constitue pas une quarantième entrée.

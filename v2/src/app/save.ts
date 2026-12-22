@@ -378,6 +378,17 @@ function decode(raw: string | null, levels: Level[]) {
   )
   if (started && levels.slice(0, unlocked - 1).some((l) => !save.best[l.id])) save.importedUnlock = unlocked
   if (!active) return { valid: true, save }
+  // Before the indoor lessons, an unfinished day could already be marked
+  // read at the storefront. Keep that greeting read without hiding the visit.
+  if (
+    started &&
+    !save.best[active.id] &&
+    save.seen?.includes(active.id) &&
+    [30, 65, 80, 110, 150].includes(active.id)
+  ) {
+    const street = active.id === 150 ? active.next : active
+    if (street?.key) save.seen[save.seen.indexOf(active.id)] = street.key
+  }
   const branch = envelope.save.branch
   if (active.alternate && (branch === 'forest' || branch === 'river')) save.branch = branch
   const valid =
