@@ -4,7 +4,7 @@ import type { Biome, Level } from '../contracts'
 import { chapterOf } from '../levels/chapters'
 import { dice, ink as p, painter, rim, surface, tile } from './pixels'
 import { blocker, goal, mechanism, snow, wind } from './tiles'
-import { bus, lock, oneWay, orderBadge, transit, tunnel, water } from './transit'
+import { lock, oneWay, orderBadge, transit, tunnel, water } from './transit'
 import {
   interior,
   insideGoal,
@@ -307,6 +307,9 @@ export function board(level: Level) {
       rim + tile * ((level.rows.join('').indexOf('S') % level.rows.length) + 0.5),
     )
   else frame(ctx, size, district, level.id, level.rows.length)
+  // Restore the exact ice texture under a moving gate, spring or switch.
+  const underlay = level.rows.some((row) => /[aAbBh|]/.test(row)) ? surface(size) : undefined
+  underlay?.drawImage(ctx.canvas, 0, 0)
   const current = level.ferry ? riverChannel(ctx, level) : undefined
   const junction = level.sluice ? sluiceContour(level) : undefined
   const shore = level.tidalBank ? tidalBank(level) : undefined
@@ -361,8 +364,7 @@ export function board(level: Level) {
       if (symbol === 'G') {
         if (door) mechanics.push({ x, y, symbol })
         else if (level.room) insideGoal(ctx, x, y, level.room)
-        else if (level.next) bus(ctx, x, y)
-        else goal(ctx, x, y)
+        else if (!level.next) goal(ctx, x, y)
         school = { x, y }
       }
       if (symbol === '*') snow(ctx, x, y)
@@ -448,5 +450,18 @@ export function board(level: Level) {
     }
     return dynamic.canvas
   }
-  return { size, background, school, cars, crossings, street, ovens, threshold, current, shore, junction }
+  return {
+    size,
+    background,
+    underlay: underlay?.canvas,
+    school,
+    cars,
+    crossings,
+    street,
+    ovens,
+    threshold,
+    current,
+    shore,
+    junction,
+  }
 }

@@ -288,7 +288,14 @@ export function tidalContour(level: Level, east: boolean) {
   }
 }
 
-export function timberRaft(ctx: Context, x: number, y: number, clock: number, wake = 0) {
+export function timberRaft(
+  ctx: Context,
+  x: number,
+  y: number,
+  clock: number,
+  wake = 0,
+  landingMs = Infinity,
+) {
   const { r, box } = painter(ctx)
   box(p.forest, x - 11, y - 6, 23, 17, 3)
   if (wake) {
@@ -297,6 +304,24 @@ export function timberRaft(ctx: Context, x: number, y: number, clock: number, wa
       const s = i % 2 ? -1 : 1
       r(t < 7 ? p.foam : surf, x - wake * (9 + t), y + s * (6 + (t >> 2)) + 2, 2 + (i % 2))
     }
+    for (let i = 0; i < 6; i++) {
+      const t = (clock / 320 + i / 6) % 1
+      const dy = i % 2 === 0 ? 8 : -6
+      r(p.glint, x - wake * (10 + t * 11), y + dy - 4 * Math.sin(t * Math.PI), 2, 2)
+    }
+  }
+  if (landingMs < 420) {
+    // The spray follows the same impact as the floating deck and the skater.
+    for (let i = 0; i < 12; i++) {
+      const t = (landingMs - (i % 3) * 38) / 340
+      if (t <= 0 || t >= 1) continue
+      const dx = (i % 2 ? -1 : 1) * (9 + (4 + (i % 5)) * t)
+      const dy = 6 + (i % 4) - (8 + (i % 5)) * Math.sin(t * Math.PI)
+      r(i % 3 ? p.foam : p.water, x + dx, y + dy, 2, t < 0.65 ? 2 : 1)
+    }
+    const spread = Math.min(1, landingMs / 400)
+    r(p.glint, x - 7 - spread * 7, y + 12, 5, 1)
+    r(p.glint, x + 3 + spread * 7, y + 12, 5, 1)
   }
   for (let i = 0; i < 4; i++) {
     const top = y - 7 + i * 4

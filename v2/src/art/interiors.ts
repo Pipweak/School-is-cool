@@ -126,20 +126,8 @@ export function storefront(ctx: Context, x: number, y: number, room: Room) {
 }
 
 export function sideDoor(ctx: Context, x: number, y: number) {
-  const { r, box, sprite } = painter(ctx)
-  box(p.night, x - 8, y - 10, 16, 19, 3)
-  box(p.cedar, x - 7, y - 9, 14, 17, 2)
-  box(p.oak, x - 5, y - 7, 10, 14, 2)
-  r(p.sienna, x - 2, y - 7, 1, 14)
-  r(p.sienna, x + 2, y - 7, 1, 14)
-  box(p.wine, x - 10, y + 7, 20, 4)
-  r(p.peach, x - 9, y + 8, 18)
-  sprite(
-    ['...www...', '...www...', '...www...', 'wwwwwwwww', '.wwwwwww.', '..wwwww..', '...www...', '....w....'],
-    colors,
-    x - 4,
-    y - 5,
-  )
+  // The street side of the bakery must be recognisable before entering it.
+  roomDoor(ctx, x, y, false, true)
 }
 
 export function roomDoor(ctx: Context, x: number, y: number, open: boolean, side: boolean) {

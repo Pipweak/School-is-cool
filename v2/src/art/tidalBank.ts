@@ -108,6 +108,14 @@ export function tidalBank(river: Level) {
     for (let y = 4; y < height - 1; y++) {
       const a = rims[y] + 2
       wave(a, y, phase, warn)
+      if (transition > 0 && transition < 1 && y % 4 === 0) {
+        const surge = Math.sin(transition * Math.PI)
+        const dx = (2 + (y % 7)) * surge
+        p.globalAlpha = surge
+        r('#e1fcff', a + dx, y - 3 * surge, 2, 2)
+        r('#9ee7fb', a + dx * 2, y, 3)
+        p.globalAlpha = 1
+      }
       if (level > 0 && keep > 0) {
         p.globalAlpha = keep * (0.18 * ramp(level) + 0.32 * early)
         r('#b3f7ff', a + 1, y)

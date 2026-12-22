@@ -1,5 +1,6 @@
 import type { Dir, Level, Move, Pos, State, Step } from '../contracts'
 import { BITS, floeDestination, floeVector } from '../core'
+import { foxAside } from '../art/bus'
 import { silk, snowGuy, timber } from '../art/forestTrials'
 import { lift } from '../art/counterweight'
 import { cub, floe } from '../art/riverTrials'
@@ -26,6 +27,7 @@ export function trialScene(ctx: CanvasRenderingContext2D, level: Level, initial:
   let impact = [1, 0],
     exit = [0, -1],
     blocked = false
+  let aside: number[] | undefined
   let paw = -Infinity,
     tail: Step[] = []
   let path: Step[] = []
@@ -107,6 +109,21 @@ export function trialScene(ctx: CanvasRenderingContext2D, level: Level, initial:
         dy = hero.y - y
       direction = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down'
     }
+    if (aside) {
+      const k = Math.min(1, age / 240)
+      x += Math.round(aside[0] * tile * smooth(k))
+      y += Math.round(aside[1] * tile * smooth(k) - 6 * Math.sin(Math.PI * k))
+    }
+    // A brief ear twitch and a little glint above the fox between runs.
+    const twitch = (elapsed % 4810) - 4230
+    if (animated && !running && age > 270 && twitch > 0 && twitch < 420) {
+      const tilt = Math.sin((twitch * Math.PI * 2) / 420)
+      r(p.glow, x - 10, y - 12, 3)
+      if (Math.abs(tilt) > 0.5) r(p.glow, x - 9, y - 13, 1, 3)
+      ctx.translate(x, y + 6)
+      ctx.rotate(tilt * 0.08)
+      ctx.translate(-x, -y - 6)
+    }
     cub(
       ctx,
       x,
@@ -152,6 +169,7 @@ export function trialScene(ctx: CanvasRenderingContext2D, level: Level, initial:
       if (mechanics?.fox) {
         tail = path
         path = move.path
+        aside = foxAside(level, move.state)
         paw = elapsed
       }
     },

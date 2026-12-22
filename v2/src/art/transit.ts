@@ -30,38 +30,6 @@ const paints = {
   m: p.rose,
   v: p.grape,
 }
-const schoolBus = [
-  '...nnnnnnnnnnnnnn...',
-  '..nwwwwwwwwwwwwwwn..',
-  '.nnggiiiiiiiiiiggnn.',
-  '.ncrynnnnnnnnnnyrcn.',
-  '.nrrnuyyuyyuyyunrrn.',
-  '.nggnnnnnnnnnnnnggn.',
-  '.nynwtaaanswtaaanon.',
-  'nnynwtaabnswtaabnonn',
-  'nsynwaabbnswaabbnysn',
-  'nnynaaabbnsaaabbnynn',
-  '.nynnnnnnnnnnnnnnyn.',
-  '.nyyyyyyyyyyyyyyygn.',
-  '.nggggnnnnnnnngggon.',
-  '.nwwugnhhhhhhnouwwn.',
-  '.nuuggnnnnnnnnoguun.',
-  '.noooonhhhhhhnoooon.',
-  '.nnnnnnnnnnnnnnnnnn.',
-  '.nhssssnyyyynsssshn.',
-  '..nnnnnnnnnnnnnnnn..',
-  '..nsnn........nnsn..',
-  '..nnnn........nnnn..',
-]
-
-export function bus(ctx: Context, x: number, y: number) {
-  const { box, sprite } = painter(ctx)
-  box(p.saffron, x - 12, y - 12, 24, 24, 3)
-  box(p.sun, x - 11, y - 11, 22, 22, 2)
-  box(p.glow, x - 10, y - 10, 20, 20, 2)
-  sprite(schoolBus, paints, x - 10, y - 11)
-}
-
 export function lock(ctx: Context, x: number, y: number) {
   const { box, r } = painter(ctx)
   box(p.navy, x, y - 1, 10, 10, 3)
@@ -127,6 +95,11 @@ const granny = [
   '.nvvmdmpmdmvvn.....',
   '.nnnnnnnnnnnnn.....',
 ]
+// Reuse Mamie's portrait without the static heart during the kiss.
+const cheeks = granny.map((row) => row.slice(0, 14))
+export function grandmaPortrait(ctx: Context, x: number, y: number) {
+  painter(ctx).sprite(cheeks, paints, x - 7, y - 10)
+}
 const numerals = [
   ['.w.', 'ww.', '.w.', '.w.', 'www'],
   ['www', '..w', 'www', 'w..', 'www'],

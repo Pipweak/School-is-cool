@@ -1,3 +1,4 @@
+import { actionFeedback } from './ui/feedback'
 import { createUI } from './ui'
 import { load, tabWriter } from './app/save'
 import { session } from './app/session'
@@ -10,7 +11,7 @@ const root = document.getElementById('app')!
 const french = navigator.language.startsWith('fr')
 const audio = soundtrack()
 let send: Dispatch = () => {}
-const ui = createUI(root, levels, (action) => send(action))
+const ui = createUI(root, levels, (action) => send(action), audio.sound)
 const overlay = root.querySelector('.overlay')!
 overlay.innerHTML = '<p class="loading">School is Cool</p>'
 
@@ -41,8 +42,8 @@ async function boot() {
       music: audio.update,
       sound(name, n) {
         audio.sound(name, n)
-        if (save.settings.vibration && ['win', 'wall', 'switch'].includes(name))
-          navigator.vibrate?.(name === 'win' ? [35, 45, 40] : 12)
+        if (save.settings.vibration && ['win', 'record', 'wall', 'switch'].includes(name))
+          navigator.vibrate?.(name === 'win' || name === 'record' ? [35, 45, 40] : 12)
       },
       fullscreen() {
         const request = document.fullscreenElement
@@ -54,7 +55,11 @@ async function boot() {
     corrupt,
     unavailable,
   )
-  send = dispatch
+  send = (action) => {
+    const before = model.state
+    dispatch(action)
+    actionFeedback(root, model, action, before)
+  }
   window.setInterval(() => {
     if (model.screen !== 'play' || document.hidden) return
     tick()

@@ -1,7 +1,7 @@
 import { fresh, replayTrip, visitFor, type Save } from '../src/app/save'
 import { approaches, references } from './preview'
 import type { Level, Mechanic } from '../src/contracts'
-import { initial, simulateMove, solve } from '../src/core'
+import { initial, simulateMove, solve, tidePhase } from '../src/core'
 import { stages } from '../src/levels'
 import { atRaft, lessonKey } from '../src/app/lessons'
 
@@ -107,9 +107,38 @@ export function debugSave(levels: Level[], params: URLSearchParams): Save {
   return save
 }
 
+export function approachTile(first: Level, save: Save, tile: string) {
+  const resume = replayTrip(first, save.route, save.branch)
+  if (!resume) return
+  const { level } = resume
+  let { state } = resume
+  const route = [...save.route]
+  for (const dir of solve(level, state) ?? []) {
+    const move = simulateMove(level, state, dir)
+    if (
+      move.path.some((point) => point.tile === tile) ||
+      (tile === 'crate' && move.state.crate !== state.crate) ||
+      (level.tidalBank && tile === 'flood' && tidePhase(state.bits) === 2) ||
+      (level.tidalBank && tile === 'ebb' && tidePhase(state.bits) === 5) ||
+      (tile === 'finish' && move.state.won)
+    ) {
+      save.route = route
+      save.seen = [...(save.seen ?? []), lessonKey(level, state)]
+      return dir
+    }
+    route.push(dir)
+    const room = visitFor(level, state, move.state)
+    if (room) route.push(...(solve(room) ?? []))
+    state = move.state
+  }
+}
 export function debugGame(levels: Level[]) {
   const params = new URLSearchParams(location.search)
   const save = debugSave(levels, params)
+  // A testing link can stop immediately before one contact on the optimal
+  // route. Keep the real moves so undo and the following lesson still work.
+  const before = params.get('before')
+  if (before) approachTile(levels[save.id - 1], save, before)
   const bar = document.createElement('nav')
   bar.className = 'debug-bar'
   const atlas = document.createElement('a')

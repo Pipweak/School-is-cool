@@ -1,6 +1,7 @@
 import Phaser from 'phaser'
 import type { Pos, SceneView } from '../contracts'
 import { rim, tile } from '../art/pixels'
+import { busTiming } from '../art/bus'
 import { presentation } from './presentation'
 
 // The two canvases can have different grid sizes and different CSS zooms.
@@ -65,8 +66,9 @@ export function createScene(host: HTMLElement): Promise<SceneView> {
         }
         const resize = new ResizeObserver(fit)
         resize.observe(host)
+        const texture = page.getContext()
         const stage = presentation(
-          page.getContext(),
+          texture,
           () => page.refresh(),
           (size) => {
             if (size !== this.scale.width) this.scale.resize(size, size)
@@ -87,34 +89,68 @@ export function createScene(host: HTMLElement): Promise<SceneView> {
             stage.show(level, state, settings)
           },
           transfer(level, state, settings, ready, irisFrom) {
-            // Snapshot the painted texture, not the DOM at the end of the
-            // frame (Phaser will already have presented the second rink).
-            const live = game.canvas
-            const old = document.createElement('canvas')
-            old.width = old.height = live.width
-            old.getContext('2d')!.drawImage(page.getContext().canvas, 0, 0)
-            old.style.width = live.clientWidth + 'px'
-            old.style.position = 'absolute'
-            old.setAttribute('aria-hidden', 'true')
-            host.append(old)
-            stage.show(level, state, settings)
-            const distance = host.clientWidth
-            const timing = { duration: 690, easing: 'cubic-bezier(.58,0,.22,1)', fill: 'both' as const }
-            const slide = (x: number) => ({ transform: 'translateX(' + x + 'px)' })
-            const iris = irisFrom && doorIris(host, old, live, irisFrom, state)
-            const exit = !iris && old.animate([slide(0), slide(-distance)], timing)
-            const entry = iris?.entry ?? live.animate([slide(distance), slide(0)], timing)
-            cancelTrip = () => {
-              cancelTrip = undefined
-              entry.onfinish = null
-              if (exit) exit.cancel()
-              iris?.cleanup()
-              entry.cancel()
-              old.remove()
-            }
-            entry.onfinish = () => {
-              cancelTrip?.()
-              ready()
+            const coach = !irisFrom && settings.effects && !settings.reduced
+            if (coach) {
+              stage.coach.begin('departure')
+              const timeout = window.setTimeout(change, busTiming.depart)
+              cancelTrip = () => {
+                window.clearTimeout(timeout)
+                stage.coach.begin(undefined)
+                cancelTrip = undefined
+              }
+            } else change()
+            function change() {
+              // Snapshot the painted texture, not the DOM at the end of the
+              // frame (Phaser will already have presented the second rink).
+              const live = game.canvas
+              const old = document.createElement('canvas')
+              old.width = old.height = live.width
+              old.getContext('2d')!.drawImage(texture.canvas, 0, 0)
+              old.style.width = live.clientWidth + 'px'
+              old.style.position = 'absolute'
+              old.setAttribute('aria-hidden', 'true')
+              host.append(old)
+              if (coach) {
+                stage.coach.begin('arrival', busTiming.slide)
+                host.dispatchEvent(new Event('bus-departed'))
+              }
+              stage.show(level, state, settings)
+              const distance = host.clientWidth
+              const timing = {
+                duration: busTiming.slide,
+                easing: 'cubic-bezier(.58,0,.22,1)',
+                fill: 'both' as const,
+              }
+              const slide = (x: number) => ({ transform: 'translateX(' + x + 'px)' })
+              const iris = irisFrom && doorIris(host, old, live, irisFrom, state)
+              const exit = !iris && old.animate([slide(0), slide(-distance)], timing)
+              const entry = iris?.entry ?? live.animate([slide(distance), slide(0)], timing)
+              cancelTrip = () => {
+                cancelTrip = undefined
+                stage.coach.begin(undefined)
+                entry.onfinish = null
+                if (exit) exit.cancel()
+                iris?.cleanup()
+                entry.cancel()
+                old.remove()
+              }
+              entry.onfinish = () => {
+                if (!coach) {
+                  cancelTrip?.()
+                  ready()
+                  return
+                }
+                old.remove()
+                const cleanup = cancelTrip
+                const timeout = window.setTimeout(() => {
+                  cancelTrip?.()
+                  ready()
+                }, busTiming.arrive)
+                cancelTrip = () => {
+                  window.clearTimeout(timeout)
+                  cleanup?.()
+                }
+              }
             }
           },
           pause(paused) {

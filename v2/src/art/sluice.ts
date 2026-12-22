@@ -142,6 +142,13 @@ export function drawSluice(
     for (let i = 0; i < 12; i++) {
       const v = (i * 0.618 + flow * 2) % 1
       r('#c5f7fc', from + 2 + (nearFull ? 1 - v : v) * (span - 10), 4 + ((i * 23) % (height - 8)), 6)
+      // Spray from the moving gate stays clipped to the two flooded arms.
+      const u = (flow - (i % 4) * 0.075) / 0.73
+      if (u > 0 && u < 1) {
+        const x = direction * (2 + (9 + (i % 5)) * u)
+        const y = 6 + ((i * 13) % (height - 10)) - Math.sin(Math.PI * u) * 6
+        r(i % 3 ? '#e4faff' : '#77d2fc', x, y, 2, u < 0.6 ? 2 : 1)
+      }
     }
   }
   ctx.restore()

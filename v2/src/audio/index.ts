@@ -1,7 +1,10 @@
 import type { Model } from '../contracts'
 import { chapterOf } from '../levels/chapters'
 import { isEffect, soundBank } from './foley'
+import { expressiveSound } from './expressive'
 import { trialSound } from './trials'
+import { busAudio } from './bus'
+import waterKiss from './water-kiss.mp3'
 
 // A: morning bells, B: snowfall, C: a waltzing river, D: the walk to school.
 // Quarter-tone-free MIDI pitches, zero denotes a breath between phrases.
@@ -70,6 +73,26 @@ const accents: Record<string, number[]> = {
   pickup: [84, 88, 91],
 }
 export function soundtrack() {
+  const coach = busAudio()
+  let natural: AudioBuffer | undefined
+  let loadingNatural = false
+  function loadNatural(context: AudioContext) {
+    if (natural || loadingNatural) return
+    loadingNatural = true
+    void fetch(waterKiss)
+      .then((response) => response.arrayBuffer())
+      .then((data) => context.decodeAudioData(data))
+      .then((buffer) => {
+        natural = buffer
+      })
+      .catch(() => {
+        /* Synthesized cues still work if the file is unavailable. */
+      })
+      .finally(() => {
+        loadingNatural = false
+      })
+  }
+  let busPlayed = false
   const select = soundBank()
   let ctx: AudioContext | undefined, master: GainNode, music: GainNode, fx: GainNode
   let model: Model | undefined,
@@ -150,6 +173,10 @@ export function soundtrack() {
     if (!ctx) return
     const p = m.settings
     const play = m.screen === 'play' || m.screen === 'tutorial'
+    if (play && !p.mute && (m.level.tidalBank || m.level.sluice || m.level.room === 'grandma'))
+      loadNatural(ctx)
+    if (play && m.level.next && !p.mute && p.effects && !p.reduced) coach.load(ctx)
+    if (!play || p.mute || !m.transferring) coach.stop(ctx)
     const target =
       document.hidden || p.mute || m.screen === 'pause' || m.screen === 'result'
         ? -1
@@ -190,15 +217,18 @@ export function soundtrack() {
   }
   function sound(name: string, distance = 1) {
     if (!ctx || model?.settings.mute || document.hidden) return
+    if (expressiveSound(ctx, fx, noise, name, natural)) return
     if (name.startsWith('trial:')) return trialSound(ctx, fx, noise, name.slice(6), distance)
     const now = ctx.currentTime + 0.005
-    if (name === 'routeWater') {
-      brush(fx, now, 0.81, 1600, 0.09)
-      brush(fx, now + 0.16, 0.66, 1800, 0.055)
-      for (const [i, note] of [69, 74, 79].entries()) ring(fx, note, now + 0.06 + i * 0.115, 0.022, 0.11)
-      return
-    }
     if (name.startsWith('route')) {
+      if (name === 'routeTravel') {
+        busPlayed = !!model?.settings.effects && !model.settings.reduced && coach.play(ctx, fx)
+        if (busPlayed) return
+      }
+      if (name === 'routeArrival' && busPlayed) {
+        busPlayed = false
+        return
+      }
       if (name === 'routeTravel') brush(fx, now, 0.6, 3600, 0.065)
       accents[name]?.forEach((note, i) => {
         ring(fx, note, now + i * 0.09, 0.075, 0.42)
@@ -225,19 +255,6 @@ export function soundtrack() {
         brush(fx, now, 0.45, 3500, 0.04)
         ring(fx, 79, now + 0.05, 0.008, 0.36)
       }
-      return
-    }
-    if (name === 'sail') {
-      const duration = model?.settings.reduced ? 0.09 : 0.6
-      brush(fx, now, duration, 820, 0.13)
-      brush(fx, now + duration * 0.3, duration * 0.65, 1750, 0.07)
-      return
-    }
-    if (name === 'board' || name === 'dock') {
-      const landing = name === 'dock'
-      brush(fx, now, 0.11, landing ? 520 : 960, 0.12)
-      ring(fx, landing ? 45 : 52, now, 0.09, 0.12, 'triangle')
-      ring(fx, landing ? 52 : 49, now + 0.045, 0.05, 0.09, 'triangle')
       return
     }
     if (name === 'school') {

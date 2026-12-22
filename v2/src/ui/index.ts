@@ -3,6 +3,8 @@ import '@fontsource/nunito/latin-800.css'
 import '@fontsource/nunito/latin-900.css'
 import './style.css'
 import './itinerary.css'
+import './feedback.css'
+import { finishFeedback } from './feedback'
 import {
   trafficLight,
   chapter,
@@ -24,7 +26,12 @@ import { celebrate, createItinerary } from './itinerary'
 import { objectives } from './objectives'
 import { nextTab, type OptionsTab } from './options'
 
-export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: Dispatch) {
+export function createUI(
+  root: HTMLElement,
+  levels: readonly Level[],
+  dispatch: Dispatch,
+  sound?: (name: string) => void,
+) {
   root.classList.add('school')
   root.style.setProperty(
     '--winter',
@@ -78,6 +85,11 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
     if (action) return `[data-action="${action}"]:not(:disabled)`
     return ''
   }
+  // The next leg is saved as soon as Mika boards. Keep the old scenery and
+  // itinerary until the bus has actually left its tile on the outgoing board.
+  host.addEventListener('bus-departed', () => {
+    if (model.transferring && model.screen === 'play') render(model)
+  })
   function render(next: Model) {
     const { screen, settings, level } = next
     const playing = screen === 'play'
@@ -105,6 +117,21 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
     if (changingVolume && !changed) return
     document.documentElement.lang = settings.lang
     root.dataset.screen = screen
+    if (
+      playing &&
+      next.transferring &&
+      root.dataset.travel !== 'true' &&
+      !root.dataset.room &&
+      !level.room &&
+      settings.effects &&
+      !settings.reduced
+    ) {
+      root.dataset.travel = root.dataset.busy = 'true'
+      rink.inert = false
+      overlay.hidden = true
+      if (changed) host.focus({ preventScroll: true })
+      return
+    }
     root.dataset.room = level.room ?? ''
     root.dataset.district = chapterOf(level.id).district
     const biome = level.biome ?? 'village'
@@ -175,6 +202,8 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
     const scroller = screen === 'settings' ? '[role=tabpanel]:not([hidden])' : '.paper'
     const scrollY = changed ? 0 : (overlay.querySelector(scroller)?.scrollTop ?? 0)
     overlay.innerHTML = menu(model, levels, page, confirmDefaults, activeTab)
+    if (changed && settings.effects && !settings.reduced && (screen === 'ending' || screen === 'result'))
+      finishFeedback(root, model)
     const paper = overlay.querySelector(scroller)
     if (paper) paper.scrollTop = scrollY
     let target = !changed && focused ? focused : ''
@@ -226,6 +255,16 @@ export function createUI(root: HTMLElement, levels: readonly Level[], dispatch: 
       e.preventDefault()
       cancelDefaults()
     }
+  })
+  root.addEventListener('pointerdown', (e) => {
+    const locked = e.target instanceof Element && e.target.closest<HTMLElement>('.stage:disabled')
+    if (!locked || !e.isPrimary || e.button !== 0) return
+    sound?.('locked')
+    if (model.settings.effects && !model.settings.reduced)
+      locked.animate(
+        [0, -3, 3, -2, 2, 0].map((x) => ({ translate: x + 'px' })),
+        { duration: 280 },
+      )
   })
   root.addEventListener('click', (e) => {
     const button = e.target instanceof Element ? e.target.closest('button') : null

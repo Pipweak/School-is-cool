@@ -185,6 +185,7 @@ function miniLight(ctx: Context, x: number, y: number, phase: number) {
     }
   }
 }
+const carLengths = [21, 23, 23, 25, 22]
 const cars = [
   ['#de4643', '#ff8170', '#9d3652'],
   ['#3596d4', '#75d9fa', '#235799'],
@@ -195,7 +196,7 @@ const cars = [
 function car(ctx: Context, x: number, id: number, brake: boolean) {
   const { r: rect, box } = painter(ctx)
   const [c, shine, shade] = cars[id],
-    len = [21, 23, 23, 25, 22][id],
+    len = carLengths[id],
     l = x - (len >> 1),
     y = -7,
     r = l + len
@@ -332,13 +333,21 @@ function sprite(id: number, brake: boolean) {
   return fleet[key]
 }
 
-export function streetTraffic(ctx: Context, street: Street, ms: number, reduced: boolean) {
+export function streetTraffic(
+  ctx: Context,
+  street: Street,
+  ms: number,
+  reduced: boolean,
+  effects = !reduced,
+) {
   const signal = trafficLight(ms)
   const phase = signal === 'red' ? 0 : signal === 'flash' ? 1 : 2
   const time = ms + 2000,
     t = time % 6000,
     n = Math.floor(time / 6000)
   const progress = reduced ? 1 : Math.min(1, t / 2000)
+  const { r } = painter(ctx)
+  const sinceSwitch = (ms % 6000) - [4000, 3000, 0][phase]
   for (const [index, track] of street.tracks.entries()) {
     const { marks, at, len } = track
     const legacy = street.horizontal
@@ -369,14 +378,43 @@ export function streetTraffic(ctx: Context, street: Street, ms: number, reduced:
         ctx.save()
         ctx.translate(Math.round(x), Math.round(y))
         ctx.rotate(h)
-        const vehicle = sprite((seed * 3 + k * 2 + Math.floor(seed / 3)) % 5, reduced || t > 1470 || t < 200)
+        const id = (seed * 3 + k * 2 + Math.floor(seed / 3)) % 5
+        const brake = reduced || t > 1470 || t < 200
+        const vehicle = sprite(id, brake)
         ctx.drawImage(vehicle, -15, -10)
+        if (effects && progress < 1) {
+          const length = carLengths[id],
+            rear = -(length >> 1)
+          if (brake) {
+            if (t > 1470) for (const y of [-5, 2]) r('#ff506954', rear - 3, y, 3, 3)
+          } else {
+            // Vehicles are seen from above. The tyre highlights follow actual travel.
+            for (const wheel of [rear + 3, rear + length - 7]) {
+              const tread = wheel + (Math.floor(travel / 2) % 4)
+              r('#8eabd0', tread, -8)
+              r('#8eabd0', tread, 7)
+            }
+            for (let j = 0; j < 4; j++) {
+              const f = (travel / 12 + j / 4) % 1
+              r('#d9f3ffb0', rear - 1 - 5 * f, (j % 2 ? 1 : -1) * (6 + 2 * Math.sin(f * Math.PI)), 2)
+            }
+          }
+        }
         ctx.restore()
       }
     }
     ctx.restore()
     if (!legacy) ends(ctx, track)
-    for (const m of marks) miniLight(ctx, m.fx, m.fy, phase)
+    for (const m of marks) {
+      miniLight(ctx, m.fx, m.fy, phase)
+      if (effects && sinceSwitch < 300) {
+        for (const d of [-1, 1]) {
+          // Stay outside the pedestrian crossing even on the innermost bend.
+          const x = m.fx + d * (5 + Math.floor(sinceSwitch / 150))
+          r(['#ff9881', '#ffdf70', '#9effdb'][phase], x, m.fy + 1 + phase * 5, 1, 3)
+        }
+      }
+    }
   }
 }
 

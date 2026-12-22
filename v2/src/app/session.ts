@@ -1,5 +1,5 @@
 import type { Action, Dir, Level, Model, Move, SceneView, Screen, Settings, Step, State } from '../contracts'
-import { BITS, initial, pickupBit, safeExits, simulateMove, solve, tidePhase } from '../core'
+import { BITS, initial, pickupBit, roomExit, safeExits, simulateMove, solve, tidePhase } from '../core'
 import { webPullMs, webTravel, foxTravel, bollardMs } from '../game/trialTiming'
 import { classTime, hasMedallions, trafficLight } from '../contracts'
 import { atRaft, firstMorning, lessonFor, lessonKey } from './lessons'
@@ -91,6 +91,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     since = now
     if (model.warning === 'redLight' && trafficLight(signalTime()) !== 'red') {
       model.warning = undefined
+      sound('green')
       draw()
     }
     updateSignal()
@@ -198,7 +199,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     save()
     view.victory()
     navigate('result')
-    sound(model.level.mechanics?.duo ? 'trial:end' : 'win')
+    sound(model.faster ? 'record' : model.level.mechanics?.duo ? 'trial:end' : 'win')
   }
   function changeBoard(ready: () => void, irisFrom?: State) {
     updateSignal()
@@ -219,6 +220,8 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
       return
     }
     const visiting = !!(model.level.room || next.level.room)
+    const doorSound =
+      roomExit(model.level) === 'E' ? 'blueDoor' : next.level.room === 'bakery' ? 'chime' : 'door'
     if (next.finished) {
       won()
       return
@@ -236,7 +239,7 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     model.state = next.state
     model.transferring = model.busy = true
     save()
-    sound(visiting ? 'pickup' : hasMedallions(model.journey) ? 'routeTravel' : 'bus')
+    sound(visiting ? doorSound : hasMedallions(model.journey) ? 'routeTravel' : 'bus')
     draw()
     const token = ++revision
     const ready = () => {
@@ -254,9 +257,13 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
   }
   function step(s: Step, move: Move) {
     if (s.tile === 'd') sound('trial:bollards', bollardMs(move))
-    else if ('abpr|q'.includes(s.tile)) sound('switch')
+    else if (s.tile === 'q') sound('sluice')
+    else if (s.tile === '|') sound('turnstile')
+    else if (s.tile === 'h') sound('spring')
+    else if (s.tile === 'L') sound('traffic')
+    else if ('abpr'.includes(s.tile)) sound('switch')
     if (s.teleport) sound('tunnel')
-    if ('^v<>h'.includes(s.tile) || ('/%'.includes(s.tile) && !model.level.mechanics?.log)) sound('wind')
+    if ('^v<>'.includes(s.tile) || ('/%'.includes(s.tile) && !model.level.mechanics?.log)) sound('wind')
   }
   function continueCrossing() {
     if (!crossing) return
@@ -353,7 +360,9 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     const pulled = mechanics?.web && !!(before.bits & BITS.web)
     const broken = mechanics?.snowman && !!((before.bits ^ visible.state.bits) & BITS.broken)
     const lifted = mechanics?.lift && !!((before.bits ^ visible.state.bits) & BITS.plate)
+    const pushed = move.accepted && before.crate !== visible.state.crate
     if (lifted) sound('trial:crate')
+    else if (pushed && !visible.path.length) sound('crate')
     if (pulled && !model.settings.reduced) sound('trial:pull', webPullMs)
     if (mechanics?.fox && move.accepted)
       sound('trial:paws', model.settings.reduced ? 90 : pulled ? webTravel(visible) : foxTravel(visible))
@@ -366,11 +375,13 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
       (s) => {
         if (revision === token) {
           step(s, visible)
+          if (pushed && !lifted && s === visible.path.at(-1)) sound('crate')
           if (firstStep && pulled) sound('trial:snap', visible.path.length)
           firstStep = false
           if (mechanics?.log && '/%'.includes(s.tile))
             sound(s === visible.path.at(-1) && visible.blockedTurn ? 'trial:block' : 'trial:wood')
-          if (!visible.entrance && (s.bits ^ previousBits) & pickupBit(s.tile)) sound('pickup')
+          if (!visible.entrance && (s.bits ^ previousBits) & pickupBit(s.tile))
+            sound(model.level.interiors?.[s.tile]?.room === 'school' ? 'locker' : 'pickup')
           previousBits = s.bits
         }
       },
@@ -382,14 +393,14 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
         }
         model.busy = false
         if (hasMedallions(model.journey) && move.accepted) {
-          if (model.level.tidalBank && tidePhase(before.bits) % 3 === 2) sound('routeWater')
+          if (model.level.tidalBank && tidePhase(before.bits) % 3 === 2)
+            sound(tidePhase(before.bits) === 2 ? 'routeWater' : 'routeEbb')
           if (
-            (model.level.room && (before.bits ^ move.state.bits) & BITS.visit) ||
-            (mechanics?.duo &&
-              !move.state.won &&
-              ((before.twin! >= 0 && move.state.twin! < 0) ||
-                (model.level.rows[before.y][before.x] !== 'G' &&
-                  model.level.rows[move.state.y][move.state.x] === 'G')))
+            mechanics?.duo &&
+            !move.state.won &&
+            ((before.twin! >= 0 && move.state.twin! < 0) ||
+              (model.level.rows[before.y][before.x] !== 'G' &&
+                model.level.rows[move.state.y][move.state.x] === 'G'))
           )
             sound('routeCheck')
         }
@@ -408,7 +419,13 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
           else if (lifted) sound('trial:lift')
           else if (mechanics?.web && visible.state.bits & BITS.web) sound('trial:catch')
           else if (mechanics?.ice && visible.path.at(-1)?.tile === 'I') sound('trial:land')
-          else if (!pulled && !(mechanics?.log && move.blockedTurn))
+          else if (move.stop === 'pickup' && model.level.room) sound(model.level.room)
+          else if (
+            !pushed &&
+            !pulled &&
+            visible.path.at(-1)?.tile !== 'q' &&
+            !(mechanics?.log && move.blockedTurn)
+          )
             sound(move.sailing ? 'dock' : docked ? 'board' : move.stop)
         }
         if (docked && atRaft(model.level, model.state) && needsTip()) {
@@ -526,14 +543,20 @@ export function session(levels: Level[], run: Save, ports: Ports, corrupt = fals
     }
     if (typeof action === 'object') {
       if ('settings' in action) configure(action.settings)
-      else if (screen === 'map') enter(action.level)
+      else if (screen === 'map') {
+        sound('select')
+        enter(action.level)
+      }
       return
     }
     if (action === 'up' || action === 'down' || action === 'left' || action === 'right') {
       direction(action)
       return
     }
-    if (action !== 'hint') sound(action === 'back' ? 'back' : 'tap')
+    if (action === 'restart' || action === 'restartTrip') sound('retry')
+    else if (action === 'undo' && screen === 'play' && (history.length || crossing)) sound('undo')
+    else if ((action === 'pause' || action === 'back') && screen === 'play') sound('pause')
+    else if (action !== 'hint') sound(action === 'back' ? 'back' : screen === 'home' ? 'tap' : 'press')
     switch (action) {
       case 'resetLessons':
         if (screen === 'settings') {

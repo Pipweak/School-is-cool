@@ -1,3 +1,6 @@
+import { roomEffects, roomPickup, kissMs, kissSide } from '../art/roomEffects'
+import { busAnimation } from '../art/bus'
+import { expressiveScene } from '../art/expressive'
 import { streetTraffic, waitingArrow } from '../art/road'
 import type { Dir, Level, Move, Pos, SceneView, Settings, State, Step } from '../contracts'
 import { board } from '../art/landscape'
@@ -57,7 +60,10 @@ interface Slide {
   onStep: (step: Step) => void
   done: () => void
 }
-type Display = Omit<SceneView, 'pause' | 'destroy'> & { update: (time: number, delta: number) => void }
+type Display = Omit<SceneView, 'pause' | 'destroy'> & {
+  coach: ReturnType<typeof busAnimation>
+  update: (time: number, delta: number) => void
+}
 
 export function presentation(
   ctx: CanvasRenderingContext2D,
@@ -66,6 +72,8 @@ export function presentation(
 ): Display {
   const { r, box, sprite } = painter(ctx)
   const mika = mikaAtlas()
+  const coach = busAnimation(ctx)
+  let expressive: ReturnType<typeof expressiveScene> | undefined
   let withoutBag: ReturnType<typeof mikaAtlas> | undefined
   let partner: ReturnType<typeof mikaAtlas> | undefined
   let miko: ReturnType<typeof mikaAtlas> | undefined
@@ -132,6 +140,7 @@ export function presentation(
       const before = run.passed ? run.move.path[run.passed - 1].bits : run.from.bits
       const step = run.move.path[run.passed++]
       if (run.pulling && run.passed === 1) trial?.release(step)
+      expressive?.step(step, clock)
       trial?.step(run.move, run.passed - 1, step)
       if (effects()) bollards?.step(run.move, step, clock)
       if (effects() && !run.move.entrance && (before ^ step.bits) & (pickupBit(step.tile) | BITS.visit))
@@ -190,9 +199,11 @@ export function presentation(
     r(p.snow, x, y - size, 1, 1 + size * 2)
   }
   function collected() {
-    while (pickups.length && clock - pickups[0].start >= 540) pickups.shift()
+    const duration = level.room === 'grandma' ? kissMs : 540
+    while (pickups.length && clock - pickups[0].start >= duration) pickups.shift()
     for (const { step, start } of pickups) {
-      const t = (clock - start) / 540
+      const t = (clock - start) / duration
+      if (roomPickup(ctx, level, step, t, mika)) continue
       const x = px(step.x)
       const y = px(step.y) - 6 - 18 * t
       ctx.globalAlpha = Math.min(1, (1 - t) * 3)
@@ -227,10 +238,6 @@ export function presentation(
     for (let i = 0; i < 4; i++) {
       sparkle(school.x + (i % 2 === 0 ? -10 : 9), school.y + (i < 2 ? -11 : 7), clock / 380 + i * 2)
     }
-    // Pennant on the school roof.
-    if (level.next || level.room) return
-    r(p.brick, school.x + 5, school.y - 11, 3)
-    r(p.coral, school.x + 6, school.y - (Math.floor(clock / 320) % 2 ? 10 : 12), 2)
   }
   function drawTrail(run: Slide, d: number) {
     for (let j = 1; j <= 16; j++) {
@@ -328,6 +335,7 @@ export function presentation(
       const x = px(old.x + (next.x - old.x) * t),
         y = px(old.y + (next.y - old.y) * t)
       if (level.mechanics?.lift) trial?.crate(x, y, !!(bits & BITS.plate))
+      else if (expressive) expressive.crate(x, y, !!(bits & BITS.plate), t)
       else crate(ctx, x, y, !!(bits & BITS.plate))
     }
     if (player.ice !== undefined && !level.mechanics?.ice) {
@@ -368,6 +376,13 @@ export function presentation(
     let alpha = location?.alpha ?? 1
     let x = location?.x ?? px(start.x)
     let y = location?.y ?? px(start.y)
+    if (level.room === 'grandma' && effects()) {
+      // Ease into the shared pose during the last tile, without pausing input.
+      const goal = path?.at(-1)
+      if (goal?.tile === 'G' && !(player.bits & BITS.visit))
+        x += kissSide(level, goal.x) * 14 * Math.max(0, 1 + d - path!.length) ** 2
+      if (!motion && pickups.length && clock - pickups[0].start < kissMs) return
+    }
     if (!twin && level.stopAtDoor && level.interiors?.[level.rows[start.y][start.x]]) {
       y += Math.round(5 * Math.max(0, 1 - d))
     }
@@ -385,16 +400,29 @@ export function presentation(
       const afloat = sailing || (!motion && start.x === dock && start.y === row)
       const time = effects() ? clock : 0
       const sink =
-        afloat && action === 'stop' && !settings.reduced && elapsed < 200
-          ? 2 * Math.sin((Math.PI * elapsed) / 200)
+        afloat && action === 'stop' && effects() && elapsed < 320
+          ? 2.6 * Math.sin((Math.PI * elapsed) / 200) * (1 - elapsed / 400)
           : 0
       const bob = Math.round(Math.sin(time / 365) + sink)
-      timberRaft(ctx, sailing ? x : px(dock), px(row) + bob, time, sailing && effects() ? sign[dir][0] : 0)
+      timberRaft(
+        ctx,
+        sailing ? x : px(dock),
+        px(row) + bob,
+        time,
+        sailing && effects() ? sign[dir][0] : 0,
+        afloat && action === 'stop' && effects() ? elapsed : Infinity,
+      )
       if (afloat) {
         draw(ctx, x, y + bob - 4, dir, 'idle', Math.floor(time / 430))
         drawHint(start, twin)
         return
       }
+    }
+    if (expressive) y += expressive.height(clock, twin, action, elapsed)
+    if (expressive && action === 'stop' && !motion) {
+      const back = expressive.recoil(x, y, dir, elapsed)
+      x -= sign[dir][0] * back
+      y -= sign[dir][1] * back
     }
     const turn = motion && !twin && d === path?.length && motion.move.blockedTurn
     if (turn && motion && !settings.reduced) {
@@ -408,6 +436,7 @@ export function presentation(
     box(level.room ? '#ad7977' : p.deep, x - 8, y + 5, 17, 6, 3)
     ctx.globalAlpha = alpha
     const wave = morning?.step === 0 ? (clock - morning.start) % 3800 : clock - greeting - (twin ? 60 : 510)
+    expressive?.skater(clock, x, y, twin, !!motion, action, elapsed, wave)
     if (!motion && wave >= 0 && wave < 580 && effects())
       draw(ctx, x, y, 'down', 'salute', Math.floor(wave / 73))
     else if (motion && location && path) {
@@ -551,6 +580,8 @@ export function presentation(
       )
     }
     if (effects()) for (const { x, y } of rink.ovens) hearth(ctx, x, y, clock)
+    if (effects() && (level.room || level.interiors))
+      roomEffects(ctx, level, bits, clock, player, action === 'idle' ? elapsed : Infinity)
     for (const { x, y, col, row } of rink.cars) {
       const right = !carAt(level, col, row, bits)
       const t = effects() ? Math.min(1, (clock - carStart) / 130) : 1
@@ -560,10 +591,11 @@ export function presentation(
       // Interpolate car positions between clock ticks, never the change of light.
       const phase = trafficMs % 6000
       const between = phase >= 4000 ? Math.min(clock - signalStamp, 100, 5999 - phase) : 0
-      streetTraffic(ctx, rink.street, trafficMs + Math.max(0, between), settings.reduced)
+      streetTraffic(ctx, rink.street, trafficMs + Math.max(0, between), settings.reduced, effects())
       if (waitingDir && !motion) waitingArrow(ctx, player, waitingDir, effects() ? clock : 0)
     } else for (const { x, y } of rink.crossings) crossing(ctx, x, y, trafficMs, settings.reduced)
     const d = motion ? distance(motion) : 0
+    expressive?.draw(clock)
     movingProps(bits, d)
     const hero =
       trial && (motion ? interpolate(player, motion.move, d) : { x: px(player.x), y: px(player.y) })
@@ -580,6 +612,11 @@ export function presentation(
         const refused = action === 'bump' && dir === stop.dir && (settings.reduced || elapsed < 520)
         tideSign(ctx, px(stop.x), px(stop.y), refused)
       }
+    }
+    if (coach.draw(level, player, rink.school, clock, effects())) {
+      upload()
+      sincePaint = 0
+      return
     }
     if (player.twin === undefined) skater(player, false, d)
     else if (player.won) {
@@ -604,6 +641,7 @@ export function presentation(
     sincePaint = 0
   }
   return {
+    coach,
     clock(ms, waiting) {
       signalStamp = clock
       waitingDir = waiting
@@ -639,6 +677,7 @@ export function presentation(
       player = state
       warnings = tideWarnings(level, state)
       settings = options
+      expressive = effects() ? expressiveScene(ctx, level, rink.underlay) : undefined
       bollards = level.mechanics?.bollards ? bollardScene(ctx, level) : undefined
       trial = level.mechanics ? trialScene(ctx, level, state, effects()) : undefined
       trial?.update(clock)
@@ -647,6 +686,7 @@ export function presentation(
       paint()
     },
     slide(move, d, onStep, done) {
+      if (level.room === 'grandma') pickups.length = 0
       schoolReminder = morning?.step === 3 ? clock + 5000 : Infinity
       morning = undefined
       greeting = -Infinity
